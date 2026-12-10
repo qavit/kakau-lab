@@ -421,6 +421,10 @@ code.formula-plain { display:inline; padding:1px 5px; border-left:none; border-r
  * the text around it — light on the dark chart chrome, muted in the panel's prose. */
 .projectile-lab mjx-container { color:inherit; }
 .legend mjx-container,.projectile-note mjx-container { color:inherit !important; }
+/* Before MathJax typesets (or if it never loads) a formula is the plain-LaTeX <code> fallback,
+ * whose pale chip is meant for light prose. On the dark chart chrome it would put light text on a
+ * light chip, so there it takes the surrounding text colour on no chip at all. */
+.legend code.formula-plain,.projectile-mini code.formula-plain,.projectile-tip code.formula-plain { padding:0; background:transparent; color:inherit; }
 /* A legend entry reads as one phrase; the inline-block MathJax sits in it without licensing a
  * break in the middle of "速度 v（分量為虛線）". */
 .projectile-path-card .legend span { flex:none; white-space:nowrap; }
