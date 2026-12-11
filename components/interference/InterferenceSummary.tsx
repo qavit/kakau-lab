@@ -44,7 +44,8 @@ const styles = `
 .if-summary__card h3{margin:0 0 .5rem;font-size:1.05rem;color:var(--ink)}
 .if-summary__card p{margin:.4rem 0 0;line-height:1.75;font-size:.95rem}
 .if-summary__formulas{margin:.5rem 0 0;padding:.25rem .75rem;border-radius:6px;background:var(--formula-bg);color:var(--strong);max-width:100%}
-.if-summary__formulas .formula{margin:0;padding:.4rem 0;background:none;border:0;max-width:100%;overflow:visible;font-size:.95em}
+/* Keep enlarged display equations readable with local scrolling instead of widening the page. */
+.if-summary__formulas .formula{margin:0;padding:.4rem 0;background:none;border:0;max-width:100%;overflow-x:auto;overflow-y:hidden;font-size:.95em}
 .if-summary__formulas mjx-container{max-width:100%}
 .if-summary__formulas mjx-container[display="true"]{margin:0!important}
 .if-summary__formulas .formula-plain{font-family:ui-monospace,monospace;font-size:.85rem;white-space:pre-wrap;overflow-wrap:anywhere}

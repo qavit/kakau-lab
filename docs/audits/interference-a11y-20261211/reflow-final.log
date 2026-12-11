@@ -1,0 +1,24 @@
+
+Running 16 tests using 1 worker
+
+(node:89123) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1/16] [desktop-chromium] › tests/e2e/interference-text-reflow.spec.ts:9:5 › Interference reflow 360x800 root 100% light @a11y
+[2/16] [desktop-chromium] › tests/e2e/interference-text-reflow.spec.ts:9:5 › Interference reflow 360x800 root 100% dark @a11y
+[3/16] [desktop-chromium] › tests/e2e/interference-text-reflow.spec.ts:9:5 › Interference reflow 360x800 root 200% light @a11y
+[4/16] [desktop-chromium] › tests/e2e/interference-text-reflow.spec.ts:9:5 › Interference reflow 360x800 root 200% dark @a11y
+[5/16] [desktop-chromium] › tests/e2e/interference-text-reflow.spec.ts:9:5 › Interference reflow 390x844 root 100% light @a11y
+[6/16] [desktop-chromium] › tests/e2e/interference-text-reflow.spec.ts:9:5 › Interference reflow 390x844 root 100% dark @a11y
+[7/16] [desktop-chromium] › tests/e2e/interference-text-reflow.spec.ts:9:5 › Interference reflow 390x844 root 200% light @a11y
+[8/16] [desktop-chromium] › tests/e2e/interference-text-reflow.spec.ts:9:5 › Interference reflow 390x844 root 200% dark @a11y
+[9/16] [desktop-chromium] › tests/e2e/interference-text-reflow.spec.ts:9:5 › Interference reflow 1280x800 root 100% light @a11y
+[10/16] [desktop-chromium] › tests/e2e/interference-text-reflow.spec.ts:9:5 › Interference reflow 1280x800 root 100% dark @a11y
+[11/16] [desktop-chromium] › tests/e2e/interference-text-reflow.spec.ts:9:5 › Interference reflow 1440x900 root 100% light @a11y
+[12/16] [desktop-chromium] › tests/e2e/interference-text-reflow.spec.ts:9:5 › Interference reflow 1440x900 root 100% dark @a11y
+[13/16] [desktop-chromium] › tests/e2e/interference-text-reflow.spec.ts:87:5 › known ThemeMenu clipping 360px root 200% light @a11y
+[14/16] [desktop-chromium] › tests/e2e/interference-text-reflow.spec.ts:87:5 › known ThemeMenu clipping 360px root 200% dark @a11y
+[15/16] [desktop-chromium] › tests/e2e/interference-text-reflow.spec.ts:87:5 › known ThemeMenu clipping 390px root 200% light @a11y
+[16/16] [desktop-chromium] › tests/e2e/interference-text-reflow.spec.ts:87:5 › known ThemeMenu clipping 390px root 200% dark @a11y
+  16 passed (38.1s)

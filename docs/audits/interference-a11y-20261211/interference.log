@@ -1,0 +1,95 @@
+
+Running 75 tests using 2 workers
+
+(node:85483) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+(node:85484) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1/75] [desktop-chromium] › tests/e2e/interference-c2-browser.spec.ts:3:1 › cross browser simulation and guided controls @cross-browser
+[2/75] [desktop-chromium] › tests/e2e/interference-b3.spec.ts:6:1 › guided activities, measurement, keyboard, dialog and advanced edge exploration
+[3/75] [desktop-chromium] › tests/e2e/interference-c2.spec.ts:8:1 › keyboard focus order, hidden sidebar and point readout @c2
+[4/75] [desktop-chromium] › tests/e2e/interference-c2.spec.ts:43:1 › dialog focus, reduced motion and semantic audit @c2
+[5/75] [desktop-chromium] › tests/e2e/interference-b3.spec.ts:119:1 › interference host exposes named controls and has no serious axe violations @a11y
+[6/75] [desktop-chromium] › tests/e2e/interference-c3-visual.spec.ts:29:3 › desktop 1440: toolbar, plot, rail, activities and time bar keep Front's spatial relations @c3
+[7/75] [desktop-chromium] › tests/e2e/interference-c2.spec.ts:68:1 › responsive controls and canvas aspect ratio @c2
+[8/75] [desktop-chromium] › tests/e2e/interference-c3-visual.spec.ts:29:3 › desktop 1280: toolbar, plot, rail, activities and time bar keep Front's spatial relations @c3
+[9/75] [desktop-chromium] › tests/e2e/interference-c2.spec.ts:86:1 › repeated mount, play, dispose and remount @c2
+[10/75] [desktop-chromium] › tests/e2e/interference-c3-visual.spec.ts:55:1 › formulas update live, textbook counts and advanced mode stay distinct @c3
+[11/75] [desktop-chromium] › tests/e2e/interference-c3-visual.spec.ts:78:1 › measurement rail: empty prompt, P readouts, classification and waveform @c3
+[12/75] [desktop-chromium] › tests/e2e/interference-c3-visual.spec.ts:98:1 › activity 2 masks the live counts until the answer is revealed @c3
+[13/75] [desktop-chromium] › tests/e2e/interference-c2.spec.ts:103:1 › guided count activity completes with keyboard input @c2
+[14/75] [desktop-chromium] › tests/e2e/interference-c3-visual.spec.ts:112:1 › projection mode enlarges the field, keeps measurement and restores state @c3
+[15/75] [desktop-chromium] › tests/e2e/interference-c4.spec.ts:57:3 › activity step titles with inline math flow as text at 1440px @c4 @cross-browser
+[16/75] [desktop-chromium] › tests/e2e/interference-c3-visual.spec.ts:131:1 › teaching dialog stays inside the viewport and returns focus @c3
+[17/75] [desktop-chromium] › tests/e2e/interference-c4.spec.ts:57:3 › activity step titles with inline math flow as text at 390px @c4 @cross-browser
+[18/75] [desktop-chromium] › tests/e2e/interference-c3-visual.spec.ts:146:3 › no serious contrast or semantic violations in light theme @c3
+[19/75] [desktop-chromium] › tests/e2e/interference-c4.spec.ts:57:3 › activity step titles with inline math flow as text at 320px @c4 @cross-browser
+[20/75] [desktop-chromium] › tests/e2e/interference-c4.spec.ts:72:1 › activity 3 title survives 200% text size without overflow @c4
+[21/75] [desktop-chromium] › tests/e2e/interference-c3-visual.spec.ts:146:3 › no serious contrast or semantic violations in dark theme @c3
+[22/75] [desktop-chromium] › tests/e2e/interference-c4.spec.ts:82:1 › wave speed updates v, f, λ, T, MathJax formula and sr text while paused @c4 @cross-browser
+[23/75] [desktop-chromium] › tests/e2e/interference-c4.spec.ts:108:1 › playback does not retypeset kinematics formulas @c4
+[24/75] [desktop-chromium] › tests/e2e/interference-c3-visual.spec.ts:157:3 › responsive 768: single column, no overflow, usable plot @c3
+[25/75] [desktop-chromium] › tests/e2e/interference-c3-visual.spec.ts:157:3 › responsive 390: single column, no overflow, usable plot @c3
+[26/75] [desktop-chromium] › tests/e2e/interference-c4.spec.ts:120:3 › short formulas have no phantom scrollbar at 1440px @c4 @cross-browser
+[27/75] [desktop-chromium] › tests/e2e/interference-c4.spec.ts:120:3 › short formulas have no phantom scrollbar at 390px @c4 @cross-browser
+[28/75] [desktop-chromium] › tests/e2e/interference-c3-visual.spec.ts:157:3 › responsive 320: single column, no overflow, usable plot @c3
+[29/75] [desktop-chromium] › tests/e2e/interference-c4.spec.ts:120:3 › short formulas have no phantom scrollbar at 320px @c4 @cross-browser
+[30/75] [desktop-chromium] › tests/e2e/interference-c3-visual.spec.ts:178:1 › mobile formulas and dialog scroll locally without widening the page @c3
+[31/75] [desktop-chromium] › tests/e2e/interference-c4.spec.ts:134:1 › dialog inline math keeps the text baseline and long derivations scroll with a hint @c4
+[32/75] [desktop-chromium] › tests/e2e/interference-c3-visual.spec.ts:191:1 › rail, activities and dialogs are real MathJax SVG and update without node growth @c3
+[33/75] [desktop-chromium] › tests/e2e/interference-c4.spec.ts:148:1 › activity 1 keeps finished steps visible as the lesson advances @c4 @cross-browser
+[34/75] [desktop-chromium] › tests/e2e/interference-c4.spec.ts:171:1 › advanced mode keeps phase conditions distinct from zero amplitude and returns to textbook @c4 @cross-browser
+[35/75] [desktop-chromium] › tests/e2e/interference-c3-visual.spec.ts:221:1 › MathJax formulas stay readable in dark theme and on mobile @c3
+[36/75] [desktop-chromium] › tests/e2e/interference-c4.spec.ts:191:1 › projection round-trip preserves parameters, P and the active activity @c4 @cross-browser
+[37/75] [desktop-chromium] › tests/e2e/interference-d1-summary.spec.ts:10:3 › summary formulas are MathJax SVG without overflow at 320px
+[38/75] [desktop-chromium] › tests/e2e/interference-d1-summary.spec.ts:10:3 › summary formulas are MathJax SVG without overflow at 390px
+[39/75] [desktop-chromium] › tests/e2e/interference-c4.spec.ts:213:1 › activity 1 keeps steps 1–3 and adds the explanation after a correct check @c4 @cross-browser
+[40/75] [desktop-chromium] › tests/e2e/interference-d1-summary.spec.ts:10:3 › summary formulas are MathJax SVG without overflow at 1440px
+[41/75] [desktop-chromium] › tests/e2e/interference-d1-summary.spec.ts:62:1 › summary is not re-typeset while the animation plays
+[42/75] [desktop-chromium] › tests/e2e/interference-c4.spec.ts:236:1 › previous/next walks all five activities in order and stops at both ends @c4 @cross-browser
+[43/75] [desktop-chromium] › tests/e2e/interference-gate-c.spec.ts:5:1 › Gate C dialog content and stored preferences survive reload
+[44/75] [desktop-chromium] › tests/e2e/interference-lifecycle.spec.ts:3:1 › development harness survives StrictMode replay, unmount, and remount
+[45/75] [desktop-chromium] › tests/e2e/interference-renderer.spec.ts:6:1 › renderer shows the field and keeps controls, measurement and lifecycle in sync
+[46/75] [desktop-chromium] › tests/e2e/interference-text-reflow.spec.ts:9:5 › Interference reflow 360x800 root 100% light @a11y
+[47/75] [desktop-chromium] › tests/e2e/interference-text-reflow.spec.ts:9:5 › Interference reflow 360x800 root 100% dark @a11y
+[48/75] [desktop-chromium] › tests/e2e/interference-text-reflow.spec.ts:9:5 › Interference reflow 360x800 root 200% light @a11y
+[49/75] [desktop-chromium] › tests/e2e/interference-w45-c2.spec.ts:66:5 › C2 1440px light: 44px targets, 12px text, AA contrast, no horizontal overflow @w45
+[50/75] [desktop-chromium] › tests/e2e/interference-w45-c2.spec.ts:66:5 › C2 1440px dark: 44px targets, 12px text, AA contrast, no horizontal overflow @w45
+[51/75] [desktop-chromium] › tests/e2e/interference-text-reflow.spec.ts:9:5 › Interference reflow 360x800 root 200% dark @a11y
+[52/75] [desktop-chromium] › tests/e2e/interference-w45-c2.spec.ts:66:5 › C2 1280px light: 44px targets, 12px text, AA contrast, no horizontal overflow @w45
+[53/75] [desktop-chromium] › tests/e2e/interference-w45-c2.spec.ts:66:5 › C2 1280px dark: 44px targets, 12px text, AA contrast, no horizontal overflow @w45
+[54/75] [desktop-chromium] › tests/e2e/interference-text-reflow.spec.ts:9:5 › Interference reflow 390x844 root 100% light @a11y
+[55/75] [desktop-chromium] › tests/e2e/interference-w45-c2.spec.ts:66:5 › C2 390px light: 44px targets, 12px text, AA contrast, no horizontal overflow @w45
+[56/75] [desktop-chromium] › tests/e2e/interference-w45-c2.spec.ts:66:5 › C2 390px dark: 44px targets, 12px text, AA contrast, no horizontal overflow @w45
+[57/75] [desktop-chromium] › tests/e2e/interference-text-reflow.spec.ts:9:5 › Interference reflow 390x844 root 100% dark @a11y
+[58/75] [desktop-chromium] › tests/e2e/interference-w45-c2.spec.ts:66:5 › C2 360px light: 44px targets, 12px text, AA contrast, no horizontal overflow @w45
+[59/75] [desktop-chromium] › tests/e2e/interference-w45-c2.spec.ts:66:5 › C2 360px dark: 44px targets, 12px text, AA contrast, no horizontal overflow @w45
+[60/75] [desktop-chromium] › tests/e2e/interference-text-reflow.spec.ts:9:5 › Interference reflow 390x844 root 200% light @a11y
+[61/75] [desktop-chromium] › tests/e2e/interference-w45-c2.spec.ts:79:1 › C2: keyboard focus shows one 2px --lc-focus ring and the plot is reachable @w45 @a11y
+[62/75] [desktop-chromium] › tests/e2e/interference-text-reflow.spec.ts:9:5 › Interference reflow 390x844 root 200% dark @a11y
+[63/75] [desktop-chromium] › tests/e2e/interference-text-reflow.spec.ts:9:5 › Interference reflow 1280x800 root 100% light @a11y
+[64/75] [desktop-chromium] › tests/e2e/interference-w45-c2.spec.ts:103:1 › C2: scientific colours stay independent of the interface accent @w45
+[65/75] [desktop-chromium] › tests/e2e/interference-w45-c2.spec.ts:119:1 › C2: selected view and projection toggle keep ARIA state; theme menu is the shared one @w45 @a11y
+[66/75] [desktop-chromium] › tests/e2e/interference-text-reflow.spec.ts:9:5 › Interference reflow 1280x800 root 100% dark @a11y
+[67/75] [desktop-chromium] › tests/e2e/interference-w45-c2.spec.ts:147:1 › C2: reduced motion removes button and summary transitions @w45 @a11y
+[68/75] [desktop-chromium] › tests/e2e/interference-w45-c2.spec.ts:154:1 › C2 1280x800: toolbar keeps 44px targets in two 44px rows and the plot is not smaller than main's 476px @w45
+[69/75] [desktop-chromium] › tests/e2e/interference-text-reflow.spec.ts:9:5 › Interference reflow 1440x900 root 100% light @a11y
+[70/75] [desktop-chromium] › tests/e2e/interference-w45-c2.spec.ts:164:1 › C2 1440x900: plot stays at main's 623px @w45
+(node:86632) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[71/75] [mobile-chromium] › tests/e2e/interference-b3.spec.ts:104:1 › activity controls fit a narrow touch viewport @mobile
+[72/75] [desktop-chromium] › tests/e2e/interference-text-reflow.spec.ts:9:5 › Interference reflow 1440x900 root 100% dark @a11y
+[73/75] [mobile-chromium] › tests/e2e/interference-gate-c.spec.ts:36:1 › Gate C mobile sidebar defaults closed and can be reopened @mobile
+(node:86707) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[74/75] [mobile-chromium] › tests/e2e/interference-renderer.spec.ts:80:1 › renderer fits a touch viewport and can place a measurement point @mobile
+[75/75] [mobile-chromium] › tests/e2e/interference-w45-c2.spec.ts:133:1 › C2 mobile: the projection exit button stays hittable after P was placed @w45 @mobile-layout
+  75 passed (2.0m)

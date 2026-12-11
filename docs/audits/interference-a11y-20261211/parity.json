@@ -1,0 +1,224 @@
+[
+  {
+    "width": 360,
+    "height": 800,
+    "font": 100,
+    "fields": {
+      "readout": {
+        "equal": true,
+        "before": "621cbe936e203616ca1a07c63be1217b0f7e5b7c2fab440df937435c027a1405",
+        "after": "621cbe936e203616ca1a07c63be1217b0f7e5b7c2fab440df937435c027a1405"
+      },
+      "position": {
+        "equal": true,
+        "before": "7ac15abbe179b9d1982a0957a0c7c87ee1096679e36a104446395a282014438d",
+        "after": "7ac15abbe179b9d1982a0957a0c7c87ee1096679e36a104446395a282014438d"
+      },
+      "geometry": {
+        "equal": true,
+        "before": "499eb426134beeeec067fc643205e7334039b08269c4d060bf8cf006b11a6123",
+        "after": "499eb426134beeeec067fc643205e7334039b08269c4d060bf8cf006b11a6123"
+      },
+      "overlay": {
+        "equal": true,
+        "before": "9b5100dfd615a2e2155ff8ce55bbd8107f1b292ea593738f7a333005764b079d",
+        "after": "9b5100dfd615a2e2155ff8ce55bbd8107f1b292ea593738f7a333005764b079d"
+      },
+      "canvas": {
+        "equal": true,
+        "before": "d655ac214ffa155004c6289fb8a6d408aac3720b580b3de6e940ec98451b65bb",
+        "after": "d655ac214ffa155004c6289fb8a6d408aac3720b580b3de6e940ec98451b65bb"
+      },
+      "waveform": {
+        "equal": true,
+        "before": "61c7f1200f85b1ecf254d6c3ae38fdf2ec34800a29a92a606dd65e7a7f13241e",
+        "after": "61c7f1200f85b1ecf254d6c3ae38fdf2ec34800a29a92a606dd65e7a7f13241e"
+      }
+    }
+  },
+  {
+    "width": 360,
+    "height": 800,
+    "font": 200,
+    "fields": {
+      "readout": {
+        "equal": true,
+        "before": "621cbe936e203616ca1a07c63be1217b0f7e5b7c2fab440df937435c027a1405",
+        "after": "621cbe936e203616ca1a07c63be1217b0f7e5b7c2fab440df937435c027a1405"
+      },
+      "position": {
+        "equal": true,
+        "before": "7ac15abbe179b9d1982a0957a0c7c87ee1096679e36a104446395a282014438d",
+        "after": "7ac15abbe179b9d1982a0957a0c7c87ee1096679e36a104446395a282014438d"
+      },
+      "geometry": {
+        "equal": true,
+        "before": "499eb426134beeeec067fc643205e7334039b08269c4d060bf8cf006b11a6123",
+        "after": "499eb426134beeeec067fc643205e7334039b08269c4d060bf8cf006b11a6123"
+      },
+      "overlay": {
+        "equal": true,
+        "before": "9b5100dfd615a2e2155ff8ce55bbd8107f1b292ea593738f7a333005764b079d",
+        "after": "9b5100dfd615a2e2155ff8ce55bbd8107f1b292ea593738f7a333005764b079d"
+      },
+      "canvas": {
+        "equal": true,
+        "before": "ca339a75280e952c35e3522ebeef73be2e022a930d492182bb15993d89360501",
+        "after": "ca339a75280e952c35e3522ebeef73be2e022a930d492182bb15993d89360501"
+      },
+      "waveform": {
+        "equal": true,
+        "before": "61c7f1200f85b1ecf254d6c3ae38fdf2ec34800a29a92a606dd65e7a7f13241e",
+        "after": "61c7f1200f85b1ecf254d6c3ae38fdf2ec34800a29a92a606dd65e7a7f13241e"
+      }
+    }
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "font": 100,
+    "fields": {
+      "readout": {
+        "equal": true,
+        "before": "621cbe936e203616ca1a07c63be1217b0f7e5b7c2fab440df937435c027a1405",
+        "after": "621cbe936e203616ca1a07c63be1217b0f7e5b7c2fab440df937435c027a1405"
+      },
+      "position": {
+        "equal": true,
+        "before": "7ac15abbe179b9d1982a0957a0c7c87ee1096679e36a104446395a282014438d",
+        "after": "7ac15abbe179b9d1982a0957a0c7c87ee1096679e36a104446395a282014438d"
+      },
+      "geometry": {
+        "equal": true,
+        "before": "499eb426134beeeec067fc643205e7334039b08269c4d060bf8cf006b11a6123",
+        "after": "499eb426134beeeec067fc643205e7334039b08269c4d060bf8cf006b11a6123"
+      },
+      "overlay": {
+        "equal": true,
+        "before": "9b5100dfd615a2e2155ff8ce55bbd8107f1b292ea593738f7a333005764b079d",
+        "after": "9b5100dfd615a2e2155ff8ce55bbd8107f1b292ea593738f7a333005764b079d"
+      },
+      "canvas": {
+        "equal": true,
+        "before": "c77359dbaa865cf938d5c720815d901ad841402a6c69df9b0b5ba4c6af027ad1",
+        "after": "c77359dbaa865cf938d5c720815d901ad841402a6c69df9b0b5ba4c6af027ad1"
+      },
+      "waveform": {
+        "equal": true,
+        "before": "61c7f1200f85b1ecf254d6c3ae38fdf2ec34800a29a92a606dd65e7a7f13241e",
+        "after": "61c7f1200f85b1ecf254d6c3ae38fdf2ec34800a29a92a606dd65e7a7f13241e"
+      }
+    }
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "font": 200,
+    "fields": {
+      "readout": {
+        "equal": true,
+        "before": "621cbe936e203616ca1a07c63be1217b0f7e5b7c2fab440df937435c027a1405",
+        "after": "621cbe936e203616ca1a07c63be1217b0f7e5b7c2fab440df937435c027a1405"
+      },
+      "position": {
+        "equal": true,
+        "before": "7ac15abbe179b9d1982a0957a0c7c87ee1096679e36a104446395a282014438d",
+        "after": "7ac15abbe179b9d1982a0957a0c7c87ee1096679e36a104446395a282014438d"
+      },
+      "geometry": {
+        "equal": true,
+        "before": "499eb426134beeeec067fc643205e7334039b08269c4d060bf8cf006b11a6123",
+        "after": "499eb426134beeeec067fc643205e7334039b08269c4d060bf8cf006b11a6123"
+      },
+      "overlay": {
+        "equal": true,
+        "before": "9b5100dfd615a2e2155ff8ce55bbd8107f1b292ea593738f7a333005764b079d",
+        "after": "9b5100dfd615a2e2155ff8ce55bbd8107f1b292ea593738f7a333005764b079d"
+      },
+      "canvas": {
+        "equal": true,
+        "before": "f2906e6fd890df4a5042055dad312c0edae7acee87850cf51dcbb088e716d1cb",
+        "after": "f2906e6fd890df4a5042055dad312c0edae7acee87850cf51dcbb088e716d1cb"
+      },
+      "waveform": {
+        "equal": true,
+        "before": "61c7f1200f85b1ecf254d6c3ae38fdf2ec34800a29a92a606dd65e7a7f13241e",
+        "after": "61c7f1200f85b1ecf254d6c3ae38fdf2ec34800a29a92a606dd65e7a7f13241e"
+      }
+    }
+  },
+  {
+    "width": 1280,
+    "height": 800,
+    "font": 100,
+    "fields": {
+      "readout": {
+        "equal": true,
+        "before": "621cbe936e203616ca1a07c63be1217b0f7e5b7c2fab440df937435c027a1405",
+        "after": "621cbe936e203616ca1a07c63be1217b0f7e5b7c2fab440df937435c027a1405"
+      },
+      "position": {
+        "equal": true,
+        "before": "7ac15abbe179b9d1982a0957a0c7c87ee1096679e36a104446395a282014438d",
+        "after": "7ac15abbe179b9d1982a0957a0c7c87ee1096679e36a104446395a282014438d"
+      },
+      "geometry": {
+        "equal": true,
+        "before": "499eb426134beeeec067fc643205e7334039b08269c4d060bf8cf006b11a6123",
+        "after": "499eb426134beeeec067fc643205e7334039b08269c4d060bf8cf006b11a6123"
+      },
+      "overlay": {
+        "equal": true,
+        "before": "9b5100dfd615a2e2155ff8ce55bbd8107f1b292ea593738f7a333005764b079d",
+        "after": "9b5100dfd615a2e2155ff8ce55bbd8107f1b292ea593738f7a333005764b079d"
+      },
+      "canvas": {
+        "equal": true,
+        "before": "e76333d098578b560fb36bf69d819161e0dc071fb4d3d59400a41535493c8e6b",
+        "after": "e76333d098578b560fb36bf69d819161e0dc071fb4d3d59400a41535493c8e6b"
+      },
+      "waveform": {
+        "equal": true,
+        "before": "61c7f1200f85b1ecf254d6c3ae38fdf2ec34800a29a92a606dd65e7a7f13241e",
+        "after": "61c7f1200f85b1ecf254d6c3ae38fdf2ec34800a29a92a606dd65e7a7f13241e"
+      }
+    }
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "font": 100,
+    "fields": {
+      "readout": {
+        "equal": true,
+        "before": "621cbe936e203616ca1a07c63be1217b0f7e5b7c2fab440df937435c027a1405",
+        "after": "621cbe936e203616ca1a07c63be1217b0f7e5b7c2fab440df937435c027a1405"
+      },
+      "position": {
+        "equal": true,
+        "before": "7ac15abbe179b9d1982a0957a0c7c87ee1096679e36a104446395a282014438d",
+        "after": "7ac15abbe179b9d1982a0957a0c7c87ee1096679e36a104446395a282014438d"
+      },
+      "geometry": {
+        "equal": true,
+        "before": "499eb426134beeeec067fc643205e7334039b08269c4d060bf8cf006b11a6123",
+        "after": "499eb426134beeeec067fc643205e7334039b08269c4d060bf8cf006b11a6123"
+      },
+      "overlay": {
+        "equal": true,
+        "before": "9b5100dfd615a2e2155ff8ce55bbd8107f1b292ea593738f7a333005764b079d",
+        "after": "9b5100dfd615a2e2155ff8ce55bbd8107f1b292ea593738f7a333005764b079d"
+      },
+      "canvas": {
+        "equal": true,
+        "before": "6071db20ca737126231d82418b5a81ea0254f05f7538a5b222f77f0648609dbc",
+        "after": "6071db20ca737126231d82418b5a81ea0254f05f7538a5b222f77f0648609dbc"
+      },
+      "waveform": {
+        "equal": true,
+        "before": "61c7f1200f85b1ecf254d6c3ae38fdf2ec34800a29a92a606dd65e7a7f13241e",
+        "after": "61c7f1200f85b1ecf254d6c3ae38fdf2ec34800a29a92a606dd65e7a7f13241e"
+      }
+    }
+  }
+]

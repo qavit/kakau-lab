@@ -1,0 +1,470 @@
+[
+  {
+    "width": 360,
+    "height": 800,
+    "font": 100,
+    "viewport": 360,
+    "scrollWidth": 360,
+    "rootFont": "16px",
+    "plot": {
+      "width": 322.8125,
+      "height": 322.8125
+    },
+    "summary": [
+      {
+        "right": 123.578125,
+        "width": 74.578125,
+        "containerRight": 311,
+        "containerWidth": 262,
+        "scrollWidth": 262,
+        "overflowX": "visible"
+      },
+      {
+        "right": 170.765625,
+        "width": 121.765625,
+        "containerRight": 311,
+        "containerWidth": 262,
+        "scrollWidth": 262,
+        "overflowX": "visible"
+      },
+      {
+        "right": 169.140625,
+        "width": 120.140625,
+        "containerRight": 311,
+        "containerWidth": 262,
+        "scrollWidth": 262,
+        "overflowX": "visible"
+      },
+      {
+        "right": 173.875,
+        "width": 124.875,
+        "containerRight": 311,
+        "containerWidth": 262,
+        "scrollWidth": 262,
+        "overflowX": "visible"
+      },
+      {
+        "right": 226.21875,
+        "width": 177.21875,
+        "containerRight": 311,
+        "containerWidth": 262,
+        "scrollWidth": 262,
+        "overflowX": "visible"
+      },
+      {
+        "right": 185.96875,
+        "width": 136.96875,
+        "containerRight": 311,
+        "containerWidth": 262,
+        "scrollWidth": 262,
+        "overflowX": "visible"
+      },
+      {
+        "right": 208.25,
+        "width": 159.25,
+        "containerRight": 311,
+        "containerWidth": 262,
+        "scrollWidth": 262,
+        "overflowX": "visible"
+      }
+    ],
+    "stateHash": "9d35e11f3a9d2b22d029320e13650dd2f3bb4f0dc8ce9a70c3bfc01bb6e69fa8",
+    "fieldHashes": {
+      "readout": "70c2c4759eb74f2b2b2c1d2748e17540a7ce21420a883f9348c5d354b777ab23",
+      "geometry": "499eb426134beeeec067fc643205e7334039b08269c4d060bf8cf006b11a6123",
+      "overlay": "9b5100dfd615a2e2155ff8ce55bbd8107f1b292ea593738f7a333005764b079d",
+      "canvas": "d655ac214ffa155004c6289fb8a6d408aac3720b580b3de6e940ec98451b65bb",
+      "waveform": "61c7f1200f85b1ecf254d6c3ae38fdf2ec34800a29a92a606dd65e7a7f13241e"
+    }
+  },
+  {
+    "width": 360,
+    "height": 800,
+    "font": 200,
+    "viewport": 360,
+    "scrollWidth": 435,
+    "rootFont": "32px",
+    "plot": {
+      "width": 303.625,
+      "height": 303.625
+    },
+    "summary": [
+      {
+        "right": 230.171875,
+        "width": 149.171875,
+        "containerRight": 279,
+        "containerWidth": 198,
+        "scrollWidth": 198,
+        "overflowX": "visible"
+      },
+      {
+        "right": 324.546875,
+        "width": 243.546875,
+        "containerRight": 279,
+        "containerWidth": 198,
+        "scrollWidth": 244,
+        "overflowX": "visible"
+      },
+      {
+        "right": 321.296875,
+        "width": 240.296875,
+        "containerRight": 279,
+        "containerWidth": 198,
+        "scrollWidth": 240,
+        "overflowX": "visible"
+      },
+      {
+        "right": 330.75,
+        "width": 249.75,
+        "containerRight": 279,
+        "containerWidth": 198,
+        "scrollWidth": 250,
+        "overflowX": "visible"
+      },
+      {
+        "right": 435.4375,
+        "width": 354.4375,
+        "containerRight": 279,
+        "containerWidth": 198,
+        "scrollWidth": 354,
+        "overflowX": "visible"
+      },
+      {
+        "right": 354.9375,
+        "width": 273.9375,
+        "containerRight": 279,
+        "containerWidth": 198,
+        "scrollWidth": 274,
+        "overflowX": "visible"
+      },
+      {
+        "right": 399.515625,
+        "width": 318.515625,
+        "containerRight": 279,
+        "containerWidth": 198,
+        "scrollWidth": 319,
+        "overflowX": "visible"
+      }
+    ],
+    "stateHash": "b07ea0320598aec1a0e80a10da84875de0b53f5195216174e3392773e6a8d855",
+    "fieldHashes": {
+      "readout": "70c2c4759eb74f2b2b2c1d2748e17540a7ce21420a883f9348c5d354b777ab23",
+      "geometry": "499eb426134beeeec067fc643205e7334039b08269c4d060bf8cf006b11a6123",
+      "overlay": "9b5100dfd615a2e2155ff8ce55bbd8107f1b292ea593738f7a333005764b079d",
+      "canvas": "ca339a75280e952c35e3522ebeef73be2e022a930d492182bb15993d89360501",
+      "waveform": "61c7f1200f85b1ecf254d6c3ae38fdf2ec34800a29a92a606dd65e7a7f13241e"
+    }
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "font": 100,
+    "viewport": 390,
+    "scrollWidth": 390,
+    "rootFont": "16px",
+    "plot": {
+      "width": 352.8125,
+      "height": 352.8125
+    },
+    "summary": [
+      {
+        "right": 123.578125,
+        "width": 74.578125,
+        "containerRight": 341,
+        "containerWidth": 292,
+        "scrollWidth": 292,
+        "overflowX": "visible"
+      },
+      {
+        "right": 170.765625,
+        "width": 121.765625,
+        "containerRight": 341,
+        "containerWidth": 292,
+        "scrollWidth": 292,
+        "overflowX": "visible"
+      },
+      {
+        "right": 169.140625,
+        "width": 120.140625,
+        "containerRight": 341,
+        "containerWidth": 292,
+        "scrollWidth": 292,
+        "overflowX": "visible"
+      },
+      {
+        "right": 173.875,
+        "width": 124.875,
+        "containerRight": 341,
+        "containerWidth": 292,
+        "scrollWidth": 292,
+        "overflowX": "visible"
+      },
+      {
+        "right": 226.21875,
+        "width": 177.21875,
+        "containerRight": 341,
+        "containerWidth": 292,
+        "scrollWidth": 292,
+        "overflowX": "visible"
+      },
+      {
+        "right": 185.96875,
+        "width": 136.96875,
+        "containerRight": 341,
+        "containerWidth": 292,
+        "scrollWidth": 292,
+        "overflowX": "visible"
+      },
+      {
+        "right": 208.25,
+        "width": 159.25,
+        "containerRight": 341,
+        "containerWidth": 292,
+        "scrollWidth": 292,
+        "overflowX": "visible"
+      }
+    ],
+    "stateHash": "7002f7e0ddb7d8024ea85509e05f98caaeacb7d2d5069f372abcc8920e9b0dc8",
+    "fieldHashes": {
+      "readout": "70c2c4759eb74f2b2b2c1d2748e17540a7ce21420a883f9348c5d354b777ab23",
+      "geometry": "499eb426134beeeec067fc643205e7334039b08269c4d060bf8cf006b11a6123",
+      "overlay": "9b5100dfd615a2e2155ff8ce55bbd8107f1b292ea593738f7a333005764b079d",
+      "canvas": "c77359dbaa865cf938d5c720815d901ad841402a6c69df9b0b5ba4c6af027ad1",
+      "waveform": "61c7f1200f85b1ecf254d6c3ae38fdf2ec34800a29a92a606dd65e7a7f13241e"
+    }
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "font": 200,
+    "viewport": 390,
+    "scrollWidth": 435,
+    "rootFont": "32px",
+    "plot": {
+      "width": 333.625,
+      "height": 333.625
+    },
+    "summary": [
+      {
+        "right": 230.171875,
+        "width": 149.171875,
+        "containerRight": 309,
+        "containerWidth": 228,
+        "scrollWidth": 228,
+        "overflowX": "visible"
+      },
+      {
+        "right": 324.546875,
+        "width": 243.546875,
+        "containerRight": 309,
+        "containerWidth": 228,
+        "scrollWidth": 244,
+        "overflowX": "visible"
+      },
+      {
+        "right": 321.296875,
+        "width": 240.296875,
+        "containerRight": 309,
+        "containerWidth": 228,
+        "scrollWidth": 240,
+        "overflowX": "visible"
+      },
+      {
+        "right": 330.75,
+        "width": 249.75,
+        "containerRight": 309,
+        "containerWidth": 228,
+        "scrollWidth": 250,
+        "overflowX": "visible"
+      },
+      {
+        "right": 435.4375,
+        "width": 354.4375,
+        "containerRight": 309,
+        "containerWidth": 228,
+        "scrollWidth": 354,
+        "overflowX": "visible"
+      },
+      {
+        "right": 354.9375,
+        "width": 273.9375,
+        "containerRight": 309,
+        "containerWidth": 228,
+        "scrollWidth": 274,
+        "overflowX": "visible"
+      },
+      {
+        "right": 399.515625,
+        "width": 318.515625,
+        "containerRight": 309,
+        "containerWidth": 228,
+        "scrollWidth": 319,
+        "overflowX": "visible"
+      }
+    ],
+    "stateHash": "b835ab454e6ab75595548160ad73ec49d4ea16c8fd1d8936890f5dae1969758d",
+    "fieldHashes": {
+      "readout": "70c2c4759eb74f2b2b2c1d2748e17540a7ce21420a883f9348c5d354b777ab23",
+      "geometry": "499eb426134beeeec067fc643205e7334039b08269c4d060bf8cf006b11a6123",
+      "overlay": "9b5100dfd615a2e2155ff8ce55bbd8107f1b292ea593738f7a333005764b079d",
+      "canvas": "f2906e6fd890df4a5042055dad312c0edae7acee87850cf51dcbb088e716d1cb",
+      "waveform": "61c7f1200f85b1ecf254d6c3ae38fdf2ec34800a29a92a606dd65e7a7f13241e"
+    }
+  },
+  {
+    "width": 1280,
+    "height": 800,
+    "font": 100,
+    "viewport": 1280,
+    "scrollWidth": 1280,
+    "rootFont": "16px",
+    "plot": {
+      "width": 487.03125,
+      "height": 487.03125
+    },
+    "summary": [
+      {
+        "right": 197.578125,
+        "width": 74.578125,
+        "containerRight": 599,
+        "containerWidth": 476,
+        "scrollWidth": 476,
+        "overflowX": "visible"
+      },
+      {
+        "right": 244.765625,
+        "width": 121.765625,
+        "containerRight": 599,
+        "containerWidth": 476,
+        "scrollWidth": 476,
+        "overflowX": "visible"
+      },
+      {
+        "right": 801.140625,
+        "width": 120.140625,
+        "containerRight": 1157,
+        "containerWidth": 476,
+        "scrollWidth": 476,
+        "overflowX": "visible"
+      },
+      {
+        "right": 805.875,
+        "width": 124.875,
+        "containerRight": 1157,
+        "containerWidth": 476,
+        "scrollWidth": 476,
+        "overflowX": "visible"
+      },
+      {
+        "right": 300.21875,
+        "width": 177.21875,
+        "containerRight": 599,
+        "containerWidth": 476,
+        "scrollWidth": 476,
+        "overflowX": "visible"
+      },
+      {
+        "right": 817.96875,
+        "width": 136.96875,
+        "containerRight": 1157,
+        "containerWidth": 476,
+        "scrollWidth": 476,
+        "overflowX": "visible"
+      },
+      {
+        "right": 840.25,
+        "width": 159.25,
+        "containerRight": 1157,
+        "containerWidth": 476,
+        "scrollWidth": 476,
+        "overflowX": "visible"
+      }
+    ],
+    "stateHash": "ac002c39b8ca4836150b1dbde7a600f7a6fcd682b56152d9a4adeb3991c73237",
+    "fieldHashes": {
+      "readout": "70c2c4759eb74f2b2b2c1d2748e17540a7ce21420a883f9348c5d354b777ab23",
+      "geometry": "499eb426134beeeec067fc643205e7334039b08269c4d060bf8cf006b11a6123",
+      "overlay": "9b5100dfd615a2e2155ff8ce55bbd8107f1b292ea593738f7a333005764b079d",
+      "canvas": "e76333d098578b560fb36bf69d819161e0dc071fb4d3d59400a41535493c8e6b",
+      "waveform": "61c7f1200f85b1ecf254d6c3ae38fdf2ec34800a29a92a606dd65e7a7f13241e"
+    }
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "font": 100,
+    "viewport": 1440,
+    "scrollWidth": 1440,
+    "rootFont": "16px",
+    "plot": {
+      "width": 622.640625,
+      "height": 622.640625
+    },
+    "summary": [
+      {
+        "right": 277.578125,
+        "width": 74.578125,
+        "containerRight": 679,
+        "containerWidth": 476,
+        "scrollWidth": 476,
+        "overflowX": "visible"
+      },
+      {
+        "right": 324.765625,
+        "width": 121.765625,
+        "containerRight": 679,
+        "containerWidth": 476,
+        "scrollWidth": 476,
+        "overflowX": "visible"
+      },
+      {
+        "right": 881.140625,
+        "width": 120.140625,
+        "containerRight": 1237,
+        "containerWidth": 476,
+        "scrollWidth": 476,
+        "overflowX": "visible"
+      },
+      {
+        "right": 885.875,
+        "width": 124.875,
+        "containerRight": 1237,
+        "containerWidth": 476,
+        "scrollWidth": 476,
+        "overflowX": "visible"
+      },
+      {
+        "right": 380.21875,
+        "width": 177.21875,
+        "containerRight": 679,
+        "containerWidth": 476,
+        "scrollWidth": 476,
+        "overflowX": "visible"
+      },
+      {
+        "right": 897.96875,
+        "width": 136.96875,
+        "containerRight": 1237,
+        "containerWidth": 476,
+        "scrollWidth": 476,
+        "overflowX": "visible"
+      },
+      {
+        "right": 920.25,
+        "width": 159.25,
+        "containerRight": 1237,
+        "containerWidth": 476,
+        "scrollWidth": 476,
+        "overflowX": "visible"
+      }
+    ],
+    "stateHash": "06c66be72fe153b45561fb8693688c7f8d15053c5995b6a562e8192ec72863eb",
+    "fieldHashes": {
+      "readout": "70c2c4759eb74f2b2b2c1d2748e17540a7ce21420a883f9348c5d354b777ab23",
+      "geometry": "499eb426134beeeec067fc643205e7334039b08269c4d060bf8cf006b11a6123",
+      "overlay": "9b5100dfd615a2e2155ff8ce55bbd8107f1b292ea593738f7a333005764b079d",
+      "canvas": "6071db20ca737126231d82418b5a81ea0254f05f7538a5b222f77f0648609dbc",
+      "waveform": "61c7f1200f85b1ecf254d6c3ae38fdf2ec34800a29a92a606dd65e7a7f13241e"
+    }
+  }
+]
