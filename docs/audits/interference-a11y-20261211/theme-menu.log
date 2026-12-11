@@ -1,0 +1,13 @@
+
+Running 5 tests using 1 worker
+
+(node:86831) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1/5] [desktop-chromium] › tests/e2e/theme-menu.spec.ts:25:3 › ThemeMenu Interference: one 44px control at the end of the header, closed list is not focusable
+[2/5] [desktop-chromium] › tests/e2e/theme-menu.spec.ts:39:3 › ThemeMenu Interference: keyboard, Escape, outside click, focus return and aria-pressed
+[3/5] [desktop-chromium] › tests/e2e/theme-menu.spec.ts:99:5 › ThemeMenu Interference: open list stays inside the 1440px viewport without horizontal overflow
+[4/5] [desktop-chromium] › tests/e2e/theme-menu.spec.ts:99:5 › ThemeMenu Interference: open list stays inside the 390px viewport without horizontal overflow
+[5/5] [desktop-chromium] › tests/e2e/theme-menu.spec.ts:99:5 › ThemeMenu Interference: open list stays inside the 360px viewport without horizontal overflow
+  5 passed (8.2s)

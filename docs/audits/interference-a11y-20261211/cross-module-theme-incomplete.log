@@ -1,0 +1,112 @@
+
+Running 48 tests using 2 workers
+
+(node:85696) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+(node:85695) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1/48] [desktop-chromium] › tests/e2e/theme-menu-drawer.spec.ts:21:5 › Solar 1440px: appearance menu works with the layer drawer closed and open
+[2/48] [desktop-chromium] › tests/e2e/theme-menu.spec.ts:25:3 › ThemeMenu Catalog: one 44px control at the end of the header, closed list is not focusable
+[3/48] [desktop-chromium] › tests/e2e/theme-menu.spec.ts:39:3 › ThemeMenu Catalog: keyboard, Escape, outside click, focus return and aria-pressed
+[4/48] [desktop-chromium] › tests/e2e/theme-menu.spec.ts:99:5 › ThemeMenu Catalog: open list stays inside the 1440px viewport without horizontal overflow
+[5/48] [desktop-chromium] › tests/e2e/theme-menu.spec.ts:99:5 › ThemeMenu Catalog: open list stays inside the 390px viewport without horizontal overflow
+[6/48] [desktop-chromium] › tests/e2e/theme-menu.spec.ts:99:5 › ThemeMenu Catalog: open list stays inside the 360px viewport without horizontal overflow
+[7/48] [desktop-chromium] › tests/e2e/theme-menu.spec.ts:25:3 › ThemeMenu Projectile: one 44px control at the end of the header, closed list is not focusable
+[8/48] [desktop-chromium] › tests/e2e/theme-menu.spec.ts:39:3 › ThemeMenu Projectile: keyboard, Escape, outside click, focus return and aria-pressed
+[9/48] [desktop-chromium] › tests/e2e/theme-menu.spec.ts:99:5 › ThemeMenu Projectile: open list stays inside the 1440px viewport without horizontal overflow
+[10/48] [desktop-chromium] › tests/e2e/theme-menu.spec.ts:99:5 › ThemeMenu Projectile: open list stays inside the 390px viewport without horizontal overflow
+[11/48] [desktop-chromium] › tests/e2e/theme-menu.spec.ts:99:5 › ThemeMenu Projectile: open list stays inside the 360px viewport without horizontal overflow
+[12/48] [desktop-chromium] › tests/e2e/theme-menu.spec.ts:25:3 › ThemeMenu Solar: one 44px control at the end of the header, closed list is not focusable
+[13/48] [desktop-chromium] › tests/e2e/theme-menu.spec.ts:39:3 › ThemeMenu Solar: keyboard, Escape, outside click, focus return and aria-pressed
+  1) [desktop-chromium] › tests/e2e/theme-menu-drawer.spec.ts:21:5 › Solar 1440px: appearance menu works with the layer drawer closed and open 
+
+    Test timeout of 60000ms exceeded.
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results-final-theme/theme-menu-drawer-Solar-14-c7449-ayer-drawer-closed-and-open-desktop-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results-final-theme/theme-menu-drawer-Solar-14-c7449-ayer-drawer-closed-and-open-desktop-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results-final-theme/theme-menu-drawer-Solar-14-c7449-ayer-drawer-closed-and-open-desktop-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results-final-theme/theme-menu-drawer-Solar-14-c7449-ayer-drawer-closed-and-open-desktop-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+(node:86408) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[14/48] [desktop-chromium] › tests/e2e/theme-menu-drawer.spec.ts:21:5 › Solar 390px: appearance menu works with the layer drawer closed and open
+[15/48] [desktop-chromium] › tests/e2e/theme-menu-drawer.spec.ts:21:5 › Solar 360px: appearance menu works with the layer drawer closed and open
+  2) [desktop-chromium] › tests/e2e/theme-menu.spec.ts:39:3 › ThemeMenu Solar: keyboard, Escape, outside click, focus return and aria-pressed 
+
+    Test was interrupted.
+
+    Error: locator.click: Test ended.
+    Call log:
+      - waiting for getByRole('button', { name: '亮色', exact: true }).visible()
+        - locator resolved to <button type="button" aria-pressed="false" class="theme-menu__option">…</button>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+        - element is visible, enabled and stable
+        - scrolling into view if needed
+        - done scrolling
+
+
+      88 |     await trigger(page).click();
+      89 |     await expect(option(page, text.dark)).toHaveAttribute("aria-pressed", "true");
+    > 90 |     await option(page, text.light).click();
+         |                                    ^
+      91 |     expect(await mode(page)).toBe("light");
+      92 |     await trigger(page).click();
+      93 |     await option(page, text.system).click();
+        at /Users/jacques/.codex/worktrees/interference-a11y/kakau-lab/tests/e2e/theme-menu.spec.ts:90:36
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results-final-theme/theme-menu-ThemeMenu-Solar-e7680-cus-return-and-aria-pressed-desktop-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results-final-theme/theme-menu-ThemeMenu-Solar-e7680-cus-return-and-aria-pressed-desktop-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results-final-theme/theme-menu-ThemeMenu-Solar-e7680-cus-return-and-aria-pressed-desktop-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results-final-theme/theme-menu-ThemeMenu-Solar-e7680-cus-return-and-aria-pressed-desktop-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+  3) [desktop-chromium] › tests/e2e/theme-menu-drawer.spec.ts:21:5 › Solar 360px: appearance menu works with the layer drawer closed and open 
+
+    Test was interrupted.
+
+    Error: Object with guid response@91a2453b5c2c862cec259d9e4dfe656e was not bound in the connection
+
+    Error Context: test-results-final-theme/theme-menu-drawer-Solar-36-b667b-ayer-drawer-closed-and-open-desktop-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results-final-theme/theme-menu-drawer-Solar-36-b667b-ayer-drawer-closed-and-open-desktop-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results-final-theme/theme-menu-drawer-Solar-36-b667b-ayer-drawer-closed-and-open-desktop-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+  1 failed
+    [desktop-chromium] › tests/e2e/theme-menu-drawer.spec.ts:21:5 › Solar 1440px: appearance menu works with the layer drawer closed and open 
+  2 interrupted
+    [desktop-chromium] › tests/e2e/theme-menu-drawer.spec.ts:21:5 › Solar 360px: appearance menu works with the layer drawer closed and open 
+    [desktop-chromium] › tests/e2e/theme-menu.spec.ts:39:3 › ThemeMenu Solar: keyboard, Escape, outside click, focus return and aria-pressed 
+  33 did not run
+  12 passed (1.8m)

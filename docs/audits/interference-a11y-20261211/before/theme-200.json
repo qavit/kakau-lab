@@ -1,0 +1,26 @@
+[
+  {
+    "viewport": 360,
+    "rootFont": "32px",
+    "scrollWidth": 435,
+    "menu": {
+      "left": 112,
+      "right": 456,
+      "width": 344,
+      "minWidth": "0px",
+      "maxWidth": "344px"
+    }
+  },
+  {
+    "viewport": 390,
+    "rootFont": "32px",
+    "scrollWidth": 435,
+    "menu": {
+      "left": 142,
+      "right": 516,
+      "width": 374,
+      "minWidth": "0px",
+      "maxWidth": "374px"
+    }
+  }
+]
