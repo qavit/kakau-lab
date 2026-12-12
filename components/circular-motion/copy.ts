@@ -1,0 +1,108 @@
+import type { Locale } from "@/lib/i18n";
+
+const zh = {
+  title: "等速圓周運動",
+  eyebrow: "週期運動 · 運動學",
+  catalog: "回到 Kakau Lab 模型目錄",
+  language: "語言",
+  languages: { "zh-TW": "繁體中文", en: "English" } as Record<Locale, string>,
+  modes: { nav: "模式", free: "自由探索", tasks: "探索任務" },
+  actions: { theory: "模型與理論", share: "分享起始設定", copied: "已複製連結：只含起始條件，開啟時暫停在 t = 0。", shareFailed: "無法複製連結，請手動複製網址列。", shareLocked: "探索任務中不提供分享", expand: "放大圖", collapse: "退出放大" },
+  shareErrors: { unreadable: "分享設定無法讀取，已載入預設條件。", "format-version": "分享連結的格式版本不相容，已載入預設條件。", "model-version": "分享連結來自不同的模型版本，已載入預設條件。" },
+  view: { label: "圓周運動圖", objectLabel: "運動中的質點，可拖曳或用方向鍵改變角位置", vectorsCapped: "加速度向量過長，圖上已截短（讀值不受影響）。", scaleNote: "向量長度各依自己的比例繪製（示意）；數值以右側讀值為準。" },
+  layers: { title: "圖層", position: "位置 r", velocity: "速度 v", acceleration: "加速度 a", angle: "角位置 θ", trail: "軌跡" },
+  controls: {
+    title: "條件", radius: "半徑 R", omega: "角速度 ω", speed: "速率 v", direction: "轉向", ccw: "逆時針", cw: "順時針", reverse: "反轉轉向",
+    drive: "改變半徑時，固定哪個量", fixedOmega: "固定 ω", fixedSpeed: "固定 v",
+    driveHelpOmega: "改半徑時 ω 不變，所以 v = ωR 隨 R 變。", driveHelpSpeed: "改半徑時 v 不變，所以 ω = v/R 隨 R 變小。",
+    unitM: "m", unitRad: "rad/s", unitMs: "m/s",
+  },
+  transport: { label: "時間控制", play: "播放", pause: "暫停", reset: "重設實驗", back: "後退 0.1 秒", forward: "前進 0.1 秒", time: "時間 t", rate: "播放速度", end: "已到實驗終點" },
+  readout: { title: "讀值", theta: "角位置 θ", speed: "速率 v", centripetal: "加速度大小 a", period: "週期 T", noPeriod: "無（ω = 0）", position: "位置 r", velocity: "速度 v", acceleration: "加速度 a", summary: (t: string, th: string, v: string, a: string) => `t = ${t} s，角位置 ${th}°，速率 ${v} m/s，加速度大小 ${a} m/s²，指向圓心。` },
+  compare: {
+    title: "比較兩個時刻的速度", intro: "速度是向量。把 t₁ 與 t₂ 的速度箭頭平移到同一起點，看它們的差。",
+    t1: "第一時刻 t₁", dt: "間隔 Δt", t2: "第二時刻 t₂", viewLabel: "兩時刻速度向量平移比較圖",
+    v1: "v(t₁)", v2: "v(t₂)", dv: "Δv = v(t₂) − v(t₁)", avg: "Δv/Δt 大小", inst: "a(t₁) 大小", angle: "Δv/Δt 與 a(t₁) 的夾角", turn: "速度轉過的角度",
+    fullTurn: "Δt 已涵蓋整圈以上：速度方向轉過一圈以上，Δv/Δt 不再代表加速度。", coincide: "Δt 恰為週期的整數倍：兩個速度相同，Δv = 0，但加速度不是 0。差分不能代表這段運動的加速度。",
+    limitNote: "把 Δt 縮小，Δv/Δt 會趨近 a(t₁)；方向差約為速度轉角的一半。", mid: "Δv/Δt 的方向恰好等於 Δt 中點的加速度方向。",
+    degrees: "°", noQuotient: "Δt 太小或 ω = 0，無法比較",
+  },
+  guided: {
+    title: "探索任務：加速度往哪裡？", leaveTitle: "離開探索任務？", leaveText: "離開後會放棄目前的預測與進度，並回到自由探索。", keepGoing: "繼續任務", leave: "離開任務",
+    steps: { predict: "預測", observe: "觀察", explain: "解釋", complete: "完成" },
+    predictQ: "質點以固定速率繞圓運動。你預測它的加速度方向是？", predictHint: "先選一項再繼續；選定之前，加速度向量與兩時刻比較都不會出現。",
+    choices: { "along-velocity": "與速度同方向", "against-velocity": "與速度反方向", "toward-centre": "指向圓心", "away-from-centre": "背離圓心", zero: "沒有加速度（速率不變）" },
+    commit: "確定預測",
+    observeQ: "用「比較兩個時刻的速度」觀察：把 Δt 調到 0.1 s 以下，看 Δv 的方向。", observeHint: (dt: string) => `目前最小 Δt：${dt}。需要 ≤ 0.1 s。`, observeNone: "尚未比較。", toExplain: "我看到了，進入解釋", back: "重新預測",
+    explainQ: "速率不變，為什麼仍有加速度？", explainChoices: { "direction-changes": "速度的方向一直在改變", "speed-changes": "速率在悄悄變大", "no-acceleration": "其實沒有加速度，只是看起來有" },
+    wrong: "這個解釋和你觀察到的 Δv 不符。再看一次：Δv 不為零，是什麼變了？",
+    doneTitle: "完成", doneRight: "你的預測正確。", doneWrong: "你的預測與結果不同，現在加速度向量已顯示：它指向圓心。",
+    doneText: "速率不變，但速度方向持續改變，所以 Δv ≠ 0，加速度指向圓心。接著試試：切換「固定 v」，把半徑加倍，a 會變成幾倍？",
+    again: "再做一次", toFree: "回到自由探索",
+  },
+  theory: {
+    title: "等速圓周運動：模型與理論", close: "關閉", model: "模型版本", symbols: "符號與單位", symbol: "符號", name: "名稱", unit: "SI 單位",
+    assumptionsTitle: "假設與適用範圍",
+    assumptions: ["質點在平面上繞固定圓心運動；半徑 R 與角速度 ω 皆為定值（沒有切向加速度）。", "這是純運動學：只描述運動，不討論是哪一種力提供向心加速度（張力、摩擦、法向力等屬後續模型）。", "ω 帶正負號：逆時針為正。畫面中的向量長度是示意比例，數值讀值才是準確值。", "教學範圍：0.5 m ≤ R ≤ 4 m，|ω| ≤ 6 rad/s；公式本身對任何有限值成立。"],
+    equationsTitle: "方程式", limitTitle: "有限差分與極限",
+    limitText: "Δv/Δt 是時間間隔內的平均加速度，方向對準 Δt 中點的加速度，大小為 a·sin(|ωΔt|/2)/(|ωΔt|/2)。Δt 越小越接近 a(t₁)，誤差約與 Δt 成正比。當 Δt 是週期的整數倍時 Δv = 0，這是取樣造成的假象，不是沒有加速度。",
+    rows: [["r", "位置向量", "m"], ["v", "速度", "m/s"], ["a", "加速度", "m/s²"], ["R", "半徑", "m"], ["\\omega", "角速度（逆時針為正）", "rad/s"], ["T", "週期", "s"], ["\\theta", "角位置", "rad"]] as readonly (readonly [string, string, string])[],
+  },
+  warnings: { mathFailed: "數學排版元件載入失敗，公式暫以原始 LaTeX 呈現；重新整理可再試。" },
+};
+
+type Copy = typeof zh;
+
+const en: Copy = {
+  title: "Uniform Circular Motion",
+  eyebrow: "Periodic motion · Kinematics",
+  catalog: "Back to the Kakau Lab model catalog",
+  language: "Language",
+  languages: { "zh-TW": "繁體中文", en: "English" },
+  modes: { nav: "Mode", free: "Free exploration", tasks: "Guided task" },
+  actions: { theory: "Model and theory", share: "Share starting setup", copied: "Link copied: starting conditions only; it opens paused at t = 0.", shareFailed: "Could not copy the link; copy the address bar instead.", shareLocked: "Sharing is off during a guided task", expand: "Enlarge view", collapse: "Exit enlarged view" },
+  shareErrors: { unreadable: "The shared setup could not be read; defaults were loaded.", "format-version": "The share link uses an incompatible format version; defaults were loaded.", "model-version": "The share link comes from a different model version; defaults were loaded." },
+  view: { label: "Circular motion diagram", objectLabel: "The moving particle. Drag it or use the arrow keys to change its angular position", vectorsCapped: "The acceleration vector is very long and is drawn shortened (readouts are unaffected).", scaleNote: "Each vector type is drawn to its own scale (schematic); use the readouts for values." },
+  layers: { title: "Layers", position: "Position r", velocity: "Velocity v", acceleration: "Acceleration a", angle: "Angle θ", trail: "Trail" },
+  controls: {
+    title: "Conditions", radius: "Radius R", omega: "Angular velocity ω", speed: "Speed v", direction: "Direction", ccw: "Counter-clockwise", cw: "Clockwise", reverse: "Reverse direction",
+    drive: "When the radius changes, hold fixed", fixedOmega: "Fixed ω", fixedSpeed: "Fixed v",
+    driveHelpOmega: "ω stays the same when R changes, so v = ωR follows R.", driveHelpSpeed: "v stays the same when R changes, so ω = v/R falls as R grows.",
+    unitM: "m", unitRad: "rad/s", unitMs: "m/s",
+  },
+  transport: { label: "Time controls", play: "Play", pause: "Pause", reset: "Reset experiment", back: "Back 0.1 s", forward: "Forward 0.1 s", time: "Time t", rate: "Playback speed", end: "End of the experiment" },
+  readout: { title: "Readouts", theta: "Angle θ", speed: "Speed v", centripetal: "Acceleration magnitude a", period: "Period T", noPeriod: "none (ω = 0)", position: "Position r", velocity: "Velocity v", acceleration: "Acceleration a", summary: (t: string, th: string, v: string, a: string) => `t = ${t} s, angle ${th}°, speed ${v} m/s, acceleration magnitude ${a} m/s², pointing to the centre.` },
+  compare: {
+    title: "Compare the velocity at two instants", intro: "Velocity is a vector. Move the velocity arrows at t₁ and t₂ to a common tail and look at their difference.",
+    t1: "First instant t₁", dt: "Interval Δt", t2: "Second instant t₂", viewLabel: "Two-instant velocity vector comparison",
+    v1: "v(t₁)", v2: "v(t₂)", dv: "Δv = v(t₂) − v(t₁)", avg: "|Δv/Δt|", inst: "|a(t₁)|", angle: "Angle between Δv/Δt and a(t₁)", turn: "Angle the velocity turned through",
+    fullTurn: "Δt covers a full turn or more: the velocity direction has gone round once, so Δv/Δt no longer represents the acceleration.", coincide: "Δt is a whole number of periods: the two velocities are equal, Δv = 0, yet the acceleration is not zero. The difference cannot represent the acceleration over this interval.",
+    limitNote: "Shrink Δt and Δv/Δt approaches a(t₁); the direction error is about half the angle the velocity turned.", mid: "The direction of Δv/Δt is exactly the direction of the acceleration at the midpoint of Δt.",
+    degrees: "°", noQuotient: "Δt too small, or ω = 0: nothing to compare",
+  },
+  guided: {
+    title: "Guided task: which way is the acceleration?", leaveTitle: "Leave the guided task?", leaveText: "Leaving discards your prediction and progress and returns to free exploration.", keepGoing: "Keep going", leave: "Leave task",
+    steps: { predict: "Predict", observe: "Observe", explain: "Explain", complete: "Done" },
+    predictQ: "A particle goes round a circle at constant speed. Which way do you predict its acceleration points?", predictHint: "Choose one to continue. Until you do, the acceleration vector and the two-instant comparison stay hidden.",
+    choices: { "along-velocity": "Along the velocity", "against-velocity": "Against the velocity", "toward-centre": "Toward the centre", "away-from-centre": "Away from the centre", zero: "No acceleration (the speed is constant)" },
+    commit: "Lock in prediction",
+    observeQ: "Use “Compare the velocity at two instants”: bring Δt down to 0.1 s or less and watch the direction of Δv.", observeHint: (dt: string) => `Smallest Δt so far: ${dt}. It needs to be ≤ 0.1 s.`, observeNone: "Nothing compared yet.", toExplain: "I see it — go to explain", back: "Predict again",
+    explainQ: "The speed does not change, so why is there an acceleration?", explainChoices: { "direction-changes": "The direction of the velocity keeps changing", "speed-changes": "The speed is quietly increasing", "no-acceleration": "There is no acceleration; it only looks that way" },
+    wrong: "That explanation does not match the Δv you observed. Look again: Δv is not zero, so what changed?",
+    doneTitle: "Done", doneRight: "Your prediction was right.", doneWrong: "Your prediction differs from the result; the acceleration vector is now shown: it points to the centre.",
+    doneText: "The speed is constant but the velocity direction keeps changing, so Δv ≠ 0 and the acceleration points to the centre. Next, try “Fixed v”, double the radius: how many times does a change?",
+    again: "Do it again", toFree: "Back to free exploration",
+  },
+  theory: {
+    title: "Uniform circular motion: model and theory", close: "Close", model: "Model version", symbols: "Symbols and units", symbol: "Symbol", name: "Name", unit: "SI unit",
+    assumptionsTitle: "Assumptions and range",
+    assumptions: ["A particle moves on a plane around a fixed centre; the radius R and angular velocity ω are constant (no tangential acceleration).", "This is pure kinematics: it describes the motion but not which force supplies the centripetal acceleration (tension, friction, normal force and so on belong to later models).", "ω is signed: counter-clockwise is positive. Vector lengths on screen are schematic; the readouts are the accurate values.", "Teaching range: 0.5 m ≤ R ≤ 4 m, |ω| ≤ 6 rad/s; the formulas themselves hold for any finite values."],
+    equationsTitle: "Equations", limitTitle: "Finite differences and the limit",
+    limitText: "Δv/Δt is the average acceleration over the interval. It points along the acceleration at the midpoint of Δt, and its magnitude is a·sin(|ωΔt|/2)/(|ωΔt|/2). As Δt shrinks it approaches a(t₁), with an error roughly proportional to Δt. When Δt is a whole number of periods, Δv = 0: that is a sampling artefact, not a lack of acceleration.",
+    rows: [["r", "Position vector", "m"], ["v", "Velocity", "m/s"], ["a", "Acceleration", "m/s²"], ["R", "Radius", "m"], ["\\omega", "Angular velocity (counter-clockwise positive)", "rad/s"], ["T", "Period", "s"], ["\\theta", "Angular position", "rad"]],
+  },
+  warnings: { mathFailed: "The math renderer failed to load; formulas are shown as plain LaTeX. Reload to try again." },
+};
+
+export const ucmCopy: Record<Locale, Copy> = { "zh-TW": zh, en };
+export type UcmCopy = Copy;

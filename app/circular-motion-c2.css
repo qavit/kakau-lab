@@ -1,0 +1,92 @@
+/* Uniform circular motion — C2 neutral scientific workbench, this workspace only.
+ * Every rule is scoped to .ucm-c2 (the <main> of /circular-motion and /en/circular-motion). Tokens and shared
+ * rules come from lab-c2.css (import that first). The SVG surfaces keep their own dark data colours in both
+ * themes. Colour is never the only code: vectors differ in line style and carry letter labels.
+ */
+.ucm-c2.lab-shell { padding: 6px clamp(12px, 2vw, 28px) 12px; }
+.ucm-c2 .ucm-sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.ucm-c2 .ucm-topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--lc-border); }
+.ucm-c2 .ucm-identity { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ucm-c2 .ucm-identity h1 { margin: 0; font-size: 22px; line-height: 1.25; }
+.ucm-c2 .ucm-topbar .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+/* One 44px control height; selected state = tint + ring + weight (not colour alone). */
+.ucm-c2 :is(.header-actions, .ucm-segmented, .ucm-card, .ucm-dock, .ucm-leave, .ucm-stagecard) button {
+  min-height: 44px; min-width: 44px; padding: 0 12px;
+  border: 1px solid var(--lc-border-control); border-radius: 10px;
+  background: var(--lc-raised); color: var(--lc-text); font-size: 14px;
+}
+.ucm-c2 :is(.header-actions, .ucm-segmented, .ucm-card, .ucm-dock, .ucm-leave, .ucm-stagecard) button:hover:not(:disabled) { border-color: var(--lc-accent); background: var(--lc-sunken); }
+.ucm-c2 :is(.header-actions, .ucm-segmented, .ucm-card, .ucm-dock, .ucm-stagecard) button:is(.active, [aria-pressed="true"], [aria-checked="true"]) {
+  border-color: var(--lc-accent); background: var(--lc-accent-subtle); box-shadow: inset 0 0 0 1px var(--lc-accent); font-weight: 700;
+}
+.ucm-c2 button:disabled { opacity: 0.5; cursor: not-allowed; }
+.ucm-c2 :is(button, input, select, [tabindex]):focus-visible { outline: 3px solid var(--lc-focus); outline-offset: 2px; }
+.ucm-c2 .ucm-object:focus-visible { outline: none; }
+.ucm-c2 .ucm-object:focus-visible circle:nth-of-type(3) { stroke: #ffd36b; stroke-width: 4; stroke-opacity: 1; }
+.ucm-c2 .ucm-icon { padding: 0; display: inline-grid; place-items: center; }
+.ucm-c2 .ucm-segmented { display: inline-flex; gap: 4px; padding: 3px; border-radius: 12px; background: var(--lc-sunken); }
+.ucm-c2 .ucm-segmented.small { display: flex; }
+.ucm-c2 .ucm-segmented.small button { flex: 1; }
+.ucm-c2 .ucm-lang { display: inline-flex; gap: 4px; }
+.ucm-c2 .ucm-lang :is(a, span) { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; border: 1px solid var(--lc-border-control); border-radius: 10px; color: var(--lc-text); font-size: 14px; text-decoration: none; background: var(--lc-raised); }
+.ucm-c2 .ucm-lang span[aria-current] { border-color: var(--lc-accent); background: var(--lc-accent-subtle); box-shadow: inset 0 0 0 1px var(--lc-accent); font-weight: 700; }
+
+.ucm-c2 .ucm-toast, .ucm-c2 .ucm-note, .ucm-c2 .ucm-help { margin: 4px 0; color: var(--lc-muted); font-size: 13px; line-height: 1.55; }
+.ucm-c2 .ucm-toast { padding: 8px 12px; border: 1px solid var(--lc-border); border-radius: 8px; background: var(--lc-accent-subtle); color: var(--lc-text); }
+.ucm-c2 .ucm-leave { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; padding: 10px 12px; border: 1px solid var(--lc-accent); border-radius: 10px; background: var(--lc-raised); }
+.ucm-c2 .ucm-leave p { flex: 1 1 260px; margin: 0; }
+
+.ucm-c2 .ucm-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 420px); gap: 12px; align-items: start; }
+.ucm-c2 .ucm-stagecard { position: relative; display: grid; place-items: center; padding: 8px; }
+.ucm-c2 .ucm-stage { width: 100%; max-width: min(100%, calc(100vh - 230px)); margin: 0 auto; }
+.ucm-c2 .ucm-svg { display: block; width: 100%; height: auto; aspect-ratio: 1; touch-action: none; border-radius: 6px; }
+.ucm-c2 .ucm-object { cursor: grab; }
+.ucm-c2 .ucm-stage .ucm-note { color: #bcd0dc; }
+.ucm-c2 .ucm-expand { position: absolute; top: 10px; right: 10px; z-index: 2; padding: 0; display: grid; place-items: center; }
+.ucm-c2.is-expanded .ucm-stagecard { position: fixed; inset: 0; z-index: 50; border-radius: 0; background: var(--lc-page); }
+.ucm-c2.is-expanded .ucm-stage { max-width: min(100vw, 100vh); }
+
+.ucm-c2 .ucm-side { display: grid; gap: 10px; min-width: 0; }
+.ucm-c2 .ucm-card { padding: 12px 14px; border: 1px solid var(--lc-border); border-radius: 12px; background: var(--lc-raised); box-shadow: var(--lc-card-shadow); }
+.ucm-c2 .ucm-card h2 { margin: 0 0 8px; font-size: 16px; }
+.ucm-c2 .ucm-fieldset { margin: 0 0 8px; padding: 0; border: 0; min-width: 0; }
+.ucm-c2 .ucm-fieldset legend { padding: 0; margin-bottom: 6px; color: var(--lc-muted); font-size: 12px; font-weight: 700; }
+.ucm-c2 .ucm-layers { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.ucm-c2 .ucm-layers legend { width: 100%; }
+.ucm-c2 .ucm-layers label { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 14px; }
+.ucm-c2 .ucm-layers label.locked { color: var(--lc-muted); }
+.ucm-c2 .ucm-layers input { width: 20px; height: 20px; }
+.ucm-c2 .ucm-field { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 8px; margin: 6px 0; font-size: 14px; }
+.ucm-c2 .ucm-field input[type="range"] { grid-column: 1 / -1; width: 100%; }
+.ucm-c2 .ucm-field output { font-variant-numeric: tabular-nums; font-weight: 700; }
+.ucm-c2 .ucm-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 14px; }
+.ucm-c2 .ucm-readouts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin: 0; }
+.ucm-c2 .ucm-readouts > div { padding: 6px 0; border-bottom: 1px solid var(--lc-border); }
+.ucm-c2 .ucm-readouts dt { color: var(--lc-muted); font-size: 12px; }
+.ucm-c2 .ucm-readouts dd { margin: 0; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ucm-c2 .ucm-compare-svg { display: block; width: min(100%, 280px); margin: 8px auto; border-radius: 6px; }
+.ucm-c2 .ucm-warn { margin: 6px 0; padding: 8px 10px; border: 1px solid var(--lc-accent); border-radius: 8px; background: var(--lc-accent-subtle); font-size: 13px; }
+.ucm-c2 .ucm-wrong { margin: 0; padding: 8px 10px; border: 1px solid var(--lc-border-control); border-radius: 8px; font-size: 13px; }
+
+.ucm-c2 .ucm-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 0 0 8px; padding: 0; list-style: none; font-size: 12px; }
+.ucm-c2 .ucm-steps li { display: flex; align-items: center; gap: 4px; padding: 4px 6px; border: 1px solid var(--lc-border); border-radius: 8px; color: var(--lc-muted); }
+.ucm-c2 .ucm-steps li.active { border-color: var(--lc-accent); background: var(--lc-accent-subtle); color: var(--lc-text); font-weight: 700; }
+.ucm-c2 .ucm-steps li span { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; border: 1px solid currentColor; font-size: 11px; }
+.ucm-c2 .ucm-block { display: grid; gap: 8px; }
+.ucm-c2 .ucm-question { margin: 0; color: var(--lc-text); font-size: 15px; font-weight: 700; line-height: 1.55; }
+.ucm-c2 .ucm-choices { display: grid; gap: 6px; }
+.ucm-c2 .ucm-choices button { text-align: left; height: auto; padding: 8px 12px; }
+
+.ucm-c2 .ucm-dock { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; padding: 8px 10px; border: 1px solid var(--lc-border); border-radius: 12px; background: var(--lc-raised); }
+.ucm-c2 .ucm-time { flex: 1 1 240px; margin: 0; }
+.ucm-c2 .ucm-rate { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.ucm-c2 .ucm-rate select { min-height: 44px; border: 1px solid var(--lc-border-control); border-radius: 10px; background: var(--lc-raised); color: var(--lc-text); font-size: 14px; }
+.ucm-c2 input[type="range"] { accent-color: var(--lc-accent); }
+
+@media (max-width: 860px) {
+  .ucm-c2 .ucm-grid { grid-template-columns: 1fr; }
+  .ucm-c2 .ucm-stage { max-width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .ucm-c2 * { transition: none !important; animation: none !important; } }
