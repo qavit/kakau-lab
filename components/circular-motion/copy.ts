@@ -25,7 +25,7 @@ const zh = {
     v1: "v(t₁)", v2: "v(t₂)", dv: "Δv = v(t₂) − v(t₁)", avg: "Δv/Δt 大小", inst: "a(t₁) 大小", angle: "Δv/Δt 與 a(t₁) 的夾角", turn: "速度轉過的角度",
     fullTurn: "Δt 已涵蓋整圈以上：速度方向轉過一圈以上，Δv/Δt 不再代表加速度。", coincide: "Δt 恰為週期的整數倍：兩個速度相同，Δv = 0，但加速度不是 0。差分不能代表這段運動的加速度。",
     limitNote: "把 Δt 縮小，Δv/Δt 會趨近 a(t₁)；方向差約為速度轉角的一半。", mid: "Δv/Δt 的方向恰好等於 Δt 中點的加速度方向。",
-    degrees: "°", noQuotient: "Δt 太小或 ω = 0，無法比較",
+    degrees: "°", noQuotient: "Δt 太小或 ω = 0，無法比較", atHalf: "Δt = T/2", atPeriod: "Δt = T", atOutOfRange: "週期超出 Δt 範圍",
   },
   guided: {
     title: "探索任務：加速度往哪裡？", leaveTitle: "離開探索任務？", leaveText: "離開後會放棄目前的預測與進度，並回到自由探索。", keepGoing: "繼續任務", leave: "離開任務",
@@ -78,7 +78,7 @@ const en: Copy = {
     v1: "v(t₁)", v2: "v(t₂)", dv: "Δv = v(t₂) − v(t₁)", avg: "|Δv/Δt|", inst: "|a(t₁)|", angle: "Angle between Δv/Δt and a(t₁)", turn: "Angle the velocity turned through",
     fullTurn: "Δt covers a full turn or more: the velocity direction has gone round once, so Δv/Δt no longer represents the acceleration.", coincide: "Δt is a whole number of periods: the two velocities are equal, Δv = 0, yet the acceleration is not zero. The difference cannot represent the acceleration over this interval.",
     limitNote: "Shrink Δt and Δv/Δt approaches a(t₁); the direction error is about half the angle the velocity turned.", mid: "The direction of Δv/Δt is exactly the direction of the acceleration at the midpoint of Δt.",
-    degrees: "°", noQuotient: "Δt too small, or ω = 0: nothing to compare",
+    degrees: "°", noQuotient: "Δt too small, or ω = 0: nothing to compare", atHalf: "Δt = T/2", atPeriod: "Δt = T", atOutOfRange: "Period is outside the Δt range",
   },
   guided: {
     title: "Guided task: which way is the acceleration?", leaveTitle: "Leave the guided task?", leaveText: "Leaving discards your prediction and progress and returns to free exploration.", keepGoing: "Keep going", leave: "Leave task",

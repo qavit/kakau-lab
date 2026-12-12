@@ -31,6 +31,8 @@ export default function CircularMotionLab({ share, locale }: { share: UcmShareIn
   const [expanded, setExpanded] = useState(false);
   const [toast, setToast] = useState<string | null>(initial.error ? copy.shareErrors[initial.error] : null);
   const rafRef = useRef<number | null>(null);
+  const shellRef = useRef<HTMLElement>(null);
+  useEffect(() => { shellRef.current?.setAttribute("data-interactive", "true"); }, []);
 
   const evidence = L.evidencePolicy(session);
   const setup = M.setupOf(state);
@@ -145,7 +147,7 @@ export default function CircularMotionLab({ share, locale }: { share: UcmShareIn
 
   return (
     <MathProvider>
-      <main className={`lab-shell ucm-lab ucm-c2 lab-c2${expanded ? " is-expanded" : ""}`} lang={locale === "en" ? "en" : "zh-Hant"}>
+      <main ref={shellRef} className={`lab-shell ucm-lab ucm-c2 lab-c2${expanded ? " is-expanded" : ""}`} lang={locale === "en" ? "en" : "zh-Hant"}>
         <div className="topbar ucm-topbar" inert={expanded}>
           <div className="ucm-identity">
             <Link href={localizedPath(locale, "/")} className="lab-brand" aria-label={copy.catalog}><KakauLabMark /></Link>
@@ -195,7 +197,7 @@ export default function CircularMotionLab({ share, locale }: { share: UcmShareIn
                   <button aria-pressed={speedMode} className={speedMode ? "active" : ""} onClick={() => patch((s) => M.setDriveMode(s, "fixed-speed"))}>{copy.controls.fixedSpeed}</button>
                 </div>
                 <p className="ucm-help">{speedMode ? copy.controls.driveHelpSpeed : copy.controls.driveHelpOmega}</p>
-                {slider("ucm-radius", copy.controls.radius, state.radius, M.minRadius(state), UCM_LIMITS.radius.max, 0.1, copy.controls.unitM, (v) => patch((s) => M.setRadius(s, v)))}
+                {slider("ucm-radius", copy.controls.radius, state.radius, Math.ceil(M.minRadius(state) * 10 - 1e-9) / 10, UCM_LIMITS.radius.max, 0.1, copy.controls.unitM, (v) => patch((s) => M.setRadius(s, v)))}
                 {speedMode
                   ? slider("ucm-speed", copy.controls.speed, speed, UCM_LIMITS.speed.min, Math.min(UCM_LIMITS.speed.max, UCM_LIMITS.omega.max * state.radius), 0.1, copy.controls.unitMs, (v) => patch((s) => M.setSpeed(s, v)))
                   : slider("ucm-omega", copy.controls.omega, Math.abs(state.omega), 0, UCM_LIMITS.omega.max, 0.1, copy.controls.unitRad, (v) => patch((s) => M.setOmega(s, Math.sign(s.omega || 1) * v)), `${state.omega < 0 ? "−" : ""}${fmt(Math.abs(state.omega))}`)}
@@ -237,7 +239,16 @@ export default function CircularMotionLab({ share, locale }: { share: UcmShareIn
                 <p className="ucm-help">{copy.compare.intro}</p>
                 {slider("ucm-t1", copy.compare.t1, state.t1, 0, M.UCM_TIME_MAX, 0.05, "s", (v) => patch((s) => M.setCompare(s, { t1: v })))}
                 {slider("ucm-dt", copy.compare.dt, dtExp, DT_EXP.min, DT_EXP.max, 0.01, "s", (v) => updateDt(Math.pow(10, v)), fmt(state.dt, state.dt < 0.1 ? 3 : 2))}
-                <p className="ucm-help">{copy.compare.t2} = {fmt(comparison.t2)} s</p>
+                <div className="ucm-row">
+                  <span>{copy.compare.t2} = {fmt(comparison.t2)} s</span>
+                  <span className="ucm-row">
+                    {([["atHalf", 0.5], ["atPeriod", 1]] as const).map(([key, factor]) => {
+                      const target = period === null ? null : period * factor;
+                      const ok = target !== null && target >= M.UCM_DT.min && target <= M.UCM_DT.max;
+                      return <button key={key} disabled={!ok} title={ok ? undefined : copy.compare.atOutOfRange} onClick={() => ok && updateDt(target)}>{copy.compare[key]}</button>;
+                    })}
+                  </span>
+                </div>
                 <CompareView comparison={comparison} copy={copy} />
                 <dl className="ucm-readouts">
                   <div><dt>{copy.compare.turn}</dt><dd>{fmt((Math.abs(comparison.turnAngle) * 180) / Math.PI, 1)}°</dd></div>
@@ -265,8 +276,8 @@ export default function CircularMotionLab({ share, locale }: { share: UcmShareIn
             <output htmlFor="ucm-time">{fmt(state.time)} s</output>
             <input id="ucm-time" type="range" min={0} max={M.UCM_TIME_MAX} step={0.01} value={state.time} onChange={(e) => patch((s) => M.setTime({ ...s, playing: false }, Number(e.target.value)))} />
           </div>
-          <label className="ucm-rate">{copy.transport.rate}
-            <select value={state.rate} onChange={(e) => patch((s) => ({ ...s, rate: Number(e.target.value) }))}>{M.UCM_RATES.map((r) => <option key={r} value={r}>{r}×</option>)}</select>
+          <label className="ucm-rate"><span className="ucm-sr-only">{copy.transport.rate}</span>
+            <select aria-label={copy.transport.rate} value={state.rate} onChange={(e) => patch((s) => ({ ...s, rate: Number(e.target.value) }))}>{M.UCM_RATES.map((r) => <option key={r} value={r}>{r}×</option>)}</select>
           </label>
         </div>
         {state.time >= M.UCM_TIME_MAX && <p className="ucm-note" role="status">{copy.transport.end}</p>}

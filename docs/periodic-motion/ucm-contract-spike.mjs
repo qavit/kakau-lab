@@ -74,7 +74,6 @@ const g = 9.80665;
 { const mu = 0.4, r = 0.25; const wmax = Math.sqrt(mu * g / r); console.log("disc: omega_max=", wmax.toFixed(3), "f_required at wmax equals f_max (limit), f_required != f_max below"); }
 // banked curve (no friction speed): v0^2 = g r tan(th); with friction range
 { const r = 50, th = 0.2, mu = 0.5;
-  const vmin = Math.sqrt(g*r*(Math.tan(th)-mu)/(1+mu*Math.tan(th)));  // valid only if tan th > mu, else 0
   const vmaxsq = g*r*(Math.tan(th)+mu)/(1-mu*Math.tan(th));
   const t = Math.tan(th); const vmin_sq = t>=mu ? g*r*(t-mu)/(1+mu*t) : 0;
   console.log("banked: v0=",Math.sqrt(g*r*t).toFixed(2),"vmin=",Math.sqrt(vmin_sq).toFixed(2),"vmax=",Math.sqrt(vmaxsq).toFixed(2), "(mu>=cot th -> vmax unbounded)");
