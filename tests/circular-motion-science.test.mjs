@@ -1,0 +1,101 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { UCM_LIMITS, compareInstants, magnitude, omegaForSpeed, ucmKinematics, ucmPeriod, validateUcmSetup } from "../lib/science/circularMotion.ts";
+
+const close = (actual, expected, tolerance = 1e-9, message = "") =>
+  assert.ok(Math.abs(actual - expected) <= tolerance * Math.max(1, Math.abs(expected)), `${message} ${actual} vs ${expected}`);
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1];
+const radii = [0.5, 1, 3.7, 40];
+const omegas = [-6, -0.3, 0.001, 0.5, 2 * Math.PI, 40];
+const times = [0, 0.37, 2.9, 25];
+
+test("v = |ω|R, a = ω²R = v²/R, a = −ω²r for every sampled state", () => {
+  for (const radius of radii) for (const omega of omegas) for (const theta0 of [0, 1, -2.5]) for (const t of times) {
+    const k = ucmKinematics({ radius, omega, theta0 }, t);
+    close(magnitude(k.velocity), Math.abs(omega) * radius, 1e-12, "|v|");
+    close(magnitude(k.acceleration), omega * omega * radius, 1e-12, "|a|");
+    close(k.centripetal, k.speed ** 2 / radius, 1e-12, "a=v²/R");
+    close(k.acceleration[0], -omega * omega * k.position[0], 1e-12);
+    close(k.acceleration[1], -omega * omega * k.position[1], 1e-12);
+  }
+});
+
+test("r ⟂ v and v ⟂ a (speed constant, direction changing)", () => {
+  for (const radius of radii) for (const omega of omegas) for (const t of times) {
+    const k = ucmKinematics({ radius, omega, theta0: 0.4 }, t);
+    const scale = Math.max(1, radius * radius * Math.abs(omega) ** 3);
+    assert.ok(Math.abs(dot(k.position, k.velocity)) < 1e-9 * scale);
+    assert.ok(Math.abs(dot(k.velocity, k.acceleration)) < 1e-9 * scale);
+  }
+});
+
+test("period: state repeats after T, none when ω = 0, sign of ω sets the sense of rotation", () => {
+  const setup = { radius: 2, omega: 3, theta0: 0.4 };
+  const T = ucmPeriod(setup);
+  close(T, (2 * Math.PI) / 3);
+  const a = ucmKinematics(setup, 0.6);
+  const b = ucmKinematics(setup, 0.6 + T);
+  close(a.position[0], b.position[0], 1e-9);
+  close(a.velocity[1], b.velocity[1], 1e-9);
+  assert.equal(ucmPeriod({ radius: 2, omega: 0, theta0: 0 }), null);
+  const ccw = ucmKinematics({ radius: 1, omega: 1, theta0: 0 }, 0);
+  const cw = ucmKinematics({ radius: 1, omega: -1, theta0: 0 }, 0);
+  assert.equal(ccw.velocity[1] > 0, true);
+  assert.equal(cw.velocity[1] < 0, true);
+  const still = ucmKinematics({ radius: 1, omega: 0, theta0: 0 }, 5);
+  assert.deepEqual([still.speed, still.centripetal], [0, 0]);
+});
+
+test("velocity difference: |Δv| = 2v·sin(|Δθ|/2) and Δv/Δt points along a at the midpoint", () => {
+  const setup = { radius: 2, omega: 3, theta0: 0.4 };
+  for (const dt of [1, 0.5, 0.25, 0.1, 0.01, -0.3, 0.9]) {
+    const c = compareInstants(setup, 0.5, dt);
+    close(magnitude(c.dv), 2 * 2 * 3 * Math.abs(Math.sin((3 * dt) / 2)), 1e-12, `dt=${dt}`);
+    const cross = c.averageAcceleration[0] * c.accelerationAtMidpoint[1] - c.averageAcceleration[1] * c.accelerationAtMidpoint[0];
+    assert.ok(Math.abs(cross) < 1e-9 * magnitude(c.averageAcceleration) * magnitude(c.accelerationAtMidpoint), "parallel to a(mid)");
+    assert.ok(dot(c.averageAcceleration, c.accelerationAtMidpoint) > 0, "same sense as a(mid)");
+  }
+});
+
+test("difference quotient converges to a(t1) to first order; direction error is |ω·Δt|/2", () => {
+  const setup = { radius: 2, omega: 3, theta0: 0.4 };
+  let previous = Infinity;
+  for (const dt of [1, 0.5, 0.25, 0.1, 0.01, 0.001]) {
+    const c = compareInstants(setup, 0.5, dt);
+    const error = magnitude([c.averageAcceleration[0] - c.accelerationAtT1[0], c.averageAcceleration[1] - c.accelerationAtT1[1]]) / magnitude(c.accelerationAtT1);
+    assert.ok(error < previous, `monotone at dt=${dt}`);
+    previous = error;
+    close(c.directionErrorRad, Math.abs(3 * dt) / 2, 1e-9, `direction error dt=${dt}`);
+    if (dt <= 0.01) close(error, (3 * dt) / 2, 0.02, "first-order error ≈ ω·Δt/2");
+  }
+  assert.ok(previous < 2e-3);
+});
+
+test("degenerate intervals: Δt = 0, Δt = T (Δv = 0 although a ≠ 0), Δt = T/2 (Δv = −2v), ω = 0", () => {
+  const setup = { radius: 2, omega: 3, theta0: 0.4 };
+  const zero = compareInstants(setup, 1, 0);
+  assert.equal(zero.magnitudeRatio, null);
+  assert.equal(zero.directionErrorRad, null);
+  const T = ucmPeriod(setup);
+  const full = compareInstants(setup, 1, T);
+  assert.equal(full.velocitiesCoincide, true);
+  assert.equal(full.fullTurnOrMore, true);
+  const half = compareInstants(setup, 1, T / 2);
+  close(magnitude(half.dv), 2 * 6, 1e-9);
+  close(half.v2[0], -half.v1[0], 1e-9);
+  const still = compareInstants({ radius: 2, omega: 0, theta0: 0 }, 1, 0.5);
+  assert.equal(still.velocitiesCoincide, false);
+  assert.equal(still.magnitudeRatio, null);
+  assert.equal(still.directionErrorRad, null);
+});
+
+test("fixed-speed helper keeps the sense of rotation; limits and validation", () => {
+  close(omegaForSpeed(6, 2, 1), 3);
+  close(omegaForSpeed(6, 2, -1), -3);
+  assert.equal(validateUcmSetup({ radius: 1, omega: 1, theta0: 0 }), null);
+  assert.equal(validateUcmSetup({ radius: 0, omega: 1, theta0: 0 }), "radius");
+  assert.equal(validateUcmSetup({ radius: -1, omega: 1, theta0: 0 }), "radius");
+  assert.equal(validateUcmSetup({ radius: Number.NaN, omega: 1, theta0: 0 }), "not-finite");
+  assert.equal(validateUcmSetup({ radius: 1, omega: Infinity, theta0: 0 }), "not-finite");
+  assert.ok(UCM_LIMITS.speed.max / UCM_LIMITS.radius.min >= UCM_LIMITS.omega.max, "speed range at the smallest radius reaches the ω limit");
+});
