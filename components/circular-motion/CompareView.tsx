@@ -19,7 +19,7 @@ export default function CompareView({ comparison, copy }: { comparison: InstantC
       {speed > 0 && <circle cx={TAIL[0]} cy={TAIL[1]} r={95} fill="none" stroke={C.circle} strokeOpacity="0.4" strokeDasharray="4 4" />}
       <Arrow x1={TAIL[0]} y1={TAIL[1]} x2={x1} y2={y1} color={C.velocity} width={3} label="v₁" />
       <Arrow x1={TAIL[0]} y1={TAIL[1]} x2={x2} y2={y2} color={C.v2} width={3} dash="2 3" label="v₂" />
-      <Arrow x1={x1} y1={y1} x2={x2} y2={y2} color={C.dv} width={4} head={11} label="Δv" labelOffset={14} />
+      <Arrow x1={x1} y1={y1} x2={x2} y2={y2} color={C.dv} width={4} head={11} label="Δv" labelAt="mid" labelOffset={18} awayFrom={TAIL} />
       <circle cx={TAIL[0]} cy={TAIL[1]} r="3.5" fill={C.text} />
     </svg>
   );

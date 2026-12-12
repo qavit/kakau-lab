@@ -93,7 +93,7 @@ export default function MotionView({ setup, time, layers, showAcceleration, comp
         <text x={CX + 8} y="26" fill={C.axis} fontSize="13">y</text>
         <circle cx={CX} cy={CY} r={R} fill="none" stroke={C.circle} strokeWidth="1.5" strokeDasharray="5 5" />
         <circle cx={CX} cy={CY} r="3" fill={C.axis} />
-        {trail && <polyline points={trail} fill="none" stroke={C.trail} strokeOpacity="0.45" strokeWidth="5" strokeLinecap="round" />}
+        {trail && <polyline points={trail} fill="none" stroke={C.trail} strokeOpacity="0.5" strokeWidth="3" strokeLinecap="round" />}
         {layers.angle && (() => {
           const rr = Math.min(34, R * 0.5);
           const end = toScreen((rr / PX_PER_M) * Math.cos(k.theta), (rr / PX_PER_M) * Math.sin(k.theta));

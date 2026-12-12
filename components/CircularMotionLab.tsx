@@ -179,6 +179,7 @@ export default function CircularMotionLab({ share, locale }: { share: UcmShareIn
         )}
 
         <div className="ucm-grid">
+          <div className="ucm-col ucm-col-main">
           <section className="viewport-card ucm-stagecard" aria-label={copy.view.label}>
             <button className="ucm-expand" aria-pressed={expanded} aria-label={expanded ? copy.actions.collapse : copy.actions.expand} title={expanded ? copy.actions.collapse : copy.actions.expand} onClick={() => setExpanded((v) => !v)}>
               {expanded ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
@@ -186,9 +187,55 @@ export default function CircularMotionLab({ share, locale }: { share: UcmShareIn
             <MotionView setup={setup} time={state.time} layers={layers} showAcceleration={evidence.showAcceleration} comparison={comparison} copy={copy} onAngle={setAngle} />
           </section>
 
-          <div className="ucm-side" inert={expanded}>
+          <div className="ucm-dock" role="group" aria-label={copy.transport.label} inert={expanded}>
+            <button aria-label={copy.transport.reset} title={copy.transport.reset} onClick={() => patch(M.resetExperiment)}><RotateCcw size={18} /></button>
+            <button aria-label={copy.transport.back} title={copy.transport.back} onClick={() => patch((s) => M.setTime({ ...s, playing: false }, s.time - 0.1))}><StepBack size={18} /></button>
+            <button className="ucm-play" aria-label={state.playing ? copy.transport.pause : copy.transport.play} title={state.playing ? copy.transport.pause : copy.transport.play} onClick={() => patch((s) => (s.time >= M.UCM_TIME_MAX ? { ...s, time: 0, playing: true } : { ...s, playing: !s.playing }))}>
+              {state.playing ? <Pause size={18} /> : <Play size={18} />}
+            </button>
+            <button aria-label={copy.transport.forward} title={copy.transport.forward} onClick={() => patch((s) => M.setTime({ ...s, playing: false }, s.time + 0.1))}><StepForward size={18} /></button>
+            <div className="ucm-field ucm-time">
+              <label htmlFor="ucm-time">{copy.transport.time}</label>
+              <output htmlFor="ucm-time">{fmt(state.time)} s</output>
+              <input id="ucm-time" type="range" min={0} max={M.UCM_TIME_MAX} step={0.01} value={state.time} onChange={(e) => patch((s) => M.setTime({ ...s, playing: false }, Number(e.target.value)))} />
+            </div>
+            <label className="ucm-rate"><span className="ucm-sr-only">{copy.transport.rate}</span>
+              <select aria-label={copy.transport.rate} value={state.rate} onChange={(e) => patch((s) => ({ ...s, rate: Number(e.target.value) }))}>{M.UCM_RATES.map((r) => <option key={r} value={r}>{r}×</option>)}</select>
+            </label>
+          </div>
+          {state.time >= M.UCM_TIME_MAX && <p className="ucm-note" role="status">{copy.transport.end}</p>}
+            {comparison && (
+              <section className="ucm-card ucm-compare" aria-labelledby="ucm-compare-title" inert={expanded}>
+                <h2 id="ucm-compare-title">{copy.compare.title}</h2>
+                <p className="ucm-help">{copy.compare.intro}</p>
+                {slider("ucm-t1", copy.compare.t1, state.t1, 0, M.UCM_TIME_MAX, 0.05, "s", (v) => patch((s) => M.setCompare(s, { t1: v })))}
+                {slider("ucm-dt", copy.compare.dt, dtExp, DT_EXP.min, DT_EXP.max, 0.01, "s", (v) => updateDt(Math.pow(10, v)), fmt(state.dt, state.dt < 0.1 ? 3 : 2))}
+                <div className="ucm-row">
+                  <span>{copy.compare.t2} = {fmt(comparison.t2)} s</span>
+                  <span className="ucm-row">
+                    {([["atHalf", 0.5], ["atPeriod", 1]] as const).map(([key, factor]) => {
+                      const target = period === null ? null : period * factor;
+                      const ok = target !== null && target >= M.UCM_DT.min && target <= M.UCM_DT.max;
+                      return <button key={key} disabled={!ok} title={ok ? undefined : copy.compare.atOutOfRange} onClick={() => ok && updateDt(target)}>{copy.compare[key]}</button>;
+                    })}
+                  </span>
+                </div>
+                <CompareView comparison={comparison} copy={copy} />
+                <dl className="ucm-readouts">
+                  <div><dt>{copy.compare.turn}</dt><dd>{fmt((Math.abs(comparison.turnAngle) * 180) / Math.PI, 1)}°</dd></div>
+                  <div><dt>|Δv|</dt><dd>{fmt(magnitude(comparison.dv))} m/s</dd></div>
+                  <div><dt>{copy.compare.avg}</dt><dd>{fmt(magnitude(comparison.averageAcceleration))} m/s²</dd></div>
+                  {evidence.showAcceleration && <div><dt>{copy.compare.inst}</dt><dd>{fmt(magnitude(comparison.accelerationAtT1))} m/s²</dd></div>}
+                  {evidence.showAcceleration && <div><dt>{copy.compare.angle}</dt><dd>{comparison.directionErrorRad === null ? "—" : `${fmt((comparison.directionErrorRad * 180) / Math.PI, 1)}${copy.compare.degrees}`}</dd></div>}
+                </dl>
+                {comparison.velocitiesCoincide ? <p role="status" className="ucm-warn">{copy.compare.coincide}</p> : comparison.fullTurnOrMore && <p role="status" className="ucm-warn">{copy.compare.fullTurn}</p>}
+                {evidence.showAcceleration && <p className="ucm-help">{copy.compare.limitNote} {copy.compare.mid}</p>}
+              </section>
+            )}
+          </div>
+          <div className="ucm-col ucm-side" inert={expanded}>
             {guidedPanel}
-            <section className="ucm-card" aria-labelledby="ucm-controls-title">
+            <section className="ucm-card ucm-controls" aria-labelledby="ucm-controls-title">
               <h2 id="ucm-controls-title">{copy.controls.title}</h2>
               <fieldset className="ucm-fieldset" disabled={Boolean(session)}>
                 <legend>{copy.controls.drive}</legend>
@@ -220,7 +267,7 @@ export default function CircularMotionLab({ share, locale }: { share: UcmShareIn
               </fieldset>
             </section>
 
-            <section className="ucm-card" aria-labelledby="ucm-readout-title">
+            <section className="ucm-card ucm-readcard" aria-labelledby="ucm-readout-title">
               <h2 id="ucm-readout-title">{copy.readout.title}</h2>
               <dl className="ucm-readouts">
                 <div><dt>{copy.readout.theta}</dt><dd>{fmt(((kin.theta * 180) / Math.PI % 360 + 360) % 360, 1)}°</dd></div>
@@ -233,54 +280,9 @@ export default function CircularMotionLab({ share, locale }: { share: UcmShareIn
               <p className="ucm-sr-only" aria-live="polite">{summary}</p>
             </section>
 
-            {comparison && (
-              <section className="ucm-card" aria-labelledby="ucm-compare-title">
-                <h2 id="ucm-compare-title">{copy.compare.title}</h2>
-                <p className="ucm-help">{copy.compare.intro}</p>
-                {slider("ucm-t1", copy.compare.t1, state.t1, 0, M.UCM_TIME_MAX, 0.05, "s", (v) => patch((s) => M.setCompare(s, { t1: v })))}
-                {slider("ucm-dt", copy.compare.dt, dtExp, DT_EXP.min, DT_EXP.max, 0.01, "s", (v) => updateDt(Math.pow(10, v)), fmt(state.dt, state.dt < 0.1 ? 3 : 2))}
-                <div className="ucm-row">
-                  <span>{copy.compare.t2} = {fmt(comparison.t2)} s</span>
-                  <span className="ucm-row">
-                    {([["atHalf", 0.5], ["atPeriod", 1]] as const).map(([key, factor]) => {
-                      const target = period === null ? null : period * factor;
-                      const ok = target !== null && target >= M.UCM_DT.min && target <= M.UCM_DT.max;
-                      return <button key={key} disabled={!ok} title={ok ? undefined : copy.compare.atOutOfRange} onClick={() => ok && updateDt(target)}>{copy.compare[key]}</button>;
-                    })}
-                  </span>
-                </div>
-                <CompareView comparison={comparison} copy={copy} />
-                <dl className="ucm-readouts">
-                  <div><dt>{copy.compare.turn}</dt><dd>{fmt((Math.abs(comparison.turnAngle) * 180) / Math.PI, 1)}°</dd></div>
-                  <div><dt>|Δv|</dt><dd>{fmt(magnitude(comparison.dv))} m/s</dd></div>
-                  <div><dt>{copy.compare.avg}</dt><dd>{fmt(magnitude(comparison.averageAcceleration))} m/s²</dd></div>
-                  {evidence.showAcceleration && <div><dt>{copy.compare.inst}</dt><dd>{fmt(magnitude(comparison.accelerationAtT1))} m/s²</dd></div>}
-                  {evidence.showAcceleration && <div><dt>{copy.compare.angle}</dt><dd>{comparison.directionErrorRad === null ? "—" : `${fmt((comparison.directionErrorRad * 180) / Math.PI, 1)}${copy.compare.degrees}`}</dd></div>}
-                </dl>
-                {comparison.velocitiesCoincide ? <p role="status" className="ucm-warn">{copy.compare.coincide}</p> : comparison.fullTurnOrMore && <p role="status" className="ucm-warn">{copy.compare.fullTurn}</p>}
-                {evidence.showAcceleration && <p className="ucm-help">{copy.compare.limitNote} {copy.compare.mid}</p>}
-              </section>
-            )}
           </div>
         </div>
 
-        <div className="ucm-dock" role="group" aria-label={copy.transport.label} inert={expanded}>
-          <button aria-label={copy.transport.reset} title={copy.transport.reset} onClick={() => patch(M.resetExperiment)}><RotateCcw size={18} /></button>
-          <button aria-label={copy.transport.back} title={copy.transport.back} onClick={() => patch((s) => M.setTime({ ...s, playing: false }, s.time - 0.1))}><StepBack size={18} /></button>
-          <button className="ucm-play" aria-label={state.playing ? copy.transport.pause : copy.transport.play} title={state.playing ? copy.transport.pause : copy.transport.play} onClick={() => patch((s) => (s.time >= M.UCM_TIME_MAX ? { ...s, time: 0, playing: true } : { ...s, playing: !s.playing }))}>
-            {state.playing ? <Pause size={18} /> : <Play size={18} />}
-          </button>
-          <button aria-label={copy.transport.forward} title={copy.transport.forward} onClick={() => patch((s) => M.setTime({ ...s, playing: false }, s.time + 0.1))}><StepForward size={18} /></button>
-          <div className="ucm-field ucm-time">
-            <label htmlFor="ucm-time">{copy.transport.time}</label>
-            <output htmlFor="ucm-time">{fmt(state.time)} s</output>
-            <input id="ucm-time" type="range" min={0} max={M.UCM_TIME_MAX} step={0.01} value={state.time} onChange={(e) => patch((s) => M.setTime({ ...s, playing: false }, Number(e.target.value)))} />
-          </div>
-          <label className="ucm-rate"><span className="ucm-sr-only">{copy.transport.rate}</span>
-            <select aria-label={copy.transport.rate} value={state.rate} onChange={(e) => patch((s) => ({ ...s, rate: Number(e.target.value) }))}>{M.UCM_RATES.map((r) => <option key={r} value={r}>{r}×</option>)}</select>
-          </label>
-        </div>
-        {state.time >= M.UCM_TIME_MAX && <p className="ucm-note" role="status">{copy.transport.end}</p>}
 
         {theoryOpen && <LabInfoDialog title={copy.theory.title} onClose={() => setTheoryOpen(false)} closeLabel={copy.theory.close}><TheoryNotes copy={copy} /></LabInfoDialog>}
       </main>

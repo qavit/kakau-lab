@@ -38,7 +38,8 @@
 .ucm-c2 .ucm-leave { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; padding: 10px 12px; border: 1px solid var(--lc-accent); border-radius: 10px; background: var(--lc-raised); }
 .ucm-c2 .ucm-leave p { flex: 1 1 260px; margin: 0; }
 
-.ucm-c2 .ucm-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 420px); gap: 12px; align-items: start; }
+.ucm-c2 .ucm-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); gap: 12px; align-items: start; }
+.ucm-c2 .ucm-col { display: grid; gap: 10px; min-width: 0; align-content: start; }
 .ucm-c2 .ucm-stagecard { position: relative; display: grid; place-items: center; padding: 8px; }
 .ucm-c2 .ucm-stage { width: 100%; max-width: min(100%, calc(100vh - 230px)); margin: 0 auto; }
 .ucm-c2 .ucm-svg { display: block; width: 100%; height: auto; aspect-ratio: 1; touch-action: none; border-radius: 6px; }
@@ -48,7 +49,6 @@
 .ucm-c2.is-expanded .ucm-stagecard { position: fixed; inset: 0; z-index: 50; border-radius: 0; background: var(--lc-page); }
 .ucm-c2.is-expanded .ucm-stage { max-width: min(100vw, 100vh); }
 
-.ucm-c2 .ucm-side { display: grid; gap: 10px; min-width: 0; }
 .ucm-c2 .ucm-card { padding: 12px 14px; border: 1px solid var(--lc-border); border-radius: 12px; background: var(--lc-raised); box-shadow: var(--lc-card-shadow); }
 .ucm-c2 .ucm-card h2 { margin: 0 0 8px; font-size: 16px; }
 .ucm-c2 .ucm-fieldset { margin: 0 0 8px; padding: 0; border: 0; min-width: 0; }
@@ -79,17 +79,31 @@
 .ucm-c2 .ucm-choices { display: grid; gap: 6px; }
 .ucm-c2 .ucm-choices button { text-align: left; height: auto; padding: 8px 12px; }
 
-.ucm-c2 .ucm-dock { position: sticky; bottom: 8px; z-index: 5; box-shadow: var(--lc-card-shadow); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; padding: 8px 10px; border: 1px solid var(--lc-border); border-radius: 12px; background: var(--lc-raised); }
+.ucm-c2 .ucm-dock { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--lc-border); border-radius: 12px; background: var(--lc-raised); }
 .ucm-c2 .ucm-time { flex: 1 1 200px; margin: 0; }
 .ucm-c2 .ucm-dock .ucm-time input[type="range"] { min-height: 24px; }
 .ucm-c2 .ucm-rate { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
 .ucm-c2 .ucm-rate select { min-height: 44px; border: 1px solid var(--lc-border-control); border-radius: 10px; background: var(--lc-raised); color: var(--lc-text); font-size: 14px; }
 .ucm-c2 input[type="range"] { accent-color: var(--lc-accent); }
 
+/* Wide: the comparison card puts its figure beside its controls. */
+@media (min-width: 1000px) {
+  .ucm-c2 .ucm-compare { display: grid; grid-template-columns: minmax(240px, 290px) minmax(0, 1fr); column-gap: 16px; align-items: start; }
+  .ucm-c2 .ucm-compare > * { grid-column: 2; }
+  .ucm-c2 .ucm-compare > h2 { grid-column: 1 / -1; }
+  .ucm-c2 .ucm-compare > .ucm-compare-svg { grid-column: 1; grid-row: 2 / span 8; margin: 0; width: 100%; }
+}
+/* Narrow: one column in reading order: figure, transport, task, comparison, conditions, readouts. */
 @media (max-width: 860px) {
-  .ucm-c2 .ucm-dock { gap: 6px; padding: 6px 8px; bottom: 4px; }
+  .ucm-c2 .ucm-grid { display: flex; flex-direction: column; gap: 10px; }
+  .ucm-c2 .ucm-col { display: contents; }
+  .ucm-c2 .ucm-stagecard { order: 1; }
+  .ucm-c2 .ucm-dock { order: 2; gap: 6px; padding: 6px 8px; }
   .ucm-c2 .ucm-dock .ucm-time { order: 9; flex-basis: 100%; }
-  .ucm-c2 .ucm-grid { grid-template-columns: 1fr; }
+  .ucm-c2 .ucm-guided { order: 3; }
+  .ucm-c2 .ucm-compare { order: 4; }
+  .ucm-c2 .ucm-controls { order: 5; }
+  .ucm-c2 .ucm-readcard { order: 6; }
   .ucm-c2 .ucm-stage { max-width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .ucm-c2 * { transition: none !important; animation: none !important; } }
