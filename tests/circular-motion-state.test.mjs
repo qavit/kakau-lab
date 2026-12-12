@@ -1,0 +1,111 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { UCM_LIMITS, ucmKinematics } from "../lib/science/circularMotion.ts";
+import * as m from "../models/circular-motion.ts";
+import { decodeUcmShare, encodeUcmShare } from "../models/circular-motion-serialization.ts";
+import * as learn from "../models/circular-motion-learning.ts";
+
+const near = (a, b, tol = 1e-12) => assert.ok(Math.abs(a - b) <= tol * Math.max(1, Math.abs(b)), `${a} vs ${b}`);
+const acc = (s) => ucmKinematics(m.setupOf(s), 0).centripetal;
+
+test("doubling R: fixed ω doubles v and a; fixed speed keeps v, halves ω and a", () => {
+  const base = { ...m.initialUcmState(), radius: 1, omega: 3 };
+  const fw = m.setRadius({ ...base, driveMode: "fixed-omega" }, 2);
+  near(fw.omega, 3); near(m.speedOf(fw), 6); near(acc(fw), 2 * acc(base));
+  const fs = m.setRadius({ ...base, driveMode: "fixed-speed" }, 2);
+  near(m.speedOf(fs), m.speedOf(base)); near(fs.omega, 1.5); near(acc(fs), acc(base) / 2);
+});
+
+test("fixed speed keeps the sense of rotation and never pushes |ω| past its limit", () => {
+  const cw = { ...m.initialUcmState(), radius: 2, omega: -3, driveMode: "fixed-speed" };
+  const smaller = m.setRadius(cw, 1);
+  assert.ok(smaller.omega < 0); near(smaller.omega, -6);
+  const tight = m.setRadius(smaller, 0.5);
+  assert.ok(Math.abs(tight.omega) <= UCM_LIMITS.omega.max + 1e-12);
+  assert.ok(tight.radius >= m.minRadius(smaller) - 1e-12);
+  near(m.speedOf(tight), m.speedOf(smaller));
+});
+
+test("inputs: non-finite values are ignored, ranges clamp, mode switch keeps the motion", () => {
+  const s = m.initialUcmState();
+  assert.deepEqual(m.setRadius(s, Number.NaN), s);
+  assert.deepEqual(m.setOmega(s, Infinity), s);
+  assert.equal(m.setOmega(s, 99).omega, UCM_LIMITS.omega.max);
+  assert.equal(m.setRadius(s, -3).radius, UCM_LIMITS.radius.min);
+  const switched = m.setDriveMode(s, "fixed-speed");
+  assert.equal(switched.omega, s.omega); assert.equal(switched.radius, s.radius);
+  const faster = m.setSpeed({ ...s, radius: 1 }, 100);
+  assert.ok(faster.omega <= UCM_LIMITS.omega.max);
+  assert.equal(m.reverseDirection(s).omega, -s.omega);
+});
+
+test("clock: advances by rate, pauses at the end, reset returns to t = 0 paused and keeps the setup", () => {
+  let s = { ...m.initialUcmState(), playing: true, rate: 2, radius: 3 };
+  s = m.advanceClock(s, 1); near(s.time, 2);
+  s = m.advanceClock({ ...s, time: m.UCM_TIME_MAX - 0.5 }, 1);
+  assert.equal(s.time, m.UCM_TIME_MAX); assert.equal(s.playing, false);
+  const r = m.resetExperiment({ ...s, playing: true });
+  assert.equal(r.time, 0); assert.equal(r.playing, false); assert.equal(r.radius, 3);
+  assert.equal(m.advanceClock({ ...m.initialUcmState(), time: 1 }, 5).time, 1, "paused clock does not move");
+  assert.equal(m.setCompare(m.initialUcmState(), { dt: 0 }).dt, m.UCM_DT.min);
+});
+
+test("share v1: round trip is exact and opens paused at t = 0; time and rate are not carried", () => {
+  const s = { ...m.initialUcmState(), radius: 3.2, omega: -2.5, theta0: 1.1, driveMode: "fixed-speed", time: 7, playing: true, rate: 2, t1: 4, dt: 0.2 };
+  const layers = { position: true, velocity: true, acceleration: false, angle: true, trail: false };
+  const encoded = encodeUcmShare(s, layers);
+  assert.doesNotMatch(encoded, /"time"|playing|rate|prediction|explanation/);
+  const back = decodeUcmShare(encoded);
+  assert.equal(back.error, null);
+  assert.deepEqual([back.state.radius, back.state.omega, back.state.theta0, back.state.driveMode, back.state.t1, back.state.dt], [3.2, -2.5, 1.1, "fixed-speed", 4, 0.2]);
+  assert.deepEqual([back.state.time, back.state.playing], [0, false]);
+  assert.deepEqual(back.layers, layers);
+});
+
+test("share v1 fails closed to the default setup, with a reason", () => {
+  const good = JSON.parse(encodeUcmShare(m.initialUcmState(), m.DEFAULT_LAYERS));
+  const bad = (patch) => decodeUcmShare(JSON.stringify({ ...good, ...patch }));
+  assert.equal(decodeUcmShare(undefined).error, null);
+  assert.equal(decodeUcmShare("not json").error, "unreadable");
+  assert.equal(decodeUcmShare(["a", "b"]).error, "unreadable");
+  assert.equal(decodeUcmShare("x".repeat(1001)).error, "unreadable");
+  assert.equal(bad({ v: 2 }).error, "format-version");
+  assert.equal(bad({ model: "ucm-analytic-0" }).error, "model-version");
+  assert.equal(bad({ setup: { ...good.setup, radius: 0 } }).error, "unreadable");
+  assert.equal(bad({ setup: { ...good.setup, omega: 99 } }).error, "unreadable");
+  assert.equal(bad({ setup: { ...good.setup, radius: "2" } }).error, "unreadable");
+  assert.equal(bad({ drive: "fixed-radius" }).error, "unreadable");
+  assert.equal(bad({ layers: { ...good.layers, trail: "yes" } }).error, "unreadable");
+  assert.equal(bad({ mode: "guided" }).error, "unreadable");
+  const failed = bad({ v: 2 });
+  assert.deepEqual([failed.state.radius, failed.state.time, failed.state.playing], [2, 0, false]);
+});
+
+test("learning: acceleration and comparison are withheld until the prediction is committed; share is off in a task", () => {
+  let s = learn.newSession();
+  assert.deepEqual(learn.evidencePolicy(s), { showAcceleration: false, allowComparison: false, allowShare: false });
+  s = learn.commitPrediction(s, "away-from-centre");
+  assert.equal(s.phase, "observe");
+  assert.deepEqual(learn.evidencePolicy(s), { showAcceleration: false, allowComparison: true, allowShare: false });
+  assert.equal(learn.canLeaveObserve(s), false);
+  assert.equal(learn.toExplain(s).phase, "observe", "cannot skip observation");
+  s = learn.observeCompare(s, 1); s = learn.observeCompare(s, 0.05); s = learn.observeCompare(s, 0.5);
+  assert.equal(s.smallestDt, 0.05);
+  s = learn.toExplain(s); assert.equal(s.phase, "explain");
+  assert.equal(learn.chooseExplanation(s, "speed-changes").phase, "explain");
+  assert.equal(learn.chooseExplanation(s, "no-acceleration").phase, "explain");
+  const done = learn.chooseExplanation(s, "direction-changes");
+  assert.equal(done.phase, "complete");
+  assert.equal(learn.evidencePolicy(done).showAcceleration, true);
+  assert.equal(learn.predictionWasCorrect(done), false);
+  assert.equal(learn.backToPredict(done).attempts, 1);
+  assert.equal(learn.backToPredict(done).prediction, null);
+  assert.deepEqual(learn.evidencePolicy(null), { showAcceleration: true, allowComparison: true, allowShare: true });
+});
+
+test("learning state never inherits free-exploration leftovers and carries no learner data", () => {
+  const a = learn.activityState();
+  assert.equal(a.time, 0); assert.equal(a.playing, false); assert.equal(a.driveMode, "fixed-omega");
+  const encoded = encodeUcmShare(a, m.DEFAULT_LAYERS);
+  assert.doesNotMatch(encoded, /prediction|explanation|session/);
+});
