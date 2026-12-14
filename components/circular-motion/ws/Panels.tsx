@@ -100,7 +100,7 @@ export function Derivation({ ws, copy }: { ws: Workspace; copy: WsCopy }) {
     [L[2], `Δθ = ωΔt = ${fmt(w)} × ${fmt(comp.dt, 3)} = ${fmt(dth, 3)} rad (${fmt(deg(dth), 1)}°)`],
     [L[3], `|Δv| = 2v·|sin(Δθ/2)| = ${fmt(dv)} m/s`],
     [L[4], `|Δv/Δt| = ${fmt(avg)} m/s²${ratio === null ? "" : `  =  ${fmt(ratio, 3)} × a`}`],
-    [L[5], copy.derive.dirNote],
+    [L[5], comp.fullTurnOrMore ? copy.derive.dirNoteLong : copy.derive.dirNote],
   ];
   return (
     <ol className="ws-derive" aria-label={copy.derive.title}>

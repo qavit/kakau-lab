@@ -89,6 +89,22 @@ test("degenerate intervals: Δt = 0, Δt = T (Δv = 0 although a ≠ 0), Δt = T
   assert.equal(still.directionErrorRad, null);
 });
 
+test("direction gap beyond one turn: |Δθ|/2 only holds below 2π; Δv/Δt = sinc(Δθ/2)·a(mid) flips sense when sinc < 0", () => {
+  const fold = (x) => { const r = Math.abs(x) % (2 * Math.PI); return r > Math.PI ? 2 * Math.PI - r : r; };
+  for (const omega of [3, -3]) for (const dtOverT of [0.3, 0.9, 1.2, 1.7, 2.3, 2.9, -1.2, -2.3]) {
+    const setup = { radius: 2, omega, theta0: 0.4 };
+    const dt = dtOverT * ucmPeriod(setup);
+    const c = compareInstants(setup, 0.5, dt);
+    const half = (omega * dt) / 2;
+    const sinc = Math.sin(half) / half;
+    // Δv/Δt = sinc(Δθ/2)·a(mid): same sense as a(mid) iff sinc > 0.
+    assert.equal(dot(c.averageAcceleration, c.accelerationAtMidpoint) > 0, sinc > 0, `sense at Δt/T=${dtOverT}`);
+    close(c.directionErrorRad, fold(Math.abs(half) + (sinc < 0 ? Math.PI : 0)), 1e-9, `gap at Δt/T=${dtOverT}`);
+    if (Math.abs(c.turnAngle) < 2 * Math.PI) close(c.directionErrorRad, Math.abs(c.turnAngle) / 2, 1e-9, "simple |Δθ|/2 below one turn");
+    else assert.equal(c.fullTurnOrMore, true);
+  }
+});
+
 test("fixed-speed helper keeps the sense of rotation; limits and validation", () => {
   close(omegaForSpeed(6, 2, 1), 3);
   close(omegaForSpeed(6, 2, -1), -3);
