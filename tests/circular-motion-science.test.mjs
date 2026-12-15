@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { UCM_LIMITS, compareInstants, magnitude, omegaForSpeed, ucmKinematics, ucmPeriod, validateUcmSetup } from "../lib/science/circularMotion.ts";
+import { UCM_LIMITS, compareInstants, dtForT2Angle, magnitude, omegaForSpeed, ucmKinematics, ucmPeriod, validateUcmSetup } from "../lib/science/circularMotion.ts";
 
 const close = (actual, expected, tolerance = 1e-9, message = "") =>
   assert.ok(Math.abs(actual - expected) <= tolerance * Math.max(1, Math.abs(expected)), `${message} ${actual} vs ${expected}`);
@@ -114,4 +114,36 @@ test("fixed-speed helper keeps the sense of rotation; limits and validation", ()
   assert.equal(validateUcmSetup({ radius: Number.NaN, omega: 1, theta0: 0 }), "not-finite");
   assert.equal(validateUcmSetup({ radius: 1, omega: Infinity, theta0: 0 }), "not-finite");
   assert.ok(UCM_LIMITS.speed.max / UCM_LIMITS.radius.min >= UCM_LIMITS.omega.max, "speed range at the smallest radius reaches the ω limit");
+});
+
+test("Δv = 0 (Δt = kT): Δv/Δt is the zero vector and no direction gap is defined, for both senses and any t₁", () => {
+  for (const omega of [3, -3, 0.7]) for (const t1 of [0, 0.5, 4.123]) for (const k of [1, 2, 3, -1]) {
+    const setup = { radius: 2, omega, theta0: 0.9 };
+    const c = compareInstants(setup, t1, k * ucmPeriod(setup));
+    assert.equal(c.velocitiesCoincide, true, `ω=${omega} t1=${t1} k=${k}`);
+    assert.equal(c.directionErrorRad, null, "no direction when Δv = 0");
+    assert.ok(magnitude(c.averageAcceleration) < 1e-9, "Δv/Δt ≈ 0");
+    assert.equal(c.fullTurnOrMore, true);
+  }
+});
+
+test("dtForT2Angle: pressing the t₂ handle keeps Δt (even past one turn); a drag stays continuous; ω = 0 gives null", () => {
+  const setup = { radius: 2, omega: 2, theta0: 0.3 };
+  const T = ucmPeriod(setup);
+  const phiOf = (t1, dt) => setup.theta0 + setup.omega * (t1 + dt);
+  for (const dt of [0.4, 1, 4, 2.5 * T, 9.9]) {
+    const got = dtForT2Angle(setup, 0.5, phiOf(0.5, dt), dt);
+    close(got, dt, 1e-9, `press at Δt=${dt}`);
+  }
+  // Dragging a small step moves Δt by that step, not by a full turn.
+  const step = 0.1;
+  close(dtForT2Angle(setup, 0.5, phiOf(0.5, 4) + step, 4), 4 + step / 2, 1e-9);
+  // Dragging across the old wrap point keeps going instead of snapping back below T.
+  let dt = 0.9 * T;
+  for (let i = 0; i < 40; i++) dt = dtForT2Angle(setup, 0.5, phiOf(0.5, dt) + 0.2, dt);
+  assert.ok(dt > T, `continuous drag passed one period: ${dt}`);
+  // Clockwise rotation.
+  const cw = { radius: 2, omega: -3, theta0: 1 };
+  close(dtForT2Angle(cw, 1, cw.theta0 + cw.omega * (1 + 3) , 3.4), 3, 1e-9);
+  assert.equal(dtForT2Angle({ radius: 2, omega: 0, theta0: 0 }, 0, 1, 1), null);
 });

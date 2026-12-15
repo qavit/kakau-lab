@@ -82,3 +82,46 @@ export function advanceClock(state: UcmState, seconds: number): UcmState {
 
 export function resetExperiment(state: UcmState): UcmState { return { ...state, time: 0, playing: false }; }
 export function setupOf(state: UcmState): UcmSetup { return { radius: state.radius, omega: state.omega, theta0: state.theta0 }; }
+
+/**
+ * Half-extent (m/s) of the velocity-space view. The hodograph fills `pad`·v; the tangent prediction v₁ + a·Δt reaches
+ * v·√(1 + (ωΔt)²) and would leave the view for large Δt, so the view widens to hold it (with a margin), up to
+ * `maxGrow` × the base extent. Past that the tangent is clipped and marked (see `clipSegment`).
+ */
+export function velocityViewExtent(speed: number, tipDistance: number, pad = 1.5, maxGrow = 2.4): { extent: number; base: number; grown: boolean } {
+  const base = (speed > 0 ? speed : 1) * pad;
+  const wanted = tipDistance * 1.12;
+  const extent = Math.min(Math.max(base, wanted), base * maxGrow);
+  return { extent, base, grown: extent > base * (1 + 1e-9) };
+}
+
+/** Clip segment p→q to the box [lo, hi]² (Liang–Barsky). Returns the visible part and whether q was cut off, or null when nothing is visible. */
+export function clipSegment(p: readonly [number, number], q: readonly [number, number], lo: number, hi: number): { from: [number, number]; to: [number, number]; clipped: boolean } | null {
+  let t0 = 0; let t1 = 1;
+  const d = [q[0] - p[0], q[1] - p[1]];
+  for (let i = 0; i < 2; i++) {
+    for (const [pk, qk] of [[-d[i], p[i] - lo], [d[i], hi - p[i]]] as const) {
+      if (pk === 0) { if (qk < 0) return null; continue; }
+      const r = qk / pk;
+      if (pk < 0) { if (r > t1) return null; if (r > t0) t0 = r; } else { if (r < t0) return null; if (r < t1) t1 = r; }
+    }
+  }
+  return { from: [p[0] + t0 * d[0], p[1] + t0 * d[1]], to: [p[0] + t1 * d[0], p[1] + t1 * d[1]], clipped: t1 < 1 - 1e-9 };
+}
+
+/** A "nice" scale-bar length (1, 2 or 5 × 10ⁿ) not longer than `target`. */
+export function niceLength(target: number): number {
+  if (!(target > 0)) return 1;
+  const e = Math.pow(10, Math.floor(Math.log10(target)));
+  const m = target / e;
+  return (m >= 5 ? 5 : m >= 2 ? 2 : 1) * e;
+}
+
+/** Bring a time that is a whole number of periods outside [min, max] back inside, keeping the angle (a drag target near an end of the range). */
+export function foldIntoRange(value: number, period: number, min: number, max: number): number {
+  if (!(period > 0) || max - min < period) return clamp(value, min, max);
+  let v = value;
+  while (v < min) v += period;
+  while (v > max) v -= period;
+  return v;
+}

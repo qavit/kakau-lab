@@ -109,3 +109,30 @@ test("learning state never inherits free-exploration leftovers and carries no le
   const encoded = encodeUcmShare(a, m.DEFAULT_LAYERS);
   assert.doesNotMatch(encoded, /prediction|explanation|session/);
 });
+
+test("velocity view widens to hold the tangent a·Δt, then stops growing and the tangent is clipped and flagged", () => {
+  const v = 4; const w = 2; // ωΔt = 0.5 rad → tip ≈ 1.12 v: fits in the base view
+  const tip = (dt) => v * Math.sqrt(1 + (w * dt) ** 2);
+  const small = m.velocityViewExtent(v, tip(0.25));
+  assert.equal(small.grown, false); near(small.extent, v * 1.5);
+  const mid = m.velocityViewExtent(v, tip(1.2)); // tip = 2.6 v: needs a wider view
+  assert.equal(mid.grown, true); assert.ok(mid.extent >= tip(1.2) * 1.12 - 1e-12);
+  const big = m.velocityViewExtent(v, tip(4)); // tip = 8.06 v: capped
+  near(big.extent, v * 1.5 * 2.4); assert.ok(big.extent < tip(4));
+  // Same on a unit-less speed of 0 (view still defined).
+  assert.ok(m.velocityViewExtent(0, 0).extent > 0);
+});
+
+test("clipSegment keeps a visible tip untouched and cuts a segment that leaves the box at the box edge", () => {
+  const inside = m.clipSegment([10, 10], [90, 40], 0, 100);
+  assert.equal(inside.clipped, false); assert.deepEqual(inside.to, [90, 40]);
+  const out = m.clipSegment([50, 50], [250, 50], 0, 100);
+  assert.equal(out.clipped, true); near(out.to[0], 100); near(out.to[1], 50);
+  assert.equal(m.clipSegment([150, 150], [250, 250], 0, 100), null);
+  const diag = m.clipSegment([20, 80], [-60, 160], 0, 100);
+  assert.equal(diag.clipped, true); near(diag.to[0], 0); near(diag.to[1], 100);
+});
+
+test("niceLength picks 1/2/5 × 10ⁿ not above the target", () => {
+  for (const [t, e] of [[0.9, 0.5], [1, 1], [1.9, 1], [2, 2], [4.99, 2], [5, 5], [9.9, 5], [13, 10], [0.034, 0.02]]) near(m.niceLength(t), e, 1e-12);
+});

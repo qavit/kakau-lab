@@ -101,9 +101,11 @@ export function compareInstants(setup: UcmSetup, t1: number, dt: number): Instan
   const aMag = magnitude(k1.acceleration);
   const aBarMag = magnitude(aBar);
   const turnAngle = setup.omega * dt;
-  const usable = dt !== 0 && aMag > 0 && aBarMag > 1e-12 * Math.max(1, aMag);
-  const cos = usable ? dot(aBar, k1.acceleration) / (aBarMag * aMag) : 1;
   const tolerance = 1e-9 * Math.max(1, k1.speed);
+  const coincide = dt !== 0 && aMag > 0 && magnitude(dv) <= tolerance;
+  // Δv = 0 (Δt a whole number of periods): Δv/Δt is the zero vector and has no direction, so no gap is defined.
+  const usable = dt !== 0 && aMag > 0 && !coincide && aBarMag > 1e-12 * Math.max(1, aMag);
+  const cos = usable ? dot(aBar, k1.acceleration) / (aBarMag * aMag) : 1;
   return {
     t1,
     t2,
@@ -118,6 +120,24 @@ export function compareInstants(setup: UcmSetup, t1: number, dt: number): Instan
     directionErrorRad: usable ? Math.acos(Math.min(1, Math.max(-1, cos))) : null,
     accelerationAtMidpoint: mid.acceleration,
     fullTurnOrMore: Math.abs(turnAngle) >= 2 * Math.PI,
-    velocitiesCoincide: dt !== 0 && aMag > 0 && magnitude(dv) <= tolerance,
+    velocitiesCoincide: coincide,
   };
+}
+
+const wrapPi = (x: number) => x - 2 * Math.PI * Math.round(x / (2 * Math.PI));
+
+/** The time nearest to `current` at which the particle is at world angle `phi` (radians, counter-clockwise from +x). Null when ω = 0. */
+export function nearestTimeAtAngle(setup: UcmSetup, current: number, phi: number): number | null {
+  if (setup.omega === 0) return null;
+  return current + wrapPi(phi - (setup.theta0 + setup.omega * current)) / setup.omega;
+}
+
+/**
+ * Δt for a t₂ handle dragged to world angle `phi`. ω·Δt ≡ phi − θ(t₁) (mod 2π); of the infinitely many solutions this
+ * returns the one closest to `currentDt`, so pressing the handle does not move it and a continuous drag can pass one
+ * full turn. Null when ω = 0.
+ */
+export function dtForT2Angle(setup: UcmSetup, t1: number, phi: number, currentDt: number): number | null {
+  const t2 = nearestTimeAtAngle(setup, t1 + currentDt, phi);
+  return t2 === null ? null : t2 - t1;
 }

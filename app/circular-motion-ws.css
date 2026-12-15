@@ -29,6 +29,8 @@
 .ucm-ws .ws-handle:focus-visible > :not(circle:first-child) { stroke: #ffd36b; stroke-width: 4; }
 .ucm-ws .ws-handle { cursor: grab; touch-action: none; }
 .ucm-ws .ws-pane { display: block; touch-action: none; background: var(--ws-stage-2); border-radius: .5rem; }
+.ucm-ws .ws-kind { font-size: .6875rem; font-weight: 600; opacity: .85; letter-spacing: .01em; }
+.ucm-ws .ws-halo { filter: drop-shadow(0 0 3px #ffd36b88); }
 .ucm-ws .ws-svg-label { font-size: .8125rem; font-weight: 700; paint-order: stroke; stroke: var(--ws-stage-2); stroke-width: 3px; }
 
 /* ---- layout ---- */

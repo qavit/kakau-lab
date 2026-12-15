@@ -1,12 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { compareInstants, ucmKinematics, ucmPeriod } from "@/lib/science/circularMotion";
+import { compareInstants, dtForT2Angle, nearestTimeAtAngle, ucmKinematics, ucmPeriod } from "@/lib/science/circularMotion";
 import * as M from "@/models/circular-motion";
-import type { PaneState } from "./Panes";
-
-const TAU = Math.PI * 2;
-const mod = (x: number, m: number) => ((x % m) + m) % m;
+import type { Marker, PaneState } from "./Panes";
 
 export type WsLayers = { v: boolean; a: boolean; arc: boolean; r: boolean };
 
@@ -14,6 +11,11 @@ export type WsLayers = { v: boolean; a: boolean; arc: boolean; r: boolean };
 export function useWorkspace() {
   const [state, setState] = useState<M.UcmState>(() => M.initialUcmState());
   const [layers, setLayers] = useState<WsLayers>({ v: true, a: true, arc: true, r: true });
+  // Selection shared by both panes: a marker hovered or focused in one space is emphasised in the other. Hover wins.
+  const [sel, setSel] = useState<{ focus: Marker | null; hover: Marker | null }>({ focus: null, hover: null });
+  const onSelect = useCallback((marker: Marker, kind: "focus" | "hover", on: boolean) => {
+    setSel((cur) => (on ? (cur[kind] === marker ? cur : { ...cur, [kind]: marker }) : cur[kind] === marker ? { ...cur, [kind]: null } : cur));
+  }, []);
   const patch = useCallback((fn: (s: M.UcmState) => M.UcmState) => setState((s) => fn(s)), []);
 
   useEffect(() => {
@@ -33,16 +35,20 @@ export function useWorkspace() {
 
   const setDt = useCallback((dt: number) => patch((s) => M.setCompare(s, { dt })), [patch]);
   const pane: PaneState = {
+    active: sel.hover ?? sel.focus, onSelect,
     setup, time: state.time, comp, layers,
     onDt: setDt,
     onT1: (t1) => patch((s) => M.setCompare(s, { t1 })),
     onTheta: (theta) => patch((s) => ({ ...s, theta0: theta - s.omega * s.time })),
     onParticleAngle: (phi) => patch((s) => ({ ...s, theta0: phi - s.omega * s.time })),
-    onT1Angle: (phi) => patch((s) => (s.omega === 0 ? s : M.setCompare(s, { t1: mod((s.omega < 0 ? -1 : 1) * (phi - s.theta0), TAU) / Math.abs(s.omega) }))),
+    // The nearest solution keeps the turn count: pressing a handle must not move it, and a drag may pass one full turn.
+    onT1Angle: (phi) => patch((s) => {
+      const p = ucmPeriod(M.setupOf(s)); const t = nearestTimeAtAngle(M.setupOf(s), s.t1, phi);
+      return t === null || p === null ? s : M.setCompare(s, { t1: M.foldIntoRange(t, p, 0, M.UCM_TIME_MAX) });
+    }),
     onT2Angle: (phi) => patch((s) => {
-      if (s.omega === 0) return s;
-      const th1 = s.theta0 + s.omega * s.t1;
-      return M.setCompare(s, { dt: mod((s.omega < 0 ? -1 : 1) * (phi - th1), TAU) / Math.abs(s.omega) });
+      const p = ucmPeriod(M.setupOf(s)); const dt = dtForT2Angle(M.setupOf(s), s.t1, phi, s.dt);
+      return dt === null || p === null ? s : M.setCompare(s, { dt: M.foldIntoRange(dt, p, M.UCM_DT.min, M.UCM_DT.max) });
     }),
   };
   void sgn; void w;

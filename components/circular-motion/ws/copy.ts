@@ -13,7 +13,12 @@ const zh = {
     swap: "交換主畫面與子畫面",
   },
   handle: { particle: "質點（現在）", t1: "第一時刻 t₁", t2: "第二時刻 t₂（拖曳以改 Δt）" },
-  tags: { v: "v", a: "a", v1: "v₁", v2: "v₂", dv: "Δv", adt: "a·Δt", err: "差", arc: "Δθ" },
+  tags: { v: "v", a: "a", v1: "v₁", v2: "v₂", dv: "Δv", adt: "a·Δt", err: "差", arc: "Δθ", adtOut: "a·Δt 超出視圖", dvZero: "Δv = 0" },
+  kind: {
+    schematic: "示意：箭頭長度非比例", schematicShort: "示意", toScale: "定量：長度依比例", toScaleShort: "依比例",
+    grown: "視圖已擴大以容納 a·Δt",
+    rescaled: (from: string, to: string) => `縮放已改變：v ${from} → ${to} m/s`, rescaledShort: (from: string, to: string) => `v ${from}→${to}`,
+  },
   conditions: {
     title: "條件", mode: "改半徑時固定", fixedOmega: "固定 ω", fixedSpeed: "固定 v", radius: "半徑 R", omega: "角速度 ω", speed: "速率 v",
     reverse: "反轉轉向", dir: (ccw: boolean): string => (ccw ? "逆時針" : "順時針"),
@@ -29,6 +34,7 @@ const zh = {
     title: "即時推導",
     lines: ["速率", "加速度", "轉過角度", "速度差", "平均加速度", "方向"],
     dirNote: "Δv/Δt 的方向 = t₁ + Δt/2 的加速度方向，與 a(t₁) 差 |Δθ|/2。",
+    dirNoteZero: "Δv = 0：Δv/Δt 為零向量，沒有方向；與 a(t₁) 的方向差無定義（讀值顯示 —）。a 並不是 0，只是兩時刻速度相同。",
     dirNoteLong: "轉過一圈以上（|Δθ| ≥ 2π）：Δv/Δt = sinc(Δθ/2)·a(t₁ + Δt/2)，方向可能與該處的 a 相反；「與 a(t₁) 差 |Δθ|/2」不再成立，讀值為折回 0°–180° 的夾角。",
   },
   transport: { label: "播放控制", reset: "重設實驗", back: "後退 0.1 秒", play: "播放", pause: "暫停", fwd: "前進 0.1 秒", time: "時間 t", rate: "播放速度" },
@@ -49,7 +55,12 @@ const en: typeof zh = {
     swap: "Swap the main view and the inset",
   },
   handle: { particle: "Particle (now)", t1: "First instant t₁", t2: "Second instant t₂ (drag to change Δt)" },
-  tags: { v: "v", a: "a", v1: "v₁", v2: "v₂", dv: "Δv", adt: "a·Δt", err: "gap", arc: "Δθ" },
+  tags: { v: "v", a: "a", v1: "v₁", v2: "v₂", dv: "Δv", adt: "a·Δt", err: "gap", arc: "Δθ", adtOut: "a·Δt runs off the view", dvZero: "Δv = 0" },
+  kind: {
+    schematic: "Schematic: arrow lengths not to scale", schematicShort: "Schematic", toScale: "Quantitative: lengths to scale", toScaleShort: "To scale",
+    grown: "View widened to hold a·Δt",
+    rescaled: (from: string, to: string) => `Rescaled: v ${from} → ${to} m/s`, rescaledShort: (from: string, to: string) => `v ${from}→${to}`,
+  },
   conditions: {
     title: "Conditions", mode: "When the radius changes, hold", fixedOmega: "ω fixed", fixedSpeed: "v fixed", radius: "Radius R", omega: "Angular speed ω", speed: "Speed v",
     reverse: "Reverse the direction of rotation", dir: (ccw: boolean) => (ccw ? "counter-clockwise" : "clockwise"),
@@ -65,6 +76,7 @@ const en: typeof zh = {
     title: "Live derivation",
     lines: ["Speed", "Acceleration", "Angle turned", "Velocity change", "Average acceleration", "Direction"],
     dirNote: "Δv/Δt points along the acceleration at t₁ + Δt/2, which differs from a(t₁) by |Δθ|/2.",
+    dirNoteZero: "Δv = 0: Δv/Δt is the zero vector, so it has no direction and the gap from a(t₁) is undefined (the readout shows —). The acceleration is not zero; the two velocities simply coincide.",
     dirNoteLong: "Turned one revolution or more (|Δθ| ≥ 2π): Δv/Δt = sinc(Δθ/2)·a(t₁ + Δt/2) and may point opposite to that a, so the gap is no longer |Δθ|/2; the readout is the angle folded into 0°–180°.",
   },
   transport: { label: "Playback controls", reset: "Reset the experiment", back: "Step back 0.1 s", play: "Play", pause: "Pause", fwd: "Step forward 0.1 s", time: "Time t", rate: "Playback speed" },
