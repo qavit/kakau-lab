@@ -122,3 +122,44 @@ for (const width of [360, 390]) {
     });
   }
 }
+
+// Vertical bounds, real theme application and reload persistence at root 200%.
+for (const [width, height] of [[360, 844], [390, 844], [360, 480]]) {
+  test(`ThemeMenu vertical bounds, switching and reload ${width}x${height} root 200% @a11y`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/interference");
+    await expect(page.locator("[data-interference-runtime]")).toHaveAttribute("data-interference-frame", /.+/);
+    await page.addStyleTag({ content: "html{font-size:200% !important}" });
+    const trigger = page.locator(".theme-menu__trigger");
+    const list = page.locator(".theme-menu__list");
+    await trigger.click();
+    const box = (await list.boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(height);
+    for (let i = 0; i < 3; i++) {
+      const o = (await page.locator(".theme-menu__option").nth(i).boundingBox())!;
+      expect(o.y).toBeGreaterThanOrEqual(0);
+      expect(o.y + o.height).toBeLessThanOrEqual(height);
+    }
+    await page.locator(".theme-menu__option", { hasText: "暗色" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-mode", "dark");
+    const darkBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    await page.locator(".theme-menu__trigger").click();
+    await page.locator(".theme-menu__option", { hasText: "亮色" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-mode", "light");
+    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).not.toBe(darkBg);
+    await page.locator(".theme-menu__trigger").click();
+    await page.locator(".theme-menu__option", { hasText: "暗色" }).click();
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-mode", "dark");
+    await page.addStyleTag({ content: "html{font-size:200% !important}" });
+    await page.locator(".theme-menu__trigger").click();
+    await expect(page.locator(".theme-menu__option[aria-pressed=true]")).toContainText("暗色");
+    const after = (await page.locator(".theme-menu__list").boundingBox())!;
+    expect(after.x).toBeGreaterThanOrEqual(0);
+    expect(after.x + after.width).toBeLessThanOrEqual(width);
+    await page.locator(".theme-menu__option", { hasText: "跟隨系統" }).click();
+    await page.reload();
+    await expect(page.locator("html")).not.toHaveAttribute("data-mode", /.+/);
+  });
+}
