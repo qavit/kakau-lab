@@ -80,22 +80,86 @@ for (const [width, height, font] of [
   }
 }
 
-// Separate the pre-existing shared-menu limitation from the repaired page-reflow assertions.
-// Do not mark the whole reflow test as expected-failing: that would mask a returned 435px defect.
+// ThemeMenu at root 200%: the 14rem list is as wide as the phone, so it must stay fully inside the viewport,
+// keep every option reachable and 44px tall, leave the page width alone, and still change and persist the mode.
 for (const width of [360, 390]) {
   for (const mode of ["light", "dark"]) {
-    test(`known ThemeMenu clipping ${width}px root 200% ${mode} @a11y`, async ({ page }) => {
+    test(`ThemeMenu stays in view ${width}px root 200% ${mode} @a11y`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
       await page.addInitScript(m => localStorage.setItem("mode", m), mode);
       await page.goto("/interference");
       await expect(page.locator("[data-interference-runtime]")).toHaveAttribute("data-interference-frame", /.+/);
       await page.addStyleTag({ content: "html{font-size:200% !important}" });
-      await page.locator(".theme-menu__trigger").click();
-      const list = page.locator(".theme-menu__list");
-      await expect(list).toBeVisible();
-      const box = (await list.boundingBox())!;
-      test.fail(true, "Reproduced on c17159b: the shared menu flips past the right edge at 200%; outside this summary-only CSS repair.");
-      expect(box.x + box.width).toBeLessThanOrEqual(width);
+      const trigger = page.locator(".theme-menu__trigger");
+      for (const target of ["light", "dark", "system"]) {
+        await trigger.click();
+        const list = page.locator(".theme-menu__list");
+        await expect(list).toBeVisible();
+        const box = (await list.boundingBox())!;
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(width);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+        const options = page.locator(".theme-menu__option");
+        await expect(options).toHaveCount(3);
+        for (let i = 0; i < 3; i++) {
+          const o = (await options.nth(i).boundingBox())!;
+          expect(o.x).toBeGreaterThanOrEqual(0);
+          expect(o.x + o.width).toBeLessThanOrEqual(width);
+          expect(o.height).toBeGreaterThanOrEqual(43.5);
+        }
+        // Keyboard: ArrowDown walks the options, Escape closes and returns focus to the trigger.
+        await options.first().focus();
+        await page.keyboard.press("ArrowDown");
+        await expect(options.nth(1)).toBeFocused();
+        await page.keyboard.press("Escape");
+        await expect(list).toBeHidden();
+        await expect(trigger).toBeFocused();
+        await trigger.click();
+        await page.locator(".theme-menu__option", { hasText: { light: "亮色", dark: "暗色", system: "跟隨系統" }[target] }).click();
+        await expect(list).toBeHidden();
+        expect(await page.evaluate(() => localStorage.getItem("mode"))).toBe(target === "system" ? null : target);
+      }
     });
   }
+}
+
+// Vertical bounds, real theme application and reload persistence at root 200%.
+for (const [width, height] of [[360, 844], [390, 844], [360, 480]]) {
+  test(`ThemeMenu vertical bounds, switching and reload ${width}x${height} root 200% @a11y`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/interference");
+    await expect(page.locator("[data-interference-runtime]")).toHaveAttribute("data-interference-frame", /.+/);
+    await page.addStyleTag({ content: "html{font-size:200% !important}" });
+    const trigger = page.locator(".theme-menu__trigger");
+    const list = page.locator(".theme-menu__list");
+    await trigger.click();
+    const box = (await list.boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(height);
+    for (let i = 0; i < 3; i++) {
+      const o = (await page.locator(".theme-menu__option").nth(i).boundingBox())!;
+      expect(o.y).toBeGreaterThanOrEqual(0);
+      expect(o.y + o.height).toBeLessThanOrEqual(height);
+    }
+    await page.locator(".theme-menu__option", { hasText: "暗色" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-mode", "dark");
+    const darkBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    await page.locator(".theme-menu__trigger").click();
+    await page.locator(".theme-menu__option", { hasText: "亮色" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-mode", "light");
+    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).not.toBe(darkBg);
+    await page.locator(".theme-menu__trigger").click();
+    await page.locator(".theme-menu__option", { hasText: "暗色" }).click();
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-mode", "dark");
+    await page.addStyleTag({ content: "html{font-size:200% !important}" });
+    await page.locator(".theme-menu__trigger").click();
+    await expect(page.locator(".theme-menu__option[aria-pressed=true]")).toContainText("暗色");
+    const after = (await page.locator(".theme-menu__list").boundingBox())!;
+    expect(after.x).toBeGreaterThanOrEqual(0);
+    expect(after.x + after.width).toBeLessThanOrEqual(width);
+    await page.locator(".theme-menu__option", { hasText: "跟隨系統" }).click();
+    await page.reload();
+    await expect(page.locator("html")).not.toHaveAttribute("data-mode", /.+/);
+  });
 }

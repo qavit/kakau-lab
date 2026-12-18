@@ -64,7 +64,6 @@
   color: var(--tm-text);
   box-shadow: var(--tm-shadow);
 }
-.theme-menu .theme-menu__list[data-align="start"] { right: auto; left: 0; }
 .theme-menu .theme-menu__list[data-side="top"] { top: auto; bottom: calc(100% + 8px); }
 
 .theme-menu .theme-menu__title {
