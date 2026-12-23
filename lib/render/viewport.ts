@@ -25,6 +25,11 @@ export type ViewportOptions = {
    * hold their intended width. Read fresh on every resize, so rebuilt line sets stay correct.
    */
   lineMaterials?: () => LineMaterial[];
+  /**
+   * Called after the drawing buffer changed size, which clears it. A scene that draws on demand should draw
+   * here, or one empty frame is shown.
+   */
+  onResize?: () => void;
 };
 
 /**
@@ -68,6 +73,7 @@ export function createViewport(options: ViewportOptions): Viewport<THREE.Perspec
     far = 100,
     preserveDrawingBuffer = false,
     lineMaterials,
+    onResize,
   } = options;
 
   const scene = new THREE.Scene();
@@ -109,6 +115,7 @@ export function createViewport(options: ViewportOptions): Viewport<THREE.Perspec
     }
     camera.updateProjectionMatrix();
     syncLineMaterials();
+    onResize?.();
   };
   let resizeFrame = 0;
   const resizeObserver = new ResizeObserver(() => {

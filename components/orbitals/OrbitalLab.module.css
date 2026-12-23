@@ -6,22 +6,43 @@
 .lab button:hover { transform: none; }
 .lab button:disabled { cursor: not-allowed; opacity: .5; }
 .lab button[aria-pressed="true"] { border-color: var(--lc-accent); background: var(--lc-accent-subtle); color: var(--lc-text); font-weight: 650; }
-.lab :is(button, input, [tabindex]):focus-visible { outline: 2px solid var(--lc-focus); outline-offset: 2px; }
+.lab :is(button, input, select, summary, [tabindex]):focus-visible { outline: 2px solid var(--lc-focus); outline-offset: 2px; }
 .lab :global(.header-actions) button { font-size: 14px; }
+.lab [hidden] { display: none; }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .notice { margin: 14px 0 0; color: var(--lc-body); font-size: 14px; }
 
-.grid { display: grid; grid-template-columns: 312px minmax(0, 1fr) minmax(320px, 400px); align-items: stretch; gap: 14px; }
+.grid { display: grid; grid-template-columns: 312px minmax(0, 1fr) minmax(320px, 400px); align-items: start; gap: 14px; }
 .panel { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 14px; border: 1px solid var(--lc-border); border-radius: 14px; background: var(--lc-raised); }
 .panelHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; }
-.panelHead button { font-size: 14px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.toolbar button { padding: 6px 10px; background: var(--lc-raised); font-size: 14px; }
+.toolbar button[aria-expanded="true"] { border-color: var(--lc-accent); background: var(--lc-accent-subtle); }
+.toRight { margin-left: auto; }
+.compact { flex: 1 1 88px; min-width: 0; max-width: 200px; min-height: 44px; padding: 6px 10px; border: 1px solid var(--lc-border-control); border-radius: 6px; background: var(--lc-raised); color: var(--lc-text); font: inherit; font-size: 16px; }
+.title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+.title p { margin: 0; color: var(--lc-body); font-size: 14px; line-height: 1.5; }
+
+/* A heading that folds what is under it. */
+.lab .fold { display: flex; align-items: center; justify-content: flex-start; gap: 8px; width: 100%; padding: 4px 6px; border-color: transparent; background: transparent; color: var(--lc-text); font: inherit; text-align: left; }
+.lab .fold:hover { background: var(--lc-sunken); }
+.fold svg { flex: none; color: var(--lc-muted); }
+.fold[aria-expanded="false"] svg { transform: rotate(-90deg); }
+.panelHead h2 { flex: 1; min-width: 0; margin-left: -6px; }
+.chartBody { display: grid; gap: 10px; min-width: 0; }
+.more summary { display: flex; align-items: center; min-height: 44px; color: var(--lc-body); font-size: 14px; cursor: pointer; }
+.more summary::before { content: "▸"; width: 1.2em; }
+.more[open] summary::before { content: "▾"; }
 .plots { display: grid; align-content: start; gap: 14px; min-width: 0; }
 
 .side { display: grid; align-content: start; gap: 14px; min-width: 0; }
-.selector { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--lc-border); border-radius: 14px; background: var(--lc-raised); }
-.shellTabs { display: none; gap: 6px; }
-.shell { display: grid; gap: 6px; padding-top: 10px; border-top: 1px solid var(--lc-border); }
-.shell h3 { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 8px; margin: 0; color: var(--lc-text); font-size: 15px; font-weight: 650; }
-.shell h3 span { color: var(--lc-muted); font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.selector { display: grid; padding: 14px; border: 1px solid var(--lc-border); border-radius: 14px; background: var(--lc-raised); }
+.selector h2 { margin-bottom: 8px; }
+.shell { padding: 4px 0; border-top: 1px solid var(--lc-border); }
+.shell h3 { margin: 0 -6px; font-size: 15px; font-weight: 650; }
+.shell small { display: block; color: var(--lc-muted); font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.shell em { margin-left: auto; padding: 2px 8px; border-radius: 999px; background: var(--lc-accent-subtle); color: var(--lc-text); font-size: 13px; font-style: normal; white-space: nowrap; }
+.subshells { display: grid; gap: 6px; padding: 4px 0 8px; }
 .subshell { display: grid; grid-template-columns: 26px minmax(0, 1fr); align-items: start; gap: 6px; }
 .subshell > span { color: var(--lc-body); font-size: 15px; line-height: 44px; }
 .subshell > div { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -34,12 +55,14 @@
 .facts dt { color: var(--lc-muted); }
 .facts dd { margin: 0; color: var(--lc-text); font-variant-numeric: tabular-nums; }
 
-.canvas { position: relative; flex: 1; min-height: 420px; overflow: hidden; border-radius: 8px; background: #0d1821; }
+.canvas { position: relative; flex: 1; min-height: clamp(400px, 48dvh, 760px); overflow: hidden; border-radius: 8px; background: #0d1821; }
 .canvas canvas { touch-action: none; }
 .canvas [role="application"]:focus-visible { outline: 2px solid var(--lc-focus-on-dark); outline-offset: -3px; }
 .legend, .gauge { position: absolute; margin: 0; color: #edf2f4; font-size: 14px; line-height: 1.4; pointer-events: none; }
 .legend { left: 12px; right: 12px; bottom: 10px; display: flex; flex-wrap: wrap; gap: 2px 14px; }
-.gauge { top: 10px; right: 12px; }
+.gauge { top: 10px; right: 12px; display: grid; justify-items: end; gap: 3px; }
+.gauge i { box-sizing: border-box; height: 6px; border: solid #edf2f4; border-width: 0 1.5px 1.5px; }
+.toggles { display: flex; flex-wrap: wrap; gap: 0 18px; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .legend i { flex: none; width: 12px; height: 12px; border-radius: 50%; }
 .status { min-height: 1.6em; margin: 0; color: var(--lc-text); font-size: 15px; line-height: 1.6; font-variant-numeric: tabular-nums; }
@@ -81,27 +104,46 @@
 .node { stroke: var(--lc-text); stroke-dasharray: 4 4; }
 .peak { fill: var(--lc-accent); }
 
-/* Enlarged for projection: the 3D view and what drives it, nothing else. */
-.lab[data-enlarged] { position: fixed; inset: 0; z-index: 60; width: 100%; max-width: none; overflow: auto; padding: 14px; }
-.lab[data-enlarged] > :global(.topbar), .lab[data-enlarged] .plots, .lab[data-enlarged] .notice { display: none; }
-.lab[data-enlarged] .grid { grid-template-columns: 312px minmax(0, 1fr); min-height: calc(100dvh - 28px); }
-
-@media (max-width: 1240px) {
-  .grid { grid-template-columns: 312px minmax(0, 1fr); }
+/* Closed panels give their column to the 3D view. */
+.lab[data-left="closed"] .side, .lab[data-right="closed"] .plots { display: none; }
+.lab[data-left="open"] .compact { display: none; }
+.lab[data-left="closed"] .grid { grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); }
+.lab[data-right="closed"] .grid { grid-template-columns: 312px minmax(0, 1fr); }
+.lab[data-left="closed"][data-right="closed"] .grid { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1024px) {
+  .lab[data-left="auto"] .compact { display: none; }
+}
+@media (min-width: 1024px) and (max-width: 1240px) {
+  .lab:is([data-left="auto"], [data-left="open"])[data-right="open"] .grid { grid-template-columns: 312px minmax(0, 1fr); }
+  .lab:is([data-left="auto"], [data-left="open"]) .plots { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+@media (max-width: 1023px) {
+  .lab[data-left="auto"] .side { display: none; }
+  .lab .grid, .lab[data-left][data-right] .grid { grid-template-columns: minmax(0, 1fr); }
+  .lab[data-left="open"][data-right] .grid { grid-template-columns: 290px minmax(0, 1fr); }
   .plots { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
 @media (max-width: 760px) {
-  .grid, .lab[data-enlarged] .grid { grid-template-columns: minmax(0, 1fr); min-height: 0; }
-  .side { display: contents; }
-  .selector { order: 0; }
-  .space { order: 1; }
-  .plots { order: 2; grid-template-columns: minmax(0, 1fr); }
-  .side .facts { order: 3; }
+  .lab[data-left="open"][data-right] .grid { grid-template-columns: minmax(0, 1fr); }
+  .plots { grid-template-columns: minmax(0, 1fr); }
   .panel, .selector { padding: 12px; }
-  .shellTabs { display: flex; }
-  .shellTabs button { flex: 1; }
-  .shell { display: none; border-top: 0; padding-top: 0; }
-  .shell[data-browsed="true"] { display: grid; }
   .canvas { flex: none; min-height: 0; aspect-ratio: 1; }
-  .lab[data-enlarged] .side .facts { display: none; }
+  .side .facts { display: none; }
+}
+@media (max-width: 360px) {
+  .toolbar svg { display: none; }
+}
+
+/* Focus: the whole screen for the 3D view and what drives it. Panels can still be opened. */
+.lab[data-focus] { position: fixed; inset: 0; z-index: 60; width: 100%; max-width: none; overflow: auto; padding: 14px; }
+.lab[data-focus] > :global(.topbar), .lab[data-focus] .notice { display: none; }
+.lab[data-focus] .grid { min-height: calc(100dvh - 82px); }
+.lab[data-focus] .canvas { min-height: 300px; }
+/* With both panels closed the controls move beside the view, so the two share the first screen. */
+@media (min-width: 800px) and (orientation: landscape) {
+  .lab[data-left="closed"][data-right="closed"] .space { display: grid; grid-template-columns: minmax(0, 1fr) 312px; grid-template-rows: auto repeat(4, auto) 1fr; gap: 10px 18px; }
+  .lab[data-left="closed"][data-right="closed"] .title { grid-column: 1 / -1; }
+  .lab[data-left="closed"][data-right="closed"] .space > :is(.controls, .status) { grid-column: 2; align-self: start; }
+  .lab[data-left="closed"][data-right="closed"] .canvas { position: sticky; top: 0; grid-column: 1; grid-row: 2 / -1; align-self: start; height: clamp(400px, calc(100dvh - 260px), 900px); min-height: 0; }
+  .lab[data-focus][data-left="closed"][data-right="closed"] .canvas { height: max(220px, calc(100dvh - 148px)); }
 }

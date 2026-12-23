@@ -78,12 +78,14 @@ export type OrbitalState = {
   scale: "linear" | "log";
   size: "auto" | "fixed";
   cutaway: boolean;
+  /** Outlines the plane of the 2D section in the 3D view. */
+  outline: boolean;
 };
 
 export function initialOrbitalState(): OrbitalState {
   return {
     orbitalId: "2px", view: "cloud", signed: false, containment: 0.9, total: 20000, seed: 1, rate: 100,
-    theory: true, plane: "auto", scale: "linear", size: "auto", cutaway: false,
+    theory: true, plane: "auto", scale: "linear", size: "auto", cutaway: false, outline: true,
   };
 }
 
@@ -98,6 +100,19 @@ export function reseed(state: OrbitalState): OrbitalState {
 
 export function slicePlaneOf(state: OrbitalState): SlicePlane {
   return state.plane === "auto" ? findOrbital(state.orbitalId).plane : state.plane;
+}
+
+/** Camera direction in degrees: azimuth from +x, polar angle from +z. */
+export type ViewDirection = { azimuth: number; polar: number };
+
+/**
+ * A direction that shows this orbital's lobes: nearly facing the plane that holds them, tilted so that all
+ * three axes stay readable. An s orbital looks the same from everywhere, so it gets the isometric direction.
+ * Only offered to the user; choosing an orbital never turns the camera.
+ */
+export function recommendedView({ l, plane }: Pick<OrbitalEntry, "l" | "plane">): ViewDirection {
+  if (l === 0) return { azimuth: -45, polar: (Math.acos(1 / Math.sqrt(3)) * 180) / Math.PI };
+  return { azimuth: plane === "yz" ? 23 : -67, polar: plane === "xy" ? 32 : 72 };
 }
 
 export function findOrbital(id: string): OrbitalEntry {

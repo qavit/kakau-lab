@@ -2,27 +2,28 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import Link from "next/link";
-import { BookOpen, Maximize2, Minimize2, Pause, Play, RotateCcw, SlidersHorizontal, Trash2 } from "lucide-react";
+import { BookOpen, ChevronDown, Maximize2, Minimize2, PanelLeft, PanelRight, Pause, Play, RotateCcw, SlidersHorizontal, Trash2 } from "lucide-react";
 import KakauLabMark from "@/components/KakauLabMark";
 import ThemeToggle from "@/components/ThemeToggle";
-import { LabLayerDrawer, LayerGroup, LayerToggle } from "@/components/layers/LabLayerDrawer";
+import { LabLayerDrawer, LayerGroup } from "@/components/layers/LabLayerDrawer";
 import { useAppBarClearance } from "@/components/layers/useAppBarClearance";
 import { BOHR_RADIUS_PM } from "@/lib/science/hydrogen";
 import { radialHistogram } from "@/lib/science/orbitals/histogram";
 import { sliceOrbital } from "@/lib/science/orbitals/slice";
 import {
-  BATCHES, CONTAINMENTS, FIXED_HALF_SIZE, MAX_SAMPLES, RATES, addSamples, deriveOrbital, initialOrbitalState, reseed, slicePlaneOf, type OrbitalState,
+  BATCHES, CONTAINMENTS, FIXED_HALF_SIZE, MAX_SAMPLES, RATES, addSamples, deriveOrbital, initialOrbitalState, recommendedView, reseed, slicePlaneOf, type OrbitalState,
 } from "@/models/orbitals";
 import { orbitalRequest } from "./compute";
 import OrbitalNotes from "./OrbitalNotes";
-import OrbitalSelector, { OrbitalName } from "./OrbitalSelector";
+import OrbitalSelector, { CompactSelector, OrbitalName } from "./OrbitalSelector";
 import { PROBABILITY_COLOR, SIGN_COLORS } from "./palette";
 import RadialPlot from "./RadialPlot";
-import { tickStep } from "./scale";
+import { scaleBar } from "./scale";
 import { setupOrbitalScene, type CameraView, type OrbitalScene } from "./scene";
 import SliceView from "./SliceView";
 import { useAccumulation } from "./useAccumulation";
 import { useOrbitalResult } from "./useOrbitalResult";
+import { useWorkspace } from "./useWorkspace";
 import styles from "./OrbitalLab.module.css";
 
 const SLICE_PIXELS = 240;
@@ -58,21 +59,44 @@ function Choices<T extends string | number>({ label, value, options, onChange }:
   );
 }
 
+/** A chart that folds to its title. The body stays mounted, so folding loses nothing. */
+function Chart({ id, title, action, children }: { id: string; title: ReactNode; action?: ReactNode; children: ReactNode }) {
+  const [open, setOpen] = useState(true);
+  return (
+    <section className={styles.panel} aria-labelledby={id}>
+      <div className={styles.panelHead}>
+        <h2>
+          <button id={id} type="button" className={styles.fold} aria-expanded={open} aria-controls={`${id}-body`} onClick={() => setOpen(!open)}>
+            <ChevronDown size={16} aria-hidden /><span>{title}</span>
+          </button>
+        </h2>
+        {open && action}
+      </div>
+      <div id={`${id}-body`} className={styles.chartBody} hidden={!open}>{children}</div>
+    </section>
+  );
+}
+
 export default function OrbitalLab() {
   const shellRef = useRef<HTMLElement>(null);
   const barRef = useRef<HTMLElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
+  const barLineRef = useRef<HTMLElement>(null);
+  const barTextRef = useRef<HTMLSpanElement>(null);
   const sceneRef = useRef<OrbitalScene | null>(null);
+  const focusRef = useRef<HTMLButtonElement>(null);
   const advancedRef = useRef<HTMLButtonElement>(null);
   const [state, setState] = useState<OrbitalState>(initialOrbitalState);
   const [playing, setPlaying] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [notes, setNotes] = useState(false);
-  const [enlarged, setEnlarged] = useState(false);
+  const workspace = useWorkspace();
+  const { focused, setFocused } = workspace;
   const patch = (change: Partial<OrbitalState>) => setState((current) => ({ ...current, ...change }));
+  const select = (id: string) => patch({ orbitalId: id });
   useAppBarClearance(shellRef, barRef);
 
-  const { orbitalId, view, signed, containment, total, seed, rate, theory, scale, size, cutaway } = state;
+  const { orbitalId, view, signed, containment, total, seed, rate, theory, scale, size, cutaway, outline } = state;
   const derived = useMemo(() => deriveOrbital(orbitalId), [orbitalId]);
   const { orbital } = derived;
   const plane = slicePlaneOf(state);
@@ -94,36 +118,44 @@ export default function OrbitalLab() {
 
   useEffect(() => {
     if (!hostRef.current) return;
-    const scene = setupOrbitalScene(hostRef.current);
+    // Written straight to the DOM: zooming changes it on every frame.
+    const scene = setupOrbitalScene(hostRef.current, (pixelsPerBohr) => {
+      const length = scaleBar(pixelsPerBohr);
+      if (barLineRef.current) barLineRef.current.style.width = `${length * pixelsPerBohr}px`;
+      if (barTextRef.current) barTextRef.current.textContent = `${length} a₀`;
+    });
     sceneRef.current = scene;
     return () => {
       sceneRef.current = null;
       scene.dispose();
     };
   }, []);
-  useEffect(() => sceneRef.current?.setFrame({ halfSize, plane, cutaway }), [halfSize, plane, cutaway]);
+  useEffect(() => sceneRef.current?.setFrame({ halfSize, plane, cutaway, outline }), [halfSize, plane, cutaway, outline]);
   useEffect(() => sceneRef.current?.setSigned(signed), [signed]);
   useEffect(() => sceneRef.current?.setSampleCount(total), [total]);
   useEffect(() => sceneRef.current?.setResult(result), [result]);
 
-  /* Enlarging works without the Fullscreen API (iPhone has none); where it exists, the browser's own
+  /* Focus mode works without the Fullscreen API (iPhone has none); where it exists, the browser's own
    * chrome disappears too. Escape leaves both. */
-  const enlarge = (next: boolean) => {
-    setEnlarged(next);
+  const focus = (next: boolean) => {
+    setFocused(next);
     if (next) shellRef.current?.requestFullscreen?.()?.catch(() => {});
     else if (document.fullscreenElement) void document.exitFullscreen();
   };
+  // A panel opened in focus mode may close with it, so the keyboard returns to the button.
+  const leaveFocus = useRef(() => {});
+  useEffect(() => { leaveFocus.current = () => { setFocused(false); focusRef.current?.focus({ preventScroll: true }); }; });
   useEffect(() => {
-    if (!enlarged) return;
-    const onFullscreen = () => { if (!document.fullscreenElement) setEnlarged(false); };
-    const onKey = (event: globalThis.KeyboardEvent) => { if (event.key === "Escape" && !document.fullscreenElement) setEnlarged(false); };
+    if (!focused) return;
+    const onFullscreen = () => { if (!document.fullscreenElement) leaveFocus.current(); };
+    const onKey = (event: globalThis.KeyboardEvent) => { if (event.key === "Escape" && !document.fullscreenElement) leaveFocus.current(); };
     document.addEventListener("fullscreenchange", onFullscreen);
     window.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("fullscreenchange", onFullscreen);
       window.removeEventListener("keydown", onKey);
     };
-  }, [enlarged]);
+  }, [focused]);
 
   const onCanvasKey = (event: KeyboardEvent) => {
     const nudge = NUDGES[event.key];
@@ -137,12 +169,12 @@ export default function OrbitalLab() {
   const status = pending
     ? "計算中…"
     : surface
-      ? `在這個表面內找到電子的機率是 ${containment * 100}%，在外面是 ${Math.round((1 - containment) * 100)}%。`
+      ? `在等值面圍住的區域內找到電子的機率是 ${containment * 100}%，在外面是 ${Math.round((1 - containment) * 100)}%。`
       : `${count(total)} 次獨立的位置取樣${full ? "，已達上限" : ""}`;
   const radialNodeText = derived.radialNodes.length ? derived.radialNodes.map((r) => `${r.toFixed(2)} a₀`).join("、") : "無";
 
   return (
-    <main ref={shellRef} className={`lab-shell lab-c2 ${styles.lab}`} data-enlarged={enlarged || undefined}
+    <main ref={shellRef} className={`lab-shell lab-c2 ${styles.lab}`} data-focus={focused || undefined} data-left={workspace.leftAttribute} data-right={workspace.right ? "open" : "closed"}
       data-result={pending ? "pending" : answer?.source} data-ms={answer?.result.ms.toFixed(1)}>
       <header ref={barRef} className="topbar">
         <div>
@@ -157,9 +189,17 @@ export default function OrbitalLab() {
         </div>
       </header>
 
+      <div className={styles.toolbar} role="group" aria-label="工作區">
+        <button type="button" aria-expanded={workspace.left} aria-controls="orbital-side" aria-label="軌域面板" title={workspace.left ? "收合軌域面板" : "展開軌域面板"} onClick={() => workspace.toggle("left")}><PanelLeft size={16} aria-hidden /> 軌域</button>
+        <CompactSelector orbitalId={orbitalId} onSelect={select} />
+        <button type="button" className={styles.toRight} aria-expanded={workspace.right} aria-controls="orbital-plots" aria-label="分析面板" title={workspace.right ? "收合分析面板" : "展開分析面板"} onClick={() => workspace.toggle("right")}><PanelRight size={16} aria-hidden /> 分析</button>
+        <button ref={focusRef} type="button" aria-pressed={focused} aria-label="專注觀察" onClick={() => focus(!focused)}>
+          {focused ? <Minimize2 size={16} aria-hidden /> : <Maximize2 size={16} aria-hidden />} 專注
+        </button>
+      </div>
       <div className={styles.grid}>
-        <div className={styles.side}>
-          <OrbitalSelector orbitalId={orbitalId} onSelect={(id) => patch({ orbitalId: id })} />
+        <div id="orbital-side" className={styles.side}>
+          <OrbitalSelector orbitalId={orbitalId} onSelect={select} />
           <dl className={styles.facts} aria-label={`${name} 的特徵`}>
             <div><dt>角節面</dt><dd>{orbital.angularNodes}</dd></div>
             <div><dt>徑向節面</dt><dd>{derived.radialNodes.length ? `r = ${radialNodeText}` : "無"}</dd></div>
@@ -168,15 +208,13 @@ export default function OrbitalLab() {
         </div>
 
         <section className={`${styles.panel} ${styles.space}`} aria-labelledby="orbital-3d">
-          <div className={styles.panelHead}>
+          <div className={styles.title}>
             <h2 id="orbital-3d"><OrbitalName {...orbital} /> {view === "cloud" ? "機率點雲" : `${containment * 100}% 等值面`}</h2>
-            <button type="button" aria-pressed={enlarged} onClick={() => enlarge(!enlarged)}>
-              {enlarged ? <Minimize2 size={16} aria-hidden /> : <Maximize2 size={16} aria-hidden />} {enlarged ? "結束放大" : "放大"}
-            </button>
+            <p>氫原子模型（H，Z = 1），單電子系統</p>
           </div>
           <div className={styles.controls}>
             <Choices label="顯示" value={view} options={[["cloud", "點雲"], ["surface", "等值面"]]} onChange={(value) => { setPlaying(false); patch({ view: value }); }} />
-            <Choices label="尺度" value={size} options={[["auto", "適合軌域"], ["fixed", `固定 ±${FIXED_HALF_SIZE} a₀`]]} onChange={(value) => patch({ size: value })} />
+            {view === "surface" && <Choices label="包覆機率" value={containment} options={CONTAINMENTS.map((value) => [value, `${value * 100}%`] as const)} onChange={(value) => patch({ containment: value })} />}
             <label className={styles.toggle}><input type="checkbox" checked={signed} onChange={() => patch({ signed: !signed })} />波函數符號</label>
           </div>
           <div className={styles.canvas}>
@@ -189,19 +227,24 @@ export default function OrbitalLab() {
                   {!oneSign && <span><i style={{ background: SIGN_COLORS.negative }} />ψ &lt; 0</span>}
                   <span>不是電荷，也不是機率的正負</span>
                 </>
-              ) : <span><i style={{ background: PROBABILITY_COLOR }} />{view === "cloud" ? "一點＝一次量測；越密，機率越大" : "密度相同的面，不是外殼"}</span>}
+              ) : <span><i style={{ background: PROBABILITY_COLOR }} />{view === "cloud" ? "一點＝一次獨立取樣；空間中越密，機率密度越大" : "機率密度達門檻的區域邊界，不是外殼"}</span>}
             </p>
-            <p className={styles.gauge}>刻度 {tickStep(halfSize)} a₀</p>
+            <p className={styles.gauge}><span className={styles.srOnly}>比例尺 </span><span ref={barTextRef} /><i ref={barLineRef} aria-hidden="true" /></p>
           </div>
           <div className={styles.controls}>
             <div className={styles.choices} role="group" aria-label="視角">
               <span>視角</span>
               <div>
+                <button type="button" title="正對這個軌域的波瓣" onClick={() => sceneRef.current?.setView(recommendedView(orbital))}>推薦</button>
                 {CAMERA_VIEWS.map(([id, text]) => <button key={id} type="button" onClick={() => sceneRef.current?.setView(id)}>{text}</button>)}
                 <button type="button" onClick={() => sceneRef.current?.resetCamera()}>重設視角</button>
               </div>
             </div>
-            {view === "surface" && <Choices label="包含機率" value={containment} options={CONTAINMENTS.map((value) => [value, `${value * 100}%`] as const)} onChange={(value) => patch({ containment: value })} />}
+            <Choices label="尺度" value={size} options={[["auto", "配合軌域"], ["fixed", `固定 ±${FIXED_HALF_SIZE} a₀`]]} onChange={(value) => patch({ size: value })} />
+            <div className={styles.toggles}>
+              <label className={styles.toggle}><input type="checkbox" checked={outline} onChange={() => patch({ outline: !outline })} />顯示 {plane} 平面</label>
+              <label className={styles.toggle}><input type="checkbox" checked={cutaway} onChange={() => patch({ cutaway: !cutaway })} />沿 {plane} 平面剖開</label>
+            </div>
           </div>
           {view === "cloud" && (
             <div className={`${styles.controls} ${styles.experiment}`} role="group" aria-label="取樣實驗">
@@ -222,44 +265,43 @@ export default function OrbitalLab() {
           <p className={styles.status} role="status" aria-live={running ? "off" : "polite"} data-total={total}>{status}</p>
         </section>
 
-        <div className={styles.plots}>
-          <section className={styles.panel} aria-labelledby="orbital-radial">
-            <div className={styles.panelHead}>
-              <h2 id="orbital-radial">離原子核多遠？</h2>
-              <label className={styles.toggle}><input type="checkbox" checked={theory} onChange={() => patch({ theory: !theory })} />理論曲線</label>
-            </div>
+        <div id="orbital-plots" className={styles.plots}>
+          <Chart id="orbital-radial" title="離原子核多遠？"
+            action={<label className={styles.toggle}><input type="checkbox" checked={theory} onChange={() => patch({ theory: !theory })} />理論曲線</label>}>
             <RadialPlot derived={derived} name={name} halfSize={halfSize} theory={theory} histogram={histogram} />
             <p className={styles.note}>
               {histogram?.distance != null
                 ? `長條是目前 ${count(total)} 次取樣的統計，與理論相差 ${(histogram.distance * 100).toFixed(1)}%${histogram.outside ? `；另有 ${count(histogram.outside)} 次在圖外` : ""}。`
                 : view === "cloud" ? "還沒有取樣。" : "曲線由波函數計算；切到點雲可和取樣結果比對。"}
             </p>
-          </section>
+          </Chart>
 
-          <section className={styles.panel} aria-labelledby="orbital-2d">
-            <h2 id="orbital-2d">{plane} 截面：{signed ? "波函數 ψ" : "機率密度 |ψ|²"}</h2>
+          <Chart id="orbital-2d" title={<>{plane} 截面：{signed ? "波函數 ψ" : "機率密度 |ψ|²"}</>}>
             <SliceView slice={slice} quantity={signed ? "psi" : "density"} scale={scale} contour={surface?.level.density} name={name} />
             <Choices label="截面" value={state.plane} options={[["auto", "自動"], ["xy", "xy"], ["xz", "xz"], ["yz", "yz"]]} onChange={(value) => patch({ plane: value })} />
-          </section>
+            <details className={styles.more}>
+              <summary>色階設定</summary>
+              <Choices label="截面色階" value={scale} options={[["linear", "線性"], ["log", "對數"]]} onChange={(value) => patch({ scale: value })} />
+            </details>
+          </Chart>
         </div>
       </div>
       <p className={styles.notice}>開發中版本：科學與教學內容尚未經教師審查。</p>
 
       <LabLayerDrawer open={drawer} id="orbital-advanced" title="進階設定" className={styles.drawer} onClose={() => setDrawer(false)} returnFocusRef={advancedRef}>
-        <LayerGroup title="圖像">
-          <div className="layer-list"><LayerToggle checked={cutaway} label="沿截面剖開 3D" onChange={() => patch({ cutaway: !cutaway })} /></div>
-          <Choices label="截面色階" value={scale} options={[["linear", "線性"], ["log", "對數"]]} onChange={(value) => patch({ scale: value })} />
-        </LayerGroup>
         <LayerGroup title="取樣">
           <p className={styles.note}>種子 {seed}。同一個種子與軌域，第 k 次取樣的結果固定：分批加或一次取完，得到的點完全相同；清空後重來也相同。切換軌域會沿用取樣總數。</p>
           <button type="button" onClick={() => setState(reseed)}>換一組亂數</button>
         </LayerGroup>
         <LayerGroup title="科學資料">
           <dl className={styles.facts}>
+            <div><dt>模型</dt><dd>非相對論氫原子解析解：H，Z = 1，單一電子，不含自旋</dd></div>
             <div><dt>量子數</dt><dd>n = {orbital.n}，ℓ = {orbital.l}</dd></div>
             <div><dt>磁量子數 mℓ</dt><dd>{orbital.magnetic}</dd></div>
             <div><dt>能量</dt><dd>{derived.energyEv.toFixed(3).replace("-", "−")} eV，氫原子中只由 n 決定</dd></div>
+            <div><dt>最常量到的距離</dt><dd>{derived.mostProbableRadius.toFixed(2)} a₀</dd></div>
             <div><dt>平均距離 ⟨r⟩</dt><dd>{derived.meanRadius} a₀</dd></div>
+            <div><dt>角節面</dt><dd>{orbital.angularNodes}</dd></div>
             <div><dt>徑向節面</dt><dd>{derived.radialNodes.length ? derived.radialNodes.map((r) => `${r.toFixed(2)} a₀（${(r * BOHR_RADIUS_PM).toFixed(0)} pm）`).join("、") : "無"}</dd></div>
             {surface && <div><dt>等值面密度</dt><dd>|ψ|² = {scientific(surface.level.density)} a₀⁻³；機率的數值誤差估計 {errorText(surface.level.probabilityError)} 個百分點</dd></div>}
           </dl>
