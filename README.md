@@ -37,6 +37,8 @@ Kakau Lab 把較重的互動科學模型（React 狀態應用、Three.js、多�
 
 另有 Lewis Studio（`/chemistry/lewis`）：開發中的化學 Lewis 結構練習。原始碼已設定 `noindex`、未列入 registry，頁尾標示「待教師驗收」；截至 2026-10-23 **尚未部署**（線上該路徑回 404）。部署後 `noindex` 只是請搜尋引擎不要索引，並不限制存取。
 
+原子軌域探索器（`/chemistry/orbitals`）：氫原子 n ≤ 3 的 14 個軌域，以重複取樣呈現機率。MVP 待科學與教學審查，同樣設定 `noindex`、未列入 registry、尚未部署。見 [`docs/atomic-orbitals`](docs/atomic-orbitals/README.md)。
+
 狀態用語（見 [`VERSIONING.md`](VERSIONING.md)、[`docs/architecture.md`](docs/architecture.md)）：
 
 - **maturity**：`prototype` → `beta` → `stable`，表示模型作為產品的成熟度。

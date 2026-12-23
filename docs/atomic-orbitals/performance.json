@@ -7,7 +7,7 @@
   "os": "Darwin 25.6.0"
  },
  "browser": "Chromium 153.0.8010.12 (headless, Metal)",
- "build": "development",
+ "build": "production",
  "notes": "390px run is a desktop GPU with a throttled page thread. It is not a phone measurement.",
  "runs": [
   {
@@ -19,18 +19,26 @@
      "switching": {
       "samples": 18,
       "workerMs": {
-       "median": 5.5,
-       "max": 9.1
+       "median": 24,
+       "max": 30.9
       },
       "clickToPaintMs": {
-       "median": 81.1,
-       "max": 134.7
+       "median": 49.5,
+       "max": 64.8
       }
      },
      "dragging": {
       "frames": 120,
       "medianMs": 16.7,
-      "p95Ms": 16.7,
+      "p95Ms": 16.8,
+      "maxMs": 33.3
+     }
+    },
+    "cloud, accumulating 10,000/s": {
+     "dragging": {
+      "frames": 120,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
       "maxMs": 16.8
      }
     },
@@ -38,12 +46,12 @@
      "switching": {
       "samples": 18,
       "workerMs": {
-       "median": 22.9,
-       "max": 35.1
+       "median": 23.6,
+       "max": 30.4
       },
       "clickToPaintMs": {
-       "median": 181.8,
-       "max": 217.3
+       "median": 48.5,
+       "max": 65.6
       }
      },
      "dragging": {
@@ -57,19 +65,19 @@
      "switching": {
       "samples": 18,
       "workerMs": {
-       "median": 147.1,
-       "max": 175
+       "median": 142.3,
+       "max": 179.6
       },
       "clickToPaintMs": {
-       "median": 198.1,
-       "max": 232.7
+       "median": 165.8,
+       "max": 215.4
       }
      },
-     "triangles3dxy": 116270,
+     "triangles3dxy": 116570,
      "dragging": {
       "frames": 120,
       "medianMs": 16.7,
-      "p95Ms": 16.7,
+      "p95Ms": 16.8,
       "maxMs": 16.8
      }
     }
@@ -84,12 +92,12 @@
      "switching": {
       "samples": 18,
       "workerMs": {
-       "median": 5,
-       "max": 10.3
+       "median": 24.4,
+       "max": 31.5
       },
       "clickToPaintMs": {
-       "median": 271.3,
-       "max": 314.5
+       "median": 73.6,
+       "max": 81.6
       }
      },
      "dragging": {
@@ -99,16 +107,24 @@
       "maxMs": 16.8
      }
     },
+    "cloud, accumulating 10,000/s": {
+     "dragging": {
+      "frames": 120,
+      "medianMs": 16.7,
+      "p95Ms": 16.7,
+      "maxMs": 16.8
+     }
+    },
     "cloud 100,000": {
      "switching": {
       "samples": 18,
       "workerMs": {
-       "median": 21.5,
-       "max": 30.6
+       "median": 24.3,
+       "max": 31.2
       },
       "clickToPaintMs": {
-       "median": 638.8,
-       "max": 699.6
+       "median": 72.5,
+       "max": 80.2
       }
      },
      "dragging": {
@@ -122,15 +138,15 @@
      "switching": {
       "samples": 18,
       "workerMs": {
-       "median": 153.2,
-       "max": 220.5
+       "median": 145,
+       "max": 183.4
       },
       "clickToPaintMs": {
-       "median": 302.6,
-       "max": 391.1
+       "median": 192,
+       "max": 228.9
       }
      },
-     "triangles3dxy": 116270,
+     "triangles3dxy": 116570,
      "dragging": {
       "frames": 120,
       "medianMs": 16.7,

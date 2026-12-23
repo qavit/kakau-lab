@@ -1,13 +1,13 @@
 /**
- * Measures the PoC on this machine and prints JSON, environment included. Run it with nothing else busy:
+ * Measures the lab on this machine and prints JSON, environment included. Run it with nothing else busy:
  *   npm run dev            (in another terminal)
  *   node docs/atomic-orbitals/measure-performance.mjs > docs/atomic-orbitals/performance.json
- * The development build is measured because production builds do not serve the PoC route.
+ * Set BUILD to describe what is being served ("development" by default).
  */
 import os from "node:os";
 import { chromium } from "@playwright/test";
 
-const url = `${process.env.BASE_URL ?? "http://localhost:3000"}/atomic-orbitals-poc`;
+const url = `${process.env.BASE_URL ?? "http://localhost:3000"}/chemistry/orbitals`;
 const browser = await chromium.launch({ channel: "chromium", args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
 const median = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 const round = (value) => Math.round(value * 10) / 10;
@@ -27,7 +27,7 @@ async function measure({ width, height, deviceScaleFactor, cpuThrottle }) {
     const worker = [];
     const total = [];
     for (let round = 0; round < 3; round += 1) {
-      for (const id of ["1s", "2s", "2pz", "3s", "3dz2", "3dxy"]) {
+      for (const id of ["1s", "2s", "2pz", "3px", "3dz2", "3dxy"]) {
         total.push(await page.evaluate((orbital) => new Promise((resolve) => {
           const main = document.querySelector("main");
           const start = performance.now();
@@ -61,10 +61,15 @@ async function measure({ width, height, deviceScaleFactor, cpuThrottle }) {
     return { frames: sorted.length, medianMs: round(sorted[60]), p95Ms: round(sorted[114]), maxMs: round(sorted[119]) };
   };
   const results = {};
-  for (const count of ["20,000", "100,000"]) {
-    await press("點數", count);
-    results[`cloud ${count}`] = { switching: await switchTimes(), dragging: await dragFrames() };
-  }
+  const add = (name) => page.getByRole("group", { name: "加取樣", exact: true }).getByRole("button", { name, exact: true }).click();
+  results["cloud 20,000"] = { switching: await switchTimes(), dragging: await dragFrames() };
+  // Continuous sampling at the fastest rate: every frame redraws the cloud, the histogram and the counter.
+  await press("連續速率（次／秒）", "10,000");
+  await page.getByRole("button", { name: "連續取樣", exact: true }).click();
+  results["cloud, accumulating 10,000/s"] = { dragging: await dragFrames() };
+  for (let i = 0; i < 8; i += 1) if (await page.getByRole("button", { name: "+10,000", exact: true }).isEnabled()) await add("+10,000").catch(() => {});
+  await page.waitForSelector('[data-total="100000"]');
+  results["cloud 100,000"] = { switching: await switchTimes(), dragging: await dragFrames() };
   await press("顯示", "等值面");
   results["surface 90%"] = { switching: await switchTimes(), triangles3dxy: Number(await page.locator(".canvas-host").getAttribute("data-triangles")), dragging: await dragFrames() };
   const gpu = await page.evaluate(() => {
@@ -82,7 +87,7 @@ console.log(JSON.stringify({
   date: new Date().toISOString().slice(0, 10),
   machine: { cpu: os.cpus()[0].model, cores: os.cpus().length, memoryGiB: Math.round(os.totalmem() / 2 ** 30), os: `${os.type()} ${os.release()}` },
   browser: `Chromium ${browser.version()} (headless, Metal)`,
-  build: "development",
+  build: process.env.BUILD ?? "development",
   notes: "390px run is a desktop GPU with a throttled page thread. It is not a phone measurement.",
   runs,
 }, null, 1));
