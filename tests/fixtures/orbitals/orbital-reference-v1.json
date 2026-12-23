@@ -1,0 +1,1699 @@
+{
+ "schema": "kakau.hydrogen-orbital-reference",
+ "version": 1,
+ "generator": "tests/fixtures/orbitals/generate_reference.py",
+ "conventions": {
+  "model": "non-relativistic hydrogenic, Z = 1, infinitely heavy point nucleus, spinless",
+  "length": "a0",
+  "psi": "a0^(-3/2)",
+  "density": "a0^(-3)",
+  "energy": "eV",
+  "bohrRadiusPm": 52.9177210903,
+  "rydbergEv": 13.605693122994,
+  "sphericalHarmonics": "Condon-Shortley phase included; theta from +z, phi from +x",
+  "realOrbitals": "psi > 0 where the label polynomial (x, xy, x2-y2, 2z2-x2-y2, ...) is > 0 and, for these n, R > 0",
+  "component": "signed real-harmonic label, NOT the magnetic quantum number m",
+  "containment": "density c such that the region |psi|^2 >= c holds the stated probability"
+ },
+ "tolerances": {
+  "psiAbsolute": 1e-12,
+  "radialAbsolute": 1e-06,
+  "containmentRelative": 0.01
+ },
+ "states": {
+  "1s": {
+   "n": 1,
+   "l": 0,
+   "component": 0,
+   "complexExpansion": [
+    {
+     "m": 0,
+     "re": 1,
+     "im": 0
+    }
+   ],
+   "energyEv": -13.605693122994,
+   "radialNodes": [],
+   "angularNodes": 0,
+   "meanRadius": 1.5,
+   "radialNormalization": 1.0,
+   "radialQuantiles": [
+    {
+     "probability": 0.5,
+     "radius": 1.3370301568617804
+    },
+    {
+     "probability": 0.9,
+     "radius": 2.661160168917105
+    },
+    {
+     "probability": 0.99,
+     "radius": 4.202973457442736
+    }
+   ],
+   "radialCdf": [
+    {
+     "radius": 1.0,
+     "probability": 0.3233235838169365
+    },
+    {
+     "radius": 2.0,
+     "probability": 0.7618966944464557
+    },
+    {
+     "radius": 5.0,
+     "probability": 0.9972306042844884
+    },
+    {
+     "radius": 10.0,
+     "probability": 0.9999995444850495
+    }
+   ],
+   "psi": [
+    {
+     "point": [
+      0,
+      0,
+      0
+     ],
+     "value": 0.5641895835477563
+    },
+    {
+     "point": [
+      1,
+      0,
+      0
+     ],
+     "value": 0.2075537487102974
+    },
+    {
+     "point": [
+      0,
+      1,
+      0
+     ],
+     "value": 0.2075537487102974
+    },
+    {
+     "point": [
+      0,
+      0,
+      1
+     ],
+     "value": 0.2075537487102974
+    },
+    {
+     "point": [
+      -1,
+      0,
+      0
+     ],
+     "value": 0.2075537487102974
+    },
+    {
+     "point": [
+      0,
+      0,
+      -2.5
+     ],
+     "value": 0.046311501189135615
+    },
+    {
+     "point": [
+      0.5,
+      -1.2,
+      2.0
+     ],
+     "value": 0.051936314543543166
+    },
+    {
+     "point": [
+      -3.1,
+      2.2,
+      1.4
+     ],
+     "value": 0.009820426134252769
+    },
+    {
+     "point": [
+      4.0,
+      5.0,
+      -6.0
+     ],
+     "value": 8.719798541834733e-05
+    },
+    {
+     "point": [
+      2,
+      0,
+      0
+     ],
+     "value": 0.07635475708858216
+    },
+    {
+     "point": [
+      7.5,
+      -0.3,
+      0.2
+     ],
+     "value": 0.00030935328779710543
+    }
+   ],
+   "containment": [
+    {
+     "probability": 0.5,
+     "density": 0.02195433675203521
+    },
+    {
+     "probability": 0.9,
+     "density": 0.0015538027680639822
+    }
+   ]
+  },
+  "2s": {
+   "n": 2,
+   "l": 0,
+   "component": 0,
+   "complexExpansion": [
+    {
+     "m": 0,
+     "re": 1,
+     "im": 0
+    }
+   ],
+   "energyEv": -3.4014232807485,
+   "radialNodes": [
+    2.0
+   ],
+   "angularNodes": 0,
+   "meanRadius": 6.0,
+   "radialNormalization": 0.9999999999999998,
+   "radialQuantiles": [
+    {
+     "probability": 0.5,
+     "radius": 5.798788307443822
+    },
+    {
+     "probability": 0.9,
+     "radius": 9.12538545953656
+    },
+    {
+     "probability": 0.99,
+     "radius": 12.730045509165173
+    }
+   ],
+   "radialCdf": [
+    {
+     "radius": 1.0,
+     "probability": 0.03431646692496359
+    },
+    {
+     "radius": 2.0,
+     "probability": 0.05265301734371085
+    },
+    {
+     "radius": 5.0,
+     "probability": 0.3489458712133668
+    },
+    {
+     "radius": 10.0,
+     "probability": 0.9404806920813822
+    }
+   ],
+   "psi": [
+    {
+     "point": [
+      0,
+      0,
+      0
+     ],
+     "value": 0.19947114020071635
+    },
+    {
+     "point": [
+      1,
+      0,
+      0
+     ],
+     "value": 0.06049268112978584
+    },
+    {
+     "point": [
+      0,
+      1,
+      0
+     ],
+     "value": 0.06049268112978584
+    },
+    {
+     "point": [
+      0,
+      0,
+      1
+     ],
+     "value": 0.06049268112978584
+    },
+    {
+     "point": [
+      -1,
+      0,
+      0
+     ],
+     "value": 0.06049268112978584
+    },
+    {
+     "point": [
+      0,
+      0,
+      -2.5
+     ],
+     "value": -0.014287359625669184
+    },
+    {
+     "point": [
+      0.5,
+      -1.2,
+      2.0
+     ],
+     "value": -0.011661471718270944
+    },
+    {
+     "point": [
+      -3.1,
+      2.2,
+      1.4
+     ],
+     "value": -0.026986879012043632
+    },
+    {
+     "point": [
+      4.0,
+      5.0,
+      -6.0
+     ],
+     "value": -0.008400357808902385
+    },
+    {
+     "point": [
+      2,
+      0,
+      0
+     ],
+     "value": 0.0
+    },
+    {
+     "point": [
+      7.5,
+      -0.3,
+      0.2
+     ],
+     "value": -0.012865036125733153
+    }
+   ],
+   "containment": [
+    {
+     "probability": 0.5,
+     "density": 0.0004185279936603011
+    },
+    {
+     "probability": 0.9,
+     "density": 5.4708301011619444e-05
+    }
+   ]
+  },
+  "2px": {
+   "n": 2,
+   "l": 1,
+   "component": 1,
+   "complexExpansion": [
+    {
+     "m": 1,
+     "re": -0.7071067811865476,
+     "im": 0
+    },
+    {
+     "m": -1,
+     "re": 0.7071067811865476,
+     "im": 0
+    }
+   ],
+   "energyEv": -3.4014232807485,
+   "radialNodes": [],
+   "angularNodes": 1,
+   "meanRadius": 5.0,
+   "radialNormalization": 1.0000000000000002,
+   "radialQuantiles": [
+    {
+     "probability": 0.5,
+     "radius": 4.670908882795983
+    },
+    {
+     "probability": 0.9,
+     "radius": 7.993589586052627
+    },
+    {
+     "probability": 0.99,
+     "radius": 11.604625579477155
+    }
+   ],
+   "radialCdf": [
+    {
+     "radius": 1.0,
+     "probability": 0.003659846827343661
+    },
+    {
+     "radius": 2.0,
+     "probability": 0.0526530173437111
+    },
+    {
+     "radius": 5.0,
+     "probability": 0.5595067149347878
+    },
+    {
+     "radius": 10.0,
+     "probability": 0.9707473119230393
+    }
+   ],
+   "psi": [
+    {
+     "point": [
+      0,
+      0,
+      0
+     ],
+     "value": 0.0
+    },
+    {
+     "point": [
+      1,
+      0,
+      0
+     ],
+     "value": 0.06049268112978584
+    },
+    {
+     "point": [
+      0,
+      1,
+      0
+     ],
+     "value": 0.0
+    },
+    {
+     "point": [
+      0,
+      0,
+      1
+     ],
+     "value": 0.0
+    },
+    {
+     "point": [
+      -1,
+      0,
+      0
+     ],
+     "value": -0.06049268112978584
+    },
+    {
+     "point": [
+      0,
+      0,
+      -2.5
+     ],
+     "value": 0.0
+    },
+    {
+     "point": [
+      0.5,
+      -1.2,
+      2.0
+     ],
+     "value": 0.01513014573452174
+    },
+    {
+     "point": [
+      -3.1,
+      2.2,
+      1.4
+     ],
+     "value": -0.040791004782912525
+    },
+    {
+     "point": [
+      4.0,
+      5.0,
+      -6.0
+     ],
+     "value": 0.004959646916836959
+    },
+    {
+     "point": [
+      2,
+      0,
+      0
+     ],
+     "value": 0.07338133158686996
+    },
+    {
+     "point": [
+      7.5,
+      -0.3,
+      0.2
+     ],
+     "value": 0.017515646596231126
+    }
+   ],
+   "containment": [
+    {
+     "probability": 0.5,
+     "density": 0.0009951790963524838
+    },
+    {
+     "probability": 0.9,
+     "density": 8.999950640070973e-05
+    }
+   ]
+  },
+  "2py": {
+   "n": 2,
+   "l": 1,
+   "component": -1,
+   "complexExpansion": [
+    {
+     "m": 1,
+     "re": 0,
+     "im": 0.7071067811865476
+    },
+    {
+     "m": -1,
+     "re": 0,
+     "im": 0.7071067811865476
+    }
+   ],
+   "energyEv": -3.4014232807485,
+   "radialNodes": [],
+   "angularNodes": 1,
+   "meanRadius": 5.0,
+   "radialNormalization": 1.0000000000000002,
+   "radialQuantiles": [
+    {
+     "probability": 0.5,
+     "radius": 4.670908882795983
+    },
+    {
+     "probability": 0.9,
+     "radius": 7.993589586052627
+    },
+    {
+     "probability": 0.99,
+     "radius": 11.604625579477155
+    }
+   ],
+   "radialCdf": [
+    {
+     "radius": 1.0,
+     "probability": 0.003659846827343661
+    },
+    {
+     "radius": 2.0,
+     "probability": 0.0526530173437111
+    },
+    {
+     "radius": 5.0,
+     "probability": 0.5595067149347878
+    },
+    {
+     "radius": 10.0,
+     "probability": 0.9707473119230393
+    }
+   ],
+   "psi": [
+    {
+     "point": [
+      0,
+      0,
+      0
+     ],
+     "value": 0.0
+    },
+    {
+     "point": [
+      1,
+      0,
+      0
+     ],
+     "value": 0.0
+    },
+    {
+     "point": [
+      0,
+      1,
+      0
+     ],
+     "value": 0.06049268112978584
+    },
+    {
+     "point": [
+      0,
+      0,
+      1
+     ],
+     "value": 0.0
+    },
+    {
+     "point": [
+      -1,
+      0,
+      0
+     ],
+     "value": 0.0
+    },
+    {
+     "point": [
+      0,
+      0,
+      -2.5
+     ],
+     "value": 0.0
+    },
+    {
+     "point": [
+      0.5,
+      -1.2,
+      2.0
+     ],
+     "value": -0.03631234976285217
+    },
+    {
+     "point": [
+      -3.1,
+      2.2,
+      1.4
+     ],
+     "value": 0.028948455007228244
+    },
+    {
+     "point": [
+      4.0,
+      5.0,
+      -6.0
+     ],
+     "value": 0.006199558646046198
+    },
+    {
+     "point": [
+      2,
+      0,
+      0
+     ],
+     "value": 0.0
+    },
+    {
+     "point": [
+      7.5,
+      -0.3,
+      0.2
+     ],
+     "value": -0.000700625863849245
+    }
+   ],
+   "containment": [
+    {
+     "probability": 0.5,
+     "density": 0.0009951790963524838
+    },
+    {
+     "probability": 0.9,
+     "density": 8.999950640070973e-05
+    }
+   ]
+  },
+  "2pz": {
+   "n": 2,
+   "l": 1,
+   "component": 0,
+   "complexExpansion": [
+    {
+     "m": 0,
+     "re": 1,
+     "im": 0
+    }
+   ],
+   "energyEv": -3.4014232807485,
+   "radialNodes": [],
+   "angularNodes": 1,
+   "meanRadius": 5.0,
+   "radialNormalization": 1.0000000000000002,
+   "radialQuantiles": [
+    {
+     "probability": 0.5,
+     "radius": 4.670908882795983
+    },
+    {
+     "probability": 0.9,
+     "radius": 7.993589586052627
+    },
+    {
+     "probability": 0.99,
+     "radius": 11.604625579477155
+    }
+   ],
+   "radialCdf": [
+    {
+     "radius": 1.0,
+     "probability": 0.003659846827343661
+    },
+    {
+     "radius": 2.0,
+     "probability": 0.0526530173437111
+    },
+    {
+     "radius": 5.0,
+     "probability": 0.5595067149347878
+    },
+    {
+     "radius": 10.0,
+     "probability": 0.9707473119230393
+    }
+   ],
+   "psi": [
+    {
+     "point": [
+      0,
+      0,
+      0
+     ],
+     "value": 0.0
+    },
+    {
+     "point": [
+      1,
+      0,
+      0
+     ],
+     "value": 0.0
+    },
+    {
+     "point": [
+      0,
+      1,
+      0
+     ],
+     "value": 0.0
+    },
+    {
+     "point": [
+      0,
+      0,
+      1
+     ],
+     "value": 0.06049268112978584
+    },
+    {
+     "point": [
+      -1,
+      0,
+      0
+     ],
+     "value": 0.0
+    },
+    {
+     "point": [
+      0,
+      0,
+      -2.5
+     ],
+     "value": -0.07143679812834591
+    },
+    {
+     "point": [
+      0.5,
+      -1.2,
+      2.0
+     ],
+     "value": 0.06052058293808696
+    },
+    {
+     "point": [
+      -3.1,
+      2.2,
+      1.4
+     ],
+     "value": 0.01842174409550888
+    },
+    {
+     "point": [
+      4.0,
+      5.0,
+      -6.0
+     ],
+     "value": -0.007439470375255439
+    },
+    {
+     "point": [
+      2,
+      0,
+      0
+     ],
+     "value": 0.0
+    },
+    {
+     "point": [
+      7.5,
+      -0.3,
+      0.2
+     ],
+     "value": 0.0004670839092328301
+    }
+   ],
+   "containment": [
+    {
+     "probability": 0.5,
+     "density": 0.0009951790963524838
+    },
+    {
+     "probability": 0.9,
+     "density": 8.999950640070973e-05
+    }
+   ]
+  },
+  "3s": {
+   "n": 3,
+   "l": 0,
+   "component": 0,
+   "complexExpansion": [
+    {
+     "m": 0,
+     "re": 1,
+     "im": 0
+    }
+   ],
+   "energyEv": -1.5117436803326667,
+   "radialNodes": [
+    1.901923788646684,
+    7.098076211353316
+   ],
+   "angularNodes": 0,
+   "meanRadius": 13.5,
+   "radialNormalization": 0.9999999999999986,
+   "radialQuantiles": [
+    {
+     "probability": 0.5,
+     "radius": 13.622199466860131
+    },
+    {
+     "probability": 0.9,
+     "radius": 19.439094746976394
+    },
+    {
+     "probability": 0.99,
+     "radius": 25.46429428893814
+    }
+   ],
+   "radialCdf": [
+    {
+     "radius": 1.0,
+     "probability": 0.009866360749977932
+    },
+    {
+     "radius": 2.0,
+     "probability": 0.01435320996904042
+    },
+    {
+     "radius": 5.0,
+     "probability": 0.08990265501349584
+    },
+    {
+     "radius": 10.0,
+     "probability": 0.17832566400101096
+    }
+   ],
+   "psi": [
+    {
+     "point": [
+      0,
+      0,
+      0
+     ],
+     "value": 0.10857833597842666
+    },
+    {
+     "point": [
+      1,
+      0,
+      0
+     ],
+     "value": 0.03169620559866578
+    },
+    {
+     "point": [
+      0,
+      1,
+      0
+     ],
+     "value": 0.03169620559866578
+    },
+    {
+     "point": [
+      0,
+      0,
+      1
+     ],
+     "value": 0.03169620559866578
+    },
+    {
+     "point": [
+      -1,
+      0,
+      0
+     ],
+     "value": 0.03169620559866578
+    },
+    {
+     "point": [
+      0,
+      0,
+      -2.5
+     ],
+     "value": -0.00961236024607301
+    },
+    {
+     "point": [
+      0.5,
+      -1.2,
+      2.0
+     ],
+     "value": -0.00827392626374287
+    },
+    {
+     "point": [
+      -3.1,
+      2.2,
+      1.4
+     ],
+     "value": -0.013649242557694983
+    },
+    {
+     "point": [
+      4.0,
+      5.0,
+      -6.0
+     ],
+     "value": 0.004974577723231816
+    },
+    {
+     "point": [
+      2,
+      0,
+      0
+     ],
+     "value": -0.0020646657943480242
+    },
+    {
+     "point": [
+      7.5,
+      -0.3,
+      0.2
+     ],
+     "value": 0.0015154203521322402
+    }
+   ],
+   "containment": [
+    {
+     "probability": 0.5,
+     "density": 3.8946289822366264e-05
+    },
+    {
+     "probability": 0.9,
+     "density": 6.954828373215534e-06
+    }
+   ]
+  },
+  "3dz2": {
+   "n": 3,
+   "l": 2,
+   "component": 0,
+   "complexExpansion": [
+    {
+     "m": 0,
+     "re": 1,
+     "im": 0
+    }
+   ],
+   "energyEv": -1.5117436803326667,
+   "radialNodes": [],
+   "angularNodes": 2,
+   "meanRadius": 10.5,
+   "radialNormalization": 1.0000000000000004,
+   "radialQuantiles": [
+    {
+     "probability": 0.5,
+     "radius": 10.004455611824657
+    },
+    {
+     "probability": 0.9,
+     "radius": 15.79810815974778
+    },
+    {
+     "probability": 0.99,
+     "radius": 21.855928305504477
+    }
+   ],
+   "radialCdf": [
+    {
+     "radius": 1.0,
+     "probability": 6.4983817262831465e-06
+    },
+    {
+     "radius": 2.0,
+     "probability": 0.0004682578378418791
+    },
+    {
+     "radius": 5.0,
+     "probability": 0.053201015767351395
+    },
+    {
+     "radius": 10.0,
+     "probability": 0.49953913374933095
+    }
+   ],
+   "psi": [
+    {
+     "point": [
+      0,
+      0,
+      0
+     ],
+     "value": 0.0
+    },
+    {
+     "point": [
+      1,
+      0,
+      0
+     ],
+     "value": -0.0020375092651545076
+    },
+    {
+     "point": [
+      0,
+      1,
+      0
+     ],
+     "value": -0.0020375092651545076
+    },
+    {
+     "point": [
+      0,
+      0,
+      1
+     ],
+     "value": 0.004075018530309015
+    },
+    {
+     "point": [
+      -1,
+      0,
+      0
+     ],
+     "value": -0.0020375092651545076
+    },
+    {
+     "point": [
+      0,
+      0,
+      -2.5
+     ],
+     "value": 0.01544764798455958
+    },
+    {
+     "point": [
+      0.5,
+      -1.2,
+      2.0
+     ],
+     "value": 0.008101693337691698
+    },
+    {
+     "point": [
+      -3.1,
+      2.2,
+      1.4
+     ],
+     "value": -0.007759990936478849
+    },
+    {
+     "point": [
+      4.0,
+      5.0,
+      -6.0
+     ],
+     "value": 0.004730640105118432
+    },
+    {
+     "point": [
+      2,
+      0,
+      0
+     ],
+     "value": -0.00583975673626959
+    },
+    {
+     "point": [
+      7.5,
+      -0.3,
+      0.2
+     ],
+     "value": -0.013094051304156246
+    }
+   ],
+   "containment": [
+    {
+     "probability": 0.5,
+     "density": 0.00011398571811283371
+    },
+    {
+     "probability": 0.9,
+     "density": 1.2993196682655426e-05
+    }
+   ]
+  },
+  "3dxz": {
+   "n": 3,
+   "l": 2,
+   "component": 1,
+   "complexExpansion": [
+    {
+     "m": 1,
+     "re": -0.7071067811865476,
+     "im": 0
+    },
+    {
+     "m": -1,
+     "re": 0.7071067811865476,
+     "im": 0
+    }
+   ],
+   "energyEv": -1.5117436803326667,
+   "radialNodes": [],
+   "angularNodes": 2,
+   "meanRadius": 10.5,
+   "radialNormalization": 1.0000000000000004,
+   "radialQuantiles": [
+    {
+     "probability": 0.5,
+     "radius": 10.004455611824657
+    },
+    {
+     "probability": 0.9,
+     "radius": 15.79810815974778
+    },
+    {
+     "probability": 0.99,
+     "radius": 21.855928305504477
+    }
+   ],
+   "radialCdf": [
+    {
+     "radius": 1.0,
+     "probability": 6.4983817262831465e-06
+    },
+    {
+     "radius": 2.0,
+     "probability": 0.0004682578378418791
+    },
+    {
+     "radius": 5.0,
+     "probability": 0.053201015767351395
+    },
+    {
+     "radius": 10.0,
+     "probability": 0.49953913374933095
+    }
+   ],
+   "psi": [
+    {
+     "point": [
+      0,
+      0,
+      0
+     ],
+     "value": 0.0
+    },
+    {
+     "point": [
+      1,
+      0,
+      0
+     ],
+     "value": 0.0
+    },
+    {
+     "point": [
+      0,
+      1,
+      0
+     ],
+     "value": 0.0
+    },
+    {
+     "point": [
+      0,
+      0,
+      1
+     ],
+     "value": 0.0
+    },
+    {
+     "point": [
+      -1,
+      0,
+      0
+     ],
+     "value": -0.0
+    },
+    {
+     "point": [
+      0,
+      0,
+      -2.5
+     ],
+     "value": -0.0
+    },
+    {
+     "point": [
+      0.5,
+      -1.2,
+      2.0
+     ],
+     "value": 0.004447716161085355
+    },
+    {
+     "point": [
+      -3.1,
+      2.2,
+      1.4
+     ],
+     "value": -0.01107932227658656
+    },
+    {
+     "point": [
+      4.0,
+      5.0,
+      -6.0
+     ],
+     "value": -0.012687033312600925
+    },
+    {
+     "point": [
+      2,
+      0,
+      0
+     ],
+     "value": 0.0
+    },
+    {
+     "point": [
+      7.5,
+      -0.3,
+      0.2
+     ],
+     "value": 0.0012093616496113829
+    }
+   ],
+   "containment": [
+    {
+     "probability": 0.5,
+     "density": 0.0001348603539030505
+    },
+    {
+     "probability": 0.9,
+     "density": 1.4294907212935879e-05
+    }
+   ]
+  },
+  "3dyz": {
+   "n": 3,
+   "l": 2,
+   "component": -1,
+   "complexExpansion": [
+    {
+     "m": 1,
+     "re": 0,
+     "im": 0.7071067811865476
+    },
+    {
+     "m": -1,
+     "re": 0,
+     "im": 0.7071067811865476
+    }
+   ],
+   "energyEv": -1.5117436803326667,
+   "radialNodes": [],
+   "angularNodes": 2,
+   "meanRadius": 10.5,
+   "radialNormalization": 1.0000000000000004,
+   "radialQuantiles": [
+    {
+     "probability": 0.5,
+     "radius": 10.004455611824657
+    },
+    {
+     "probability": 0.9,
+     "radius": 15.79810815974778
+    },
+    {
+     "probability": 0.99,
+     "radius": 21.855928305504477
+    }
+   ],
+   "radialCdf": [
+    {
+     "radius": 1.0,
+     "probability": 6.4983817262831465e-06
+    },
+    {
+     "radius": 2.0,
+     "probability": 0.0004682578378418791
+    },
+    {
+     "radius": 5.0,
+     "probability": 0.053201015767351395
+    },
+    {
+     "radius": 10.0,
+     "probability": 0.49953913374933095
+    }
+   ],
+   "psi": [
+    {
+     "point": [
+      0,
+      0,
+      0
+     ],
+     "value": 0.0
+    },
+    {
+     "point": [
+      1,
+      0,
+      0
+     ],
+     "value": 0.0
+    },
+    {
+     "point": [
+      0,
+      1,
+      0
+     ],
+     "value": 0.0
+    },
+    {
+     "point": [
+      0,
+      0,
+      1
+     ],
+     "value": 0.0
+    },
+    {
+     "point": [
+      -1,
+      0,
+      0
+     ],
+     "value": 0.0
+    },
+    {
+     "point": [
+      0,
+      0,
+      -2.5
+     ],
+     "value": -0.0
+    },
+    {
+     "point": [
+      0.5,
+      -1.2,
+      2.0
+     ],
+     "value": -0.010674518786604852
+    },
+    {
+     "point": [
+      -3.1,
+      2.2,
+      1.4
+     ],
+     "value": 0.007862744841448527
+    },
+    {
+     "point": [
+      4.0,
+      5.0,
+      -6.0
+     ],
+     "value": -0.015858791640751158
+    },
+    {
+     "point": [
+      2,
+      0,
+      0
+     ],
+     "value": 0.0
+    },
+    {
+     "point": [
+      7.5,
+      -0.3,
+      0.2
+     ],
+     "value": -4.8374465984455315e-05
+    }
+   ],
+   "containment": [
+    {
+     "probability": 0.5,
+     "density": 0.0001348603539030505
+    },
+    {
+     "probability": 0.9,
+     "density": 1.4294907212935879e-05
+    }
+   ]
+  },
+  "3dx2-y2": {
+   "n": 3,
+   "l": 2,
+   "component": 2,
+   "complexExpansion": [
+    {
+     "m": 2,
+     "re": 0.7071067811865476,
+     "im": 0
+    },
+    {
+     "m": -2,
+     "re": 0.7071067811865476,
+     "im": 0
+    }
+   ],
+   "energyEv": -1.5117436803326667,
+   "radialNodes": [],
+   "angularNodes": 2,
+   "meanRadius": 10.5,
+   "radialNormalization": 1.0000000000000004,
+   "radialQuantiles": [
+    {
+     "probability": 0.5,
+     "radius": 10.004455611824657
+    },
+    {
+     "probability": 0.9,
+     "radius": 15.79810815974778
+    },
+    {
+     "probability": 0.99,
+     "radius": 21.855928305504477
+    }
+   ],
+   "radialCdf": [
+    {
+     "radius": 1.0,
+     "probability": 6.4983817262831465e-06
+    },
+    {
+     "radius": 2.0,
+     "probability": 0.0004682578378418791
+    },
+    {
+     "radius": 5.0,
+     "probability": 0.053201015767351395
+    },
+    {
+     "radius": 10.0,
+     "probability": 0.49953913374933095
+    }
+   ],
+   "psi": [
+    {
+     "point": [
+      0,
+      0,
+      0
+     ],
+     "value": 0.0
+    },
+    {
+     "point": [
+      1,
+      0,
+      0
+     ],
+     "value": 0.0035290695681399345
+    },
+    {
+     "point": [
+      0,
+      1,
+      0
+     ],
+     "value": -0.0035290695681399345
+    },
+    {
+     "point": [
+      0,
+      0,
+      1
+     ],
+     "value": 0.0
+    },
+    {
+     "point": [
+      -1,
+      0,
+      0
+     ],
+     "value": 0.0035290695681399345
+    },
+    {
+     "point": [
+      0,
+      0,
+      -2.5
+     ],
+     "value": 0.0
+    },
+    {
+     "point": [
+      0.5,
+      -1.2,
+      2.0
+     ],
+     "value": -0.002646391115845786
+    },
+    {
+     "point": [
+      -3.1,
+      2.2,
+      1.4
+     ],
+     "value": 0.006088521573654137
+    },
+    {
+     "point": [
+      4.0,
+      5.0,
+      -6.0
+     ],
+     "value": -0.0023788187461126734
+    },
+    {
+     "point": [
+      2,
+      0,
+      0
+     ],
+     "value": 0.010114755371061535
+    },
+    {
+     "point": [
+      7.5,
+      -0.3,
+      0.2
+     ],
+     "value": 0.02263925008072509
+    }
+   ],
+   "containment": [
+    {
+     "probability": 0.5,
+     "density": 0.0001348603539030505
+    },
+    {
+     "probability": 0.9,
+     "density": 1.4294907212935879e-05
+    }
+   ]
+  },
+  "3dxy": {
+   "n": 3,
+   "l": 2,
+   "component": -2,
+   "complexExpansion": [
+    {
+     "m": 2,
+     "re": 0,
+     "im": -0.7071067811865476
+    },
+    {
+     "m": -2,
+     "re": 0,
+     "im": 0.7071067811865476
+    }
+   ],
+   "energyEv": -1.5117436803326667,
+   "radialNodes": [],
+   "angularNodes": 2,
+   "meanRadius": 10.5,
+   "radialNormalization": 1.0000000000000004,
+   "radialQuantiles": [
+    {
+     "probability": 0.5,
+     "radius": 10.004455611824657
+    },
+    {
+     "probability": 0.9,
+     "radius": 15.79810815974778
+    },
+    {
+     "probability": 0.99,
+     "radius": 21.855928305504477
+    }
+   ],
+   "radialCdf": [
+    {
+     "radius": 1.0,
+     "probability": 6.4983817262831465e-06
+    },
+    {
+     "radius": 2.0,
+     "probability": 0.0004682578378418791
+    },
+    {
+     "radius": 5.0,
+     "probability": 0.053201015767351395
+    },
+    {
+     "radius": 10.0,
+     "probability": 0.49953913374933095
+    }
+   ],
+   "psi": [
+    {
+     "point": [
+      0,
+      0,
+      0
+     ],
+     "value": 0.0
+    },
+    {
+     "point": [
+      1,
+      0,
+      0
+     ],
+     "value": 0.0
+    },
+    {
+     "point": [
+      0,
+      1,
+      0
+     ],
+     "value": 0.0
+    },
+    {
+     "point": [
+      0,
+      0,
+      1
+     ],
+     "value": 0.0
+    },
+    {
+     "point": [
+      -1,
+      0,
+      0
+     ],
+     "value": -0.0
+    },
+    {
+     "point": [
+      0,
+      0,
+      -2.5
+     ],
+     "value": 0.0
+    },
+    {
+     "point": [
+      0.5,
+      -1.2,
+      2.0
+     ],
+     "value": -0.002668629696651213
+    },
+    {
+     "point": [
+      -3.1,
+      2.2,
+      1.4
+     ],
+     "value": -0.01741036357749317
+    },
+    {
+     "point": [
+      4.0,
+      5.0,
+      -6.0
+     ],
+     "value": 0.010572527760500772
+    },
+    {
+     "point": [
+      2,
+      0,
+      0
+     ],
+     "value": 0.0
+    },
+    {
+     "point": [
+      7.5,
+      -0.3,
+      0.2
+     ],
+     "value": -0.0018140424744170743
+    }
+   ],
+   "containment": [
+    {
+     "probability": 0.5,
+     "density": 0.0001348603539030505
+    },
+    {
+     "probability": 0.9,
+     "density": 1.4294907212935879e-05
+    }
+   ]
+  }
+ }
+}
