@@ -19,19 +19,19 @@
      "switching": {
       "samples": 18,
       "workerMs": {
-       "median": 24,
-       "max": 30.9
+       "median": 24.2,
+       "max": 30.8
       },
       "clickToPaintMs": {
-       "median": 49.5,
-       "max": 64.8
+       "median": 48.5,
+       "max": 65.2
       }
      },
      "dragging": {
       "frames": 120,
       "medianMs": 16.7,
       "p95Ms": 16.8,
-      "maxMs": 33.3
+      "maxMs": 16.8
      }
     },
     "cloud, accumulating 10,000/s": {
@@ -46,12 +46,12 @@
      "switching": {
       "samples": 18,
       "workerMs": {
-       "median": 23.6,
+       "median": 23.9,
        "max": 30.4
       },
       "clickToPaintMs": {
-       "median": 48.5,
-       "max": 65.6
+       "median": 48.6,
+       "max": 65.9
       }
      },
      "dragging": {
@@ -65,19 +65,19 @@
      "switching": {
       "samples": 18,
       "workerMs": {
-       "median": 142.3,
-       "max": 179.6
+       "median": 141.2,
+       "max": 180.7
       },
       "clickToPaintMs": {
-       "median": 165.8,
-       "max": 215.4
+       "median": 165.2,
+       "max": 215.6
       }
      },
-     "triangles3dxy": 116570,
+     "triangles3dxy": 116568,
      "dragging": {
       "frames": 120,
       "medianMs": 16.7,
-      "p95Ms": 16.8,
+      "p95Ms": 16.7,
       "maxMs": 16.8
      }
     }
@@ -92,12 +92,39 @@
      "switching": {
       "samples": 18,
       "workerMs": {
-       "median": 24.4,
-       "max": 31.5
+       "median": 24.8,
+       "max": 35.5
       },
       "clickToPaintMs": {
-       "median": 73.6,
-       "max": 81.6
+       "median": 79.7,
+       "max": 83
+      }
+     },
+     "dragging": {
+      "frames": 120,
+      "medianMs": 16.7,
+      "p95Ms": 16.7,
+      "maxMs": 16.8
+     }
+    },
+    "cloud, accumulating 10,000/s": {
+     "dragging": {
+      "frames": 120,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "maxMs": 16.8
+     }
+    },
+    "cloud 100,000": {
+     "switching": {
+      "samples": 18,
+      "workerMs": {
+       "median": 24.2,
+       "max": 31.3
+      },
+      "clickToPaintMs": {
+       "median": 68.8,
+       "max": 82
       }
      },
      "dragging": {
@@ -107,43 +134,16 @@
       "maxMs": 16.8
      }
     },
-    "cloud, accumulating 10,000/s": {
-     "dragging": {
-      "frames": 120,
-      "medianMs": 16.7,
-      "p95Ms": 16.7,
-      "maxMs": 16.8
-     }
-    },
-    "cloud 100,000": {
-     "switching": {
-      "samples": 18,
-      "workerMs": {
-       "median": 24.3,
-       "max": 31.2
-      },
-      "clickToPaintMs": {
-       "median": 72.5,
-       "max": 80.2
-      }
-     },
-     "dragging": {
-      "frames": 120,
-      "medianMs": 16.7,
-      "p95Ms": 16.7,
-      "maxMs": 16.8
-     }
-    },
     "surface 90%": {
      "switching": {
       "samples": 18,
       "workerMs": {
-       "median": 145,
-       "max": 183.4
+       "median": 141.7,
+       "max": 181.4
       },
       "clickToPaintMs": {
-       "median": 192,
-       "max": 228.9
+       "median": 184.3,
+       "max": 232
       }
      },
      "triangles3dxy": 116570,

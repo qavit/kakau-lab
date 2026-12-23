@@ -328,5 +328,8 @@ the tests all call.
 section, scale and camera are not in it, so they cannot alter sampled data. The cloud holds every draw up to
 the limit and the experiment reveals a prefix, which makes adding in steps identical to sampling at once.
 
+Which panels are open is layout only and lives in `useWorkspace.ts`, apart from the orbital state. Folded panels
+stay mounted, so no layout change can reach the samples, the camera or a computation.
+
 The scene uses the orthographic option of `lib/render/viewport.ts`, and draws only when something changed.
 Conventions, validation and measurements: `docs/atomic-orbitals`.
