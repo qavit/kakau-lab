@@ -1,25 +1,56 @@
 import * as THREE from "three";
-import { clearGroup, makeLine, textSprite } from "@/lib/render/primitives";
+import type { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
+import { clearGroup, makeWideLine, textSprite } from "@/lib/render/primitives";
 import { createRenderLoop, createViewport } from "@/lib/render/viewport";
 import type { SlicePlane } from "@/lib/science/orbitals/slice";
 import type { OrbitalResult } from "./compute";
-import { SIGN_COLORS } from "./palette";
+import { PROBABILITY_COLOR, SIGN_COLORS } from "./palette";
+import { sampleSize, tickStep } from "./scale";
 
 /** The drawn half-width in scene units; every orbital is scaled from a₀ to fit it. */
 const HALF = 1.5;
-const NEUTRAL = 0xa9bcc7;
+const AXIS = 0xc3d2da;
+const DISTANCE = 20;
 
 export type OrbitalFrame = { halfSize: number; plane: SlicePlane; cutaway: boolean };
+export type CameraView = "iso" | SlicePlane;
 export type OrbitalScene = {
   setResult: (result: OrbitalResult | null) => void;
+  /** Shows the first `count` draws of the current cloud. */
+  setSampleCount: (count: number) => void;
+  setSigned: (signed: boolean) => void;
   setFrame: (frame: OrbitalFrame) => void;
+  /** Turns the camera, keeping its zoom. */
+  setView: (view: CameraView) => void;
+  /** Keyboard counterpart of dragging and scrolling; angles in radians. */
+  nudge: (azimuth: number, polar: number, zoom: number) => void;
+  /** Default direction, centre and zoom. */
   resetCamera: () => void;
   dispose: () => void;
 };
 
-/** A round tick spacing giving two to five ticks per half axis. */
-export function tickStep(halfSize: number): number {
-  return [0.5, 1, 2, 5, 10, 20].find((step) => halfSize / step <= 5) ?? 50;
+/**
+ * Azimuth from +x and polar angle from +z of the camera. Each axis view shows its plane as the 2D section
+ * does (first letter to the right, second up). Exactly polar would leave "up" undefined, hence the 1e-4.
+ */
+const VIEWS: Record<CameraView, readonly [azimuth: number, polar: number]> = {
+  iso: [-Math.PI / 4, Math.acos(1 / Math.sqrt(3))],
+  xy: [-Math.PI / 2, 1e-4],
+  xz: [-Math.PI / 2, Math.PI / 2],
+  yz: [0, Math.PI / 2],
+};
+const direction = (azimuth: number, polar: number) =>
+  new THREE.Vector3(Math.sin(polar) * Math.cos(azimuth), Math.sin(polar) * Math.sin(azimuth), Math.cos(polar));
+
+/** White disc: round dots instead of WebGL's square points. */
+function discTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 32;
+  const context = canvas.getContext("2d")!;
+  context.fillStyle = "#fff";
+  context.arc(16, 16, 15, 0, 2 * Math.PI);
+  context.fill();
+  return new THREE.CanvasTexture(canvas);
 }
 
 /** `clearGroup` frees geometry and materials; label textures are owned here. */
@@ -31,44 +62,70 @@ function clearLabelled(group: THREE.Group) {
 }
 
 export function setupOrbitalScene(host: HTMLDivElement): OrbitalScene {
-  const viewport = createViewport({ host, fov: 38, position: [3.1, -4.4, 2.3] });
-  const { scene, renderer } = viewport;
+  const wideLines: LineMaterial[] = [];
+  // Orthographic: an orbital's drawn size never depends on its depth, so shapes and scales compare fairly.
+  const viewport = createViewport({
+    host, orthographicSpan: 4.3, position: direction(...VIEWS.iso).multiplyScalar(DISTANCE).toArray(), lineMaterials: () => wideLines,
+  });
+  const { scene, renderer, camera, controls } = viewport;
+  controls.minZoom = 0.5;
+  controls.maxZoom = 12;
   renderer.localClippingEnabled = true;
   scene.add(new THREE.HemisphereLight(0xffffff, 0x51606b, 1.9));
   const key = new THREE.DirectionalLight(0xffffff, 1.7);
   key.position.set(3, -4, 5);
   scene.add(key);
 
+  const disc = discTexture();
   const axes = new THREE.Group();
   const content = new THREE.Group();
   scene.add(axes, content);
+  let labels: Array<{ sprite: THREE.Sprite; unit: THREE.Vector3 }> = [];
 
   // One plane object, mutated in place: materials keep the reference, so no rebuild is needed.
   const cut = new THREE.Plane();
   let clipping = false;
+  let signed = false;
+  let samples = 0;
 
+  const line = (points: THREE.Vector3[], opacity: number, width: number, color = AXIS) => {
+    const wide = makeWideLine(points, color, opacity, false, wideLines);
+    wide.material.linewidth = width;
+    axes.add(wide);
+  };
   const buildAxes = ({ halfSize, plane }: OrbitalFrame) => {
     clearLabelled(axes);
+    wideLines.length = 0;
+    labels = [];
     const scale = HALF / halfSize;
     const step = tickStep(halfSize);
     const units = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)];
     units.forEach((unit, axis) => {
       const across = units[axis === 2 ? 0 : 2];
-      axes.add(makeLine([unit.clone().multiplyScalar(-HALF * 1.12), unit.clone().multiplyScalar(HALF * 1.12)], NEUTRAL, 0.75));
+      const end = unit.clone().multiplyScalar(HALF * 1.14);
+      line([new THREE.Vector3(), end], 0.95, 2);
+      line([new THREE.Vector3(), end.clone().negate()], 0.5, 1.25);
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.038, 0.12, 16), new THREE.MeshBasicMaterial({ color: AXIS }));
+      cone.position.copy(end);
+      cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), unit);
+      axes.add(cone);
+      const ticks: THREE.Vector3[][] = [];
       for (let value = step; value <= halfSize; value += step) {
-        for (const signed of [value, -value]) {
-          const at = unit.clone().multiplyScalar(signed * scale);
-          axes.add(makeLine([at.clone().addScaledVector(across, -0.03), at.clone().addScaledVector(across, 0.03)], NEUTRAL, 0.75));
+        for (const at of [unit.clone().multiplyScalar(value * scale), unit.clone().multiplyScalar(-value * scale)]) {
+          ticks.push([at.clone().addScaledVector(across, -0.035), at.clone().addScaledVector(across, 0.035)]);
         }
       }
-      const name = textSprite(["x", "y", "z"][axis], "#f1f5f7", 0.36, false);
-      name.position.copy(unit).multiplyScalar(HALF * 1.22);
-      axes.add(name);
+      for (const tick of ticks) line(tick, 0.8, 1.25);
+      const sprite = textSprite(["x", "y", "z"][axis], "#ffffff", 0.52, false);
+      sprite.position.copy(unit).multiplyScalar(HALF * 1.27);
+      axes.add(sprite);
+      labels.push({ sprite, unit });
     });
     // The outline of the plane shown in the 2D section.
     const [u, v] = plane === "xy" ? [units[0], units[1]] : plane === "xz" ? [units[0], units[2]] : [units[1], units[2]];
     const corner = (a: number, b: number) => u.clone().multiplyScalar(a * HALF).addScaledVector(v, b * HALF);
-    axes.add(makeLine([corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1), corner(-1, -1)], 0xffffff, 0.4));
+    line([corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1), corner(-1, -1)], 0.4, 1, 0xffffff);
+    viewport.syncLineMaterials();
   };
 
   const applyClipping = () => {
@@ -77,26 +134,65 @@ export function setupOrbitalScene(host: HTMLDivElement): OrbitalScene {
       if (material) material.clippingPlanes = clipping ? [cut] : null;
     });
   };
+  const applySamples = () => {
+    for (const node of content.children) {
+      if (!(node instanceof THREE.Points)) continue;
+      node.geometry.setDrawRange(0, samples);
+      node.material.size = sampleSize(samples);
+    }
+    host.dataset.samples = String(samples);
+  };
+  /** Recolours what is already there; positions are never touched. */
+  const applySign = () => {
+    for (const node of content.children) {
+      if (node instanceof THREE.Points) {
+        if (signed && !node.geometry.hasAttribute("color")) {
+          const signs = node.userData.signs as Int8Array;
+          const [positive, negative] = [SIGN_COLORS.positive, SIGN_COLORS.negative].map((color) => new THREE.Color(color).toArray());
+          const colors = new Float32Array(signs.length * 3);
+          for (let i = 0; i < signs.length; i += 1) {
+            const color = signs[i] > 0 ? positive : negative;
+            colors[3 * i] = color[0];
+            colors[3 * i + 1] = color[1];
+            colors[3 * i + 2] = color[2];
+          }
+          node.geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+        }
+        node.material.vertexColors = signed;
+        node.material.color.set(signed ? "#ffffff" : PROBABILITY_COLOR);
+        node.material.needsUpdate = true;
+      } else if (node instanceof THREE.Mesh) {
+        node.material.color.set(!signed ? PROBABILITY_COLOR : node.userData.sign > 0 ? SIGN_COLORS.positive : SIGN_COLORS.negative);
+      }
+    }
+  };
 
   // Drawn only when something changed: an idle orbital costs no GPU time or battery.
   let dirty = true;
   let drawnSize = "";
-  const report = () => {
-    host.dataset.geometries = String(renderer.info.memory.geometries);
-    host.dataset.textures = String(renderer.info.memory.textures);
-    host.dataset.triangles = String(renderer.info.render.triangles);
-    host.dataset.points = String(renderer.info.render.points);
-  };
-
+  const facing = new THREE.Vector3();
   const stopLoop = createRenderLoop(() => {
-    const moved = viewport.controls.update();
+    const moved = controls.update();
     const size = `${viewport.canvas.width}x${viewport.canvas.height}`;
     if (!moved && !dirty && size === drawnSize) return;
     dirty = false;
     drawnSize = size;
+    // A label on an axis seen end-on would sit on top of the nucleus.
+    camera.getWorldDirection(facing);
+    for (const { sprite, unit } of labels) sprite.visible = Math.abs(facing.dot(unit)) < 0.97;
     viewport.render();
-    report();
+    host.dataset.geometries = String(renderer.info.memory.geometries);
+    host.dataset.textures = String(renderer.info.memory.textures);
+    host.dataset.triangles = String(renderer.info.render.triangles);
+    host.dataset.points = String(renderer.info.render.points);
+    host.dataset.camera = [...facing.toArray(), camera.zoom].map((value) => (Math.round(value * 1000) / 1000 + 0).toFixed(3)).join(",");
   });
+
+  const place = (azimuth: number, polar: number) => {
+    camera.position.copy(controls.target).addScaledVector(direction(azimuth, polar), DISTANCE);
+    controls.update();
+    dirty = true;
+  };
 
   return {
     setResult(result) {
@@ -105,25 +201,36 @@ export function setupOrbitalScene(host: HTMLDivElement): OrbitalScene {
       if (!result) return;
       if (result.kind === "cloud") {
         const geometry = new THREE.BufferGeometry();
-        const palette = { 1: new THREE.Color(SIGN_COLORS.positive), [-1]: new THREE.Color(SIGN_COLORS.negative) };
-        const colors = new Float32Array(result.positions.length);
-        result.signs.forEach((sign, i) => palette[sign as 1 | -1].toArray(colors, 3 * i));
         geometry.setAttribute("position", new THREE.BufferAttribute(result.positions, 3));
-        geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-        // Fixed screen size and equal opacity: only the number of points may encode density.
-        const material = new THREE.PointsMaterial({ size: 1.8, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0.6, depthWrite: false });
-        content.add(new THREE.Points(geometry, material));
+        // Every point has the same size and opacity: only the number of points may encode density.
+        const points = new THREE.Points(geometry, new THREE.PointsMaterial({ map: disc, sizeAttenuation: false, transparent: true, opacity: 0.6, depthWrite: false }));
+        points.userData.signs = result.signs;
+        points.frustumCulled = false;
+        content.add(points);
+        applySamples();
       } else {
         for (const { positions, indices, normals, sign } of result.lobes) {
           const geometry = new THREE.BufferGeometry();
           geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
           geometry.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
           geometry.setIndex(new THREE.BufferAttribute(indices, 1));
-          const color = sign > 0 ? SIGN_COLORS.positive : SIGN_COLORS.negative;
-          content.add(new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color, roughness: 0.55, side: THREE.DoubleSide })));
+          const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ roughness: 0.55, side: THREE.DoubleSide }));
+          mesh.userData.sign = sign;
+          content.add(mesh);
         }
       }
+      applySign();
       applyClipping();
+    },
+    setSampleCount(count) {
+      samples = count;
+      dirty = true;
+      applySamples();
+    },
+    setSigned(value) {
+      signed = value;
+      dirty = true;
+      applySign();
     },
     setFrame(frame) {
       dirty = true;
@@ -134,6 +241,17 @@ export function setupOrbitalScene(host: HTMLDivElement): OrbitalScene {
       clipping = frame.cutaway;
       applyClipping();
     },
+    setView(view) {
+      controls.target.set(0, 0, 0);
+      place(...VIEWS[view]);
+    },
+    nudge(azimuth, polar, zoom) {
+      const offset = camera.position.clone().sub(controls.target);
+      const current = Math.acos(THREE.MathUtils.clamp(offset.z / offset.length(), -1, 1));
+      camera.zoom = THREE.MathUtils.clamp(camera.zoom * zoom, controls.minZoom, controls.maxZoom);
+      camera.updateProjectionMatrix();
+      place(Math.atan2(offset.y, offset.x) + azimuth, THREE.MathUtils.clamp(current + polar, 1e-4, Math.PI - 1e-4));
+    },
     resetCamera() {
       viewport.resetCamera();
       dirty = true;
@@ -142,6 +260,7 @@ export function setupOrbitalScene(host: HTMLDivElement): OrbitalScene {
       stopLoop();
       clearLabelled(axes);
       clearGroup(content);
+      disc.dispose();
       viewport.dispose();
     },
   };

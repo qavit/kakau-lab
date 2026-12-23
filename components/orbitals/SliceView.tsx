@@ -3,8 +3,8 @@
 import { useEffect, useRef } from "react";
 import type { OrbitalSlice } from "@/lib/science/orbitals/slice";
 import { DENSITY_DECADES, css, densityColor, signedColor, strength } from "./palette";
-import { tickStep } from "./scene";
-import styles from "./OrbitalExplorerPoc.module.css";
+import { tickStep } from "./scale";
+import styles from "./OrbitalLab.module.css";
 
 type Props = {
   slice: OrbitalSlice;

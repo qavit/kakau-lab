@@ -2,6 +2,8 @@
  * Colours for the sign of ψ and for density. Orange/blue stays apart under red–green colour blindness and
  * avoids red, yellow and green, which the platform reserves for coordinate systems.
  */
+/** One hue for "probability only" views; not one of the sign colours. */
+export const PROBABILITY_COLOR = "#cfdde4";
 export const SIGN_COLORS = { positive: "#f2994a", negative: "#5aa9e6" } as const;
 
 type Rgb = readonly [number, number, number];
