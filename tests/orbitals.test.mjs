@@ -8,13 +8,16 @@ import { createWavefunction } from "../lib/science/orbitals/orbital.ts";
 import {
   createRadialTable, cumulativeProbability, hydrogenicEnergy, meanRadius, radialDistribution, radialNodes, radialQuantile, radialWavefunction,
 } from "../lib/science/orbitals/radial.ts";
+import { radialHistogram } from "../lib/science/orbitals/histogram.ts";
 import { createRandom, sampleOrbital } from "../lib/science/orbitals/sampling.ts";
 import { sliceOrbital } from "../lib/science/orbitals/slice.ts";
 import { associatedLegendre, generalizedLaguerre } from "../lib/science/orbitals/specialFunctions.ts";
 import { levelEnergy } from "../lib/science/hydrogen.ts";
 import { enclosedVolume, extractIsosurface, sampleField } from "../lib/render/marchingTetrahedra.ts";
-import { ORBITALS, deriveOrbital, findOrbital, initialOrbitalState, regionRadius, selectOrbital } from "../models/orbitals.ts";
-import { computeOrbital } from "../components/orbitals/compute.ts";
+import {
+  MAX_SAMPLES, ORBITALS, SHELLS, addSamples, deriveOrbital, findOrbital, initialOrbitalState, regionRadius, reseed, slicePlaneOf,
+} from "../models/orbitals.ts";
+import { computeOrbital, orbitalRequest } from "../components/orbitals/compute.ts";
 
 const reference = JSON.parse(await readFile(new URL("./fixtures/orbitals/orbital-reference-v1.json", import.meta.url), "utf8"));
 const near = (actual, expected, tolerance, message = "") =>
@@ -150,7 +153,8 @@ test("1s is spherical; p and d orbitals vanish on their nodal surfaces and have 
   near(psi["1s"](1, 2, 2), psi["1s"](0, 0, 3), 1e-15);
   near(psi["1s"](1, 2, 2), psi["1s"](-3, 0, 0), 1e-15);
   const [a, b, c] = [1.3, -2.1, 0.8];
-  for (const [id, point] of [["2px", [0, b, c]], ["2py", [a, 0, c]], ["2pz", [a, b, 0]], ["3dxy", [a, 0, c]], ["3dxy", [0, b, c]],
+  for (const [id, point] of [["2px", [0, b, c]], ["2py", [a, 0, c]], ["2pz", [a, b, 0]], ["3px", [0, b, c]], ["3py", [a, 0, c]], ["3pz", [a, b, 0]],
+    ["3px", [6, 0, 0]], ["3py", [2, 4, 4]], ["3pz", [-4, 2, -4]], ["3dxy", [a, 0, c]], ["3dxy", [0, b, c]],
     ["3dxz", [a, b, 0]], ["3dyz", [a, 0, c]], ["3dx2-y2", [a, a, c]], ["3dx2-y2", [a, -a, c]]]) near(psi[id](...point), 0, 1e-16, id);
   near(psi["3dz2"](1, 1, 1), 0, 1e-16, "magic-angle cone");
   near(psi["2px"](a, b, c), -psi["2px"](-a, b, c), 1e-15, "p is odd");
@@ -257,7 +261,7 @@ function topology({ positions, indices }) {
 
 test("90 % surfaces are closed, consistently wound, and have the expected topology", () => {
   // χ sums 2 per sphere and 0 per torus, over the + and − surfaces.
-  const expected = { "1s": [2], "2s": [2, 4], "2px": [2, 2], "3dz2": [4, 0], "3dxy": [4, 4], "3dx2-y2": [4, 4] };
+  const expected = { "1s": [2], "2s": [2, 4], "2px": [2, 2], "3px": [4, 4], "3dz2": [4, 0], "3dxy": [4, 4], "3dx2-y2": [4, 4] };
   for (const [id, characteristics] of Object.entries(expected)) {
     const { lobes } = computeOrbital({ kind: "surface", orbital: findOrbital(id), probability: 0.9 });
     assert.deepEqual(lobes.map((lobe) => topology(lobe).euler), characteristics, id);
@@ -304,9 +308,168 @@ test("slices agree with ψ, orient axes correctly and flag nodal planes", () => 
   for (const orbital of ORBITALS) assert.equal(sliceOrbital(orbital, orbital.plane, 10, 20).nodal, false, orbital.id);
 });
 
-test("model state: choosing an orbital moves the slice to a plane showing its lobes", () => {
-  assert.equal(selectOrbital(initialOrbitalState(), "3dxy").plane, "xy");
+test("the catalogue is exactly the 14 spatial orbitals with n ≤ 3, grouped by shell and subshell", () => {
+  const expected = [1, 2, 3].flatMap((n) => Array.from({ length: n }, (_, l) => Array.from({ length: 2 * l + 1 }, (_, k) => `${n},${l},${k - l}`)).flat());
+  assert.equal(expected.length, 14);
+  assert.deepEqual(ORBITALS.map(({ n, l, component }) => `${n},${l},${component}`).sort(), expected.sort());
+  assert.deepEqual(SHELLS.map(({ subshells }) => subshells.map(({ label, orbitals }) => [label, orbitals.length])),
+    [[["1s", 1]], [["2s", 1], ["2p", 3]], [["3s", 1], ["3p", 3], ["3d", 5]]]);
+  for (const { id, symbol } of ORBITALS) assert.ok(id.startsWith(symbol), id);
+});
+
+test("3p orbitals: normalized in space, one radial node at 6a₀ with a sign change, odd, rotations of each other", () => {
+  const [px, py, pz] = ["3px", "3py", "3pz"].map((id) => createWavefunction(findOrbital(id)));
+  // Direct integration over r, cosθ, φ: independent of the factorized normalization.
+  for (const psi of [px, py, pz]) {
+    let sum = 0;
+    const [radii, polar, azimuthal, rMax] = [400, 40, 16, 60];
+    for (let i = 0; i < radii; i += 1) {
+      const r = ((i + 0.5) * rMax) / radii;
+      for (let j = 0; j < polar; j += 1) {
+        const c = (2 * (j + 0.5)) / polar - 1;
+        const s = Math.sqrt(1 - c * c);
+        for (let k = 0; k < azimuthal; k += 1) {
+          const phi = (2 * Math.PI * (k + 0.5)) / azimuthal;
+          sum += (r * psi(r * s * Math.cos(phi), r * s * Math.sin(phi), r * c)) ** 2;
+        }
+      }
+    }
+    near((sum * (rMax / radii) * (2 / polar) * 2 * Math.PI) / azimuthal, 1, 2e-3, "∫|ψ|² dV");
+  }
+  near(radialNodes(3, 1)[0], 6, 1e-12);
+  assert.ok(pz(0, 0, 5.9) > 0 && pz(0, 0, 6.1) < 0, "positive inside the node on +z, negative outside");
+  const [a, b, c] = [1.3, -2.1, 0.8];
+  for (const psi of [px, py, pz]) near(psi(a, b, c), -psi(-a, -b, -c), 1e-15, "odd");
+  near(px(a, b, c), py(c, a, b), 1e-15);
+  near(px(a, b, c), pz(b, c, a), 1e-15);
+  const shell = (x, y, z) => px(x, y, z) ** 2 + py(x, y, z) ** 2 + pz(x, y, z) ** 2;
+  near(shell(1, 2, 2), shell(3, 0, 0), 1e-15, "Unsöld");
+});
+
+test("orbitals of one subshell share the radial distribution, in theory and in the samples", () => {
+  const count = 20000;
+  for (const subshell of SHELLS.flatMap(({ subshells }) => subshells).filter(({ l }) => l > 0)) {
+    const derived = subshell.orbitals.map(({ id }) => deriveOrbital(id));
+    const sorted = subshell.orbitals.map((orbital, i) => sampleOrbital(orbital, count, 100 + i).radii.sort());
+    for (let i = 1; i < derived.length; i += 1) {
+      for (const r of [0.5, 2, 6, 11]) assert.equal(derived[i].distribution(r), derived[0].distribution(r));
+      // Two-sample Kolmogorov–Smirnov on independent seeds; 1.95·√(2/N) is the 0.1 % critical value.
+      let [p, q, worst] = [0, 0, 0];
+      while (p < count && q < count) {
+        if (sorted[0][p] <= sorted[i][q]) p += 1; else q += 1;
+        worst = Math.max(worst, Math.abs(p - q) / count);
+      }
+      assert.ok(worst < 1.95 * Math.sqrt(2 / count), `${subshell.orbitals[i].id} KS ${worst}`);
+    }
+  }
+});
+
+test("adding samples in steps equals taking them at once, and each step is itself a fair sample", () => {
+  for (const id of ["1s", "3px", "3dz2"]) {
+    const orbital = findOrbital(id);
+    const { n, l } = orbital;
+    const whole = sampleOrbital(orbital, 20000, 5);
+    for (const count of [0, 1, 777, 10000]) {
+      const part = sampleOrbital(orbital, count, 5);
+      assert.deepEqual(part.positions, whole.positions.subarray(0, 3 * count), `${id} first ${count}`);
+      assert.deepEqual(part.signs, whole.signs.subarray(0, count));
+      assert.deepEqual(part.radii, whole.radii.subarray(0, count));
+    }
+    // The later increments, not only the first, follow P(r).
+    const table = createRadialTable(n, l);
+    for (let start = 0; start < 20000; start += 5000) {
+      const radii = whole.radii.slice(start, start + 5000).sort();
+      const ks = radii.reduce((worst, r, i) => Math.max(worst, Math.abs(cumulativeProbability(table, r) - (i + 0.5) / 5000)), 0);
+      assert.ok(ks < 1.95 / Math.sqrt(5000), `${id} increment at ${start}: KS ${ks}`);
+    }
+    // No memory between successive draws: lag-1 correlation of distance, 4σ.
+    const { radii } = whole;
+    const mean = meanRadius(n, l);
+    let [covariance, variance] = [0, 0];
+    for (let i = 1; i < radii.length; i += 1) {
+      covariance += (radii[i] - mean) * (radii[i - 1] - mean);
+      variance += (radii[i] - mean) ** 2;
+    }
+    near(covariance / variance, 0, 4 / Math.sqrt(20000), `${id} lag-1 correlation`);
+  }
+});
+
+test("the radial histogram is normalized, uses only the samples taken, and its error falls like 1/√N", () => {
+  const { table, autoHalfSize } = deriveOrbital("3px");
+  const total = 100000;
+  const distances = { 100: [], 10000: [] };
+  for (let seed = 1; seed <= 6; seed += 1) {
+    const { radii } = sampleOrbital(findOrbital("3px"), total, seed);
+    for (const count of [1, 100, 10000, total]) {
+      const { density, width, outside, distance } = radialHistogram(radii, count, autoHalfSize, 40, table);
+      near(density.reduce((sum, value) => sum + value * width, 0) + outside / count, 1, 1e-12, `N=${count}`);
+      assert.ok(distance >= 0 && distance <= 1);
+      if (count === total) {
+        // Each bin within 5σ of its binomial expectation.
+        for (let bin = 0; bin < 40; bin += 1) {
+          const p = cumulativeProbability(table, (bin + 1) * width) - cumulativeProbability(table, bin * width);
+          near(density[bin] * width, p, 5 * Math.sqrt((p * (1 - p)) / total) + 1e-9, `bin ${bin}`);
+        }
+      }
+      distances[count]?.push(distance);
+    }
+  }
+  const mean = (values) => values.reduce((sum, value) => sum + value, 0) / values.length;
+  const ratio = mean(distances[100]) / mean(distances[10000]);
+  assert.ok(ratio > 7 && ratio < 13, `100× the samples should cut the distance about 10×, got ${ratio}`);
+  assert.equal(radialHistogram(new Float32Array(5), 0, 10, 40, table).distance, null);
+  assert.throws(() => radialHistogram(new Float32Array(5), 6, 10, 40, table), RangeError);
+});
+
+test("display choices never reach the computation, so they cannot change the sampled data", () => {
+  const state = { ...initialOrbitalState(), orbitalId: "3px" };
+  const request = orbitalRequest(state);
+  for (const change of [{ signed: true }, { total: 5 }, { theory: false }, { plane: "yz" }, { scale: "log" }, { size: "fixed" }, { cutaway: true }, { rate: 10 }]) {
+    assert.deepEqual(orbitalRequest({ ...state, ...change }), request, JSON.stringify(change));
+  }
+  const before = computeOrbital(request);
+  computeOrbital(orbitalRequest({ ...state, view: "surface" }));
+  const after = computeOrbital(orbitalRequest({ ...state, signed: true }));
+  assert.deepEqual([after.positions, after.signs, after.radii], [before.positions, before.signs, before.radii]);
+  assert.notDeepEqual(orbitalRequest(reseed(state)), request);
+});
+
+test("model state: defaults, sample limit, and slice planes that follow or stay", () => {
+  const state = initialOrbitalState();
+  assert.deepEqual([state.view, state.signed, state.containment], ["cloud", false, 0.9]);
+  assert.equal(addSamples({ ...state, total: 0 }, 1).total, 1);
+  assert.equal(addSamples({ ...state, total: MAX_SAMPLES - 3 }, 1000).total, MAX_SAMPLES);
+  assert.equal(slicePlaneOf({ ...state, orbitalId: "3dxy" }), "xy");
+  assert.equal(slicePlaneOf({ ...state, orbitalId: "3dxy", plane: "xz" }), "xz");
   assert.throws(() => findOrbital("9z"), RangeError);
+});
+
+test("the 3D surface and the 2D section show the same boundary", () => {
+  for (const id of ["2s", "2px", "3px", "3pz", "3dz2", "3dxy"]) {
+    const orbital = findOrbital(id);
+    const { lobes, level } = computeOrbital({ kind: "surface", orbital, probability: 0.9 });
+    const halfSize = regionRadius(orbital, level.density) * 1.04;
+    const pixels = 400;
+    const slice = sliceOrbital(orbital, orbital.plane, halfSize, pixels);
+    const [u, v, normal] = { xy: [0, 1, 2], xz: [0, 2, 1], yz: [1, 2, 0] }[orbital.plane];
+    const pixel = (2 * halfSize) / pixels;
+    const inside = (row, column) => slice.psi[row * pixels + column] ** 2 >= level.density;
+    let [checked, matched] = [0, 0];
+    for (const { positions } of lobes) {
+      for (let i = 0; i < positions.length; i += 3) {
+        // Vertices lying on the section plane must sit on its contour, within two pixels.
+        if (Math.abs(positions[i + normal]) > 1e-6 * halfSize) continue;
+        const column = Math.floor((positions[i + u] + halfSize) / pixel);
+        const row = Math.floor((halfSize - positions[i + v]) / pixel);
+        const around = [];
+        for (let dr = -2; dr <= 2; dr += 1) for (let dc = -2; dc <= 2; dc += 1) around.push(inside(row + dr, column + dc));
+        checked += 1;
+        if (around.includes(true) && around.includes(false)) matched += 1;
+      }
+    }
+    assert.ok(checked > 50, `${id}: only ${checked} vertices on the plane`);
+    assert.equal(matched, checked, id);
+  }
 });
 
 test("layering: orbital science imports only science, the extractor imports nothing", async () => {
@@ -318,10 +481,15 @@ test("layering: orbital science imports only science, the extractor imports noth
   assert.doesNotMatch(await readFile(new URL("../models/orbitals.ts", import.meta.url), "utf8"), /from "(three|react|.*(render|components))/);
 });
 
-test("the PoC is unpublished: 404 in the production build and absent from the registry and sitemap", async () => {
+test("the lab is served noindex and stays out of the registry, catalog and sitemap until reviewed", async () => {
   const { default: worker } = await import(new URL("../dist/server/index.js", import.meta.url).href);
   const get = (path) => worker.fetch(new Request(`http://localhost${path}`), { ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } }, { waitUntil() {}, passThroughOnException() {} });
+  const page = await get("/chemistry/orbitals");
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  assert.match(html, /<meta name="robots" content="noindex, nofollow"/);
+  assert.match(html, /尚未經教師審查/);
   assert.equal((await get("/atomic-orbitals-poc")).status, 404);
-  assert.doesNotMatch(await (await get("/sitemap.xml")).text(), /orbital/);
+  for (const path of ["/sitemap.xml", "/"]) assert.doesNotMatch(await (await get(path)).text(), /orbitals/);
   assert.doesNotMatch(await readFile(new URL("../lib/labs/registry.ts", import.meta.url), "utf8"), /orbital/i);
 });
