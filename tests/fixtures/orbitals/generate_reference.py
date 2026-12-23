@@ -26,11 +26,12 @@ RADIAL = {
     (2, 0): (1 / (2 * math.sqrt(2)), {0: 2, 1: -1}),
     (2, 1): (1 / (2 * math.sqrt(6)), {1: 1}),
     (3, 0): (2 / (81 * math.sqrt(3)), {0: 27, 1: -18, 2: 2}),
+    (3, 1): (8 / (27 * math.sqrt(6)), {1: 1, 2: -1 / 6}),
     (3, 2): (4 / (81 * math.sqrt(30)), {2: 1}),
 }
 RADIAL_NODES = {
     (1, 0): [], (2, 0): [2.0], (2, 1): [],
-    (3, 0): [(9 - 3 * math.sqrt(3)) / 2, (9 + 3 * math.sqrt(3)) / 2], (3, 2): [],
+    (3, 0): [(9 - 3 * math.sqrt(3)) / 2, (9 + 3 * math.sqrt(3)) / 2], (3, 1): [6.0], (3, 2): [],
 }
 
 
@@ -54,6 +55,9 @@ ORBITALS = {
     "2pz": (2, 1, 0, {0: [1, 0]}, lambda x, y, z: P * z * e(2, x, y, z)),
     "3s": (3, 0, 0, {0: [1, 0]}, lambda x, y, z: D / math.sqrt(3)
            * (27 - 18 * radius(x, y, z) + 2 * radius(x, y, z) ** 2) * e(3, x, y, z)),
+    "3px": (3, 1, 1, {1: [-H, 0], -1: [H, 0]}, lambda x, y, z: D * math.sqrt(2) * (6 - radius(x, y, z)) * x * e(3, x, y, z)),
+    "3py": (3, 1, -1, {1: [0, H], -1: [0, H]}, lambda x, y, z: D * math.sqrt(2) * (6 - radius(x, y, z)) * y * e(3, x, y, z)),
+    "3pz": (3, 1, 0, {0: [1, 0]}, lambda x, y, z: D * math.sqrt(2) * (6 - radius(x, y, z)) * z * e(3, x, y, z)),
     "3dz2": (3, 2, 0, {0: [1, 0]}, lambda x, y, z: D / math.sqrt(6) * (2 * z * z - x * x - y * y) * e(3, x, y, z)),
     "3dxz": (3, 2, 1, {1: [-H, 0], -1: [H, 0]}, lambda x, y, z: D * math.sqrt(2) * x * z * e(3, x, y, z)),
     "3dyz": (3, 2, -1, {1: [0, H], -1: [0, H]}, lambda x, y, z: D * math.sqrt(2) * y * z * e(3, x, y, z)),
@@ -103,6 +107,7 @@ def extrema(n, l):
     if (n, l) == (1, 0): return [0]
     if (n, l) == (2, 0): return [0, 2, 4]
     if (n, l) == (2, 1): return [0, 2]
+    if (n, l) == (3, 1): return [0, 6 - math.sqrt(18), 6, 6 + math.sqrt(18)]
     if (n, l) == (3, 2): return [0, 6]
     f = lambda r: (radial(3, 0, r + 1e-5) - radial(3, 0, r - 1e-5))
     lo, hi = RADIAL_NODES[(3, 0)]
@@ -133,7 +138,7 @@ def angular_samples(orbital):
     """(weight, S^2) over the sphere; midpoint rule on one octant."""
     if orbital in ("1s", "2s", "3s"):
         return [(1.0, 1 / (4 * PI))]
-    if orbital == "2p":
+    if orbital in ("2p", "3p"):
         m = 400
         return [(1 / m, 3 / (4 * PI) * ((i + 0.5) / m) ** 2) for i in range(m)]
     if orbital == "3dz2":
@@ -155,7 +160,7 @@ def containment(n, l, family, probability):
 
 
 def build():
-    families = {"2px": "2p", "2py": "2p", "2pz": "2p", "3dxz": "3dxy", "3dyz": "3dxy", "3dx2-y2": "3dxy"}
+    families = {"2px": "2p", "2py": "2p", "2pz": "2p", "3px": "3p", "3py": "3p", "3pz": "3p", "3dxz": "3dxy", "3dyz": "3dxy", "3dx2-y2": "3dxy"}
     cache = {}
     states = {}
     for name, (n, l, component, expansion, psi) in ORBITALS.items():
@@ -184,7 +189,7 @@ def build():
             "length": "a0", "psi": "a0^(-3/2)", "density": "a0^(-3)", "energy": "eV",
             "bohrRadiusPm": BOHR_PM, "rydbergEv": RYDBERG_EV,
             "sphericalHarmonics": "Condon-Shortley phase included; theta from +z, phi from +x",
-            "realOrbitals": "psi > 0 where the label polynomial (x, xy, x2-y2, 2z2-x2-y2, ...) is > 0 and, for these n, R > 0",
+            "realOrbitals": "psi > 0 just outside the nucleus where the label polynomial (x, xy, x2-y2, 2z2-x2-y2, ...) is > 0; the sign flips across each radial node",
             "component": "signed real-harmonic label, NOT the magnetic quantum number m",
             "containment": "density c such that the region |psi|^2 >= c holds the stated probability",
         },

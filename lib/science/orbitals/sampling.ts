@@ -7,6 +7,9 @@
  *   1/4π, the acceptance rate is exactly 1/(2l+1), and the bound is a theorem rather than a searched
  *   maximum, so no peak can be clipped.
  * Every accepted point has equal weight: local point density is proportional to |ψ|².
+ *
+ * Draws are made one after another from one seeded stream, so the first k points do not depend on how
+ * many follow: a longer run extends a shorter one with the same seed.
  */
 import { angularDensityBound, realHarmonic } from "./angular.ts";
 import { assertRealOrbital, type RealOrbital } from "./orbital.ts";
@@ -29,6 +32,8 @@ export type OrbitalSample = {
   positions: Float32Array;
   /** Sign of ψ at each point: +1 or −1. */
   signs: Int8Array;
+  /** Distance from the nucleus at each point, in a₀. */
+  radii: Float32Array;
   /** Directions proposed, for checking the acceptance rate. */
   proposals: number;
 };
@@ -43,6 +48,7 @@ export function sampleOrbital(orbital: RealOrbital, count: number, seed: number)
   const bound = angularDensityBound(l);
   const positions = new Float32Array(count * 3);
   const signs = new Int8Array(count);
+  const radii = new Float32Array(count);
   let proposals = 0;
   for (let i = 0; i < count; i += 1) {
     const r = radialQuantile(table, random());
@@ -59,7 +65,8 @@ export function sampleOrbital(orbital: RealOrbital, count: number, seed: number)
     positions[3 * i] = planar * Math.cos(phi);
     positions[3 * i + 1] = planar * Math.sin(phi);
     positions[3 * i + 2] = r * cosTheta;
+    radii[i] = r;
     signs[i] = radial(r) * angular < 0 ? -1 : 1;
   }
-  return { positions, signs, proposals };
+  return { positions, signs, radii, proposals };
 }

@@ -11,6 +11,11 @@ export type ViewportOptions = {
   /** Which axis points up on screen. Kakau Lab models are z-up. */
   up?: readonly [number, number, number];
   fov?: number;
+  /**
+   * Uses an orthographic camera instead, whose view spans this many model units along the host's shorter
+   * side: no foreshortening, so lengths compare directly. `fov` is then ignored.
+   */
+  orthographicSpan?: number;
   near?: number;
   far?: number;
   /** Required when the viewport is captured to PNG after the frame has been presented. */
@@ -26,10 +31,10 @@ export type ViewportOptions = {
  * One host element, scene, camera, renderer, and orbit control set, kept in sync with the
  * host's size. Owns no model knowledge — every model builds its own scene contents.
  */
-export type Viewport = {
+export type Viewport<C extends THREE.PerspectiveCamera | THREE.OrthographicCamera = THREE.PerspectiveCamera> = {
   readonly host: HTMLDivElement;
   readonly scene: THREE.Scene;
-  readonly camera: THREE.PerspectiveCamera;
+  readonly camera: C;
   readonly renderer: THREE.WebGLRenderer;
   readonly controls: OrbitControls;
   readonly canvas: HTMLCanvasElement;
@@ -49,13 +54,16 @@ export type Viewport = {
   dispose: () => void;
 };
 
-export function createViewport(options: ViewportOptions): Viewport {
+export function createViewport(options: ViewportOptions & { orthographicSpan: number }): Viewport<THREE.OrthographicCamera>;
+export function createViewport(options: ViewportOptions & { orthographicSpan?: undefined }): Viewport;
+export function createViewport(options: ViewportOptions): Viewport<THREE.PerspectiveCamera | THREE.OrthographicCamera> {
   const {
     host,
     position,
     target = [0, 0, 0],
     up = [0, 0, 1],
     fov = 40,
+    orthographicSpan,
     near = 0.01,
     far = 100,
     preserveDrawingBuffer = false,
@@ -63,7 +71,9 @@ export function createViewport(options: ViewportOptions): Viewport {
   } = options;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(fov, 1, near, far);
+  const camera = orthographicSpan === undefined
+    ? new THREE.PerspectiveCamera(fov, 1, near, far)
+    : new THREE.OrthographicCamera(-1, 1, 1, -1, near, far);
   camera.up.set(up[0], up[1], up[2]);
   camera.position.set(position[0], position[1], position[2]);
 
@@ -89,7 +99,14 @@ export function createViewport(options: ViewportOptions): Viewport {
     if (!width || !height) return;
     size = { width, height };
     renderer.setSize(width, height, false);
-    camera.aspect = width / height;
+    if (camera instanceof THREE.PerspectiveCamera) camera.aspect = width / height;
+    else {
+      const unitsPerPixel = (orthographicSpan ?? 1) / Math.min(width, height);
+      camera.right = (width * unitsPerPixel) / 2;
+      camera.top = (height * unitsPerPixel) / 2;
+      camera.left = -camera.right;
+      camera.bottom = -camera.top;
+    }
     camera.updateProjectionMatrix();
     syncLineMaterials();
   };
@@ -120,6 +137,10 @@ export function createViewport(options: ViewportOptions): Viewport {
     resetCamera() {
       camera.position.set(position[0], position[1], position[2]);
       controls.target.set(target[0], target[1], target[2]);
+      if (camera instanceof THREE.OrthographicCamera) {
+        camera.zoom = 1;
+        camera.updateProjectionMatrix();
+      }
       controls.update();
     },
     dispose() {
