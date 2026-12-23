@@ -16,10 +16,24 @@ const host = (page: Page) => page.locator(".canvas-host");
 const camera = (page: Page) => host(page).getAttribute("data-camera");
 const total = async (page: Page) => Number(await page.getByRole("status").getAttribute("data-total"));
 const bars = (page: Page) => page.locator("svg rect").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("height")).join());
+const toggle = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+const shell = (page: Page, n: number) => page.getByRole("button", { name: new RegExp(`^n = ${n} 殼層`) });
+/** Whichever selector is on screen: the panel, opening its shell if needed, or the compact one. */
 const choose = async (page: Page, id: string) => {
-  await page.locator(`[data-orbital="${id}"]`).click();
+  const compact = page.getByRole("combobox", { name: "軌域" });
+  if (await compact.isVisible()) await compact.selectOption(id);
+  else {
+    const header = shell(page, Number(id[0]));
+    if ((await header.getAttribute("aria-expanded")) === "false") await header.click();
+    await page.locator(`[data-orbital="${id}"]`).click();
+  }
   await settled(page);
 };
+/** Every visible axis label, in pixels from the top left of the 3D view, with the size of that view. */
+const labels = (page: Page) => host(page).evaluate((node) => ({
+  width: node.clientWidth, height: node.clientHeight,
+  at: (node.dataset.labels ?? "").split(" ").filter(Boolean).map((text) => text.slice(2).split(",").map(Number)),
+}));
 const capture = async (page: Page, name: string) => {
   // Two frames, so the scene has drawn the result that was just installed.
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
@@ -74,6 +88,8 @@ for (const group of [ids.slice(0, 5), ids.slice(5, 10), ids.slice(10)]) test(`re
 test("the selector groups 14 orbitals by shell and subshell", async ({ page }) => {
   await open(page);
   await expect(page.locator("[data-orbital]")).toHaveCount(14);
+  await shell(page, 1).click();
+  await shell(page, 3).click();
   for (const [name, size] of [["1s", 1], ["2s", 1], ["2p", 3], ["3s", 1], ["3p", 3], ["3d", 5]] as const) {
     await expect(page.getByRole("group", { name: `${name} 副殼層` }).getByRole("button")).toHaveCount(size);
   }
@@ -164,19 +180,28 @@ test("camera and scale survive a change of orbital; axis views face their plane;
   await expect.poll(async () => (await camera(page))!.endsWith("1.200")).toBe(true);
   const moved = await camera(page);
   await choose(page, "3dxy");
-  await expect(page.getByText("刻度 10 a₀")).toBeVisible();
+  // The bar measures what is drawn: 26 a₀ spans 1.5 of the 4.3 scene units along the shorter side, times zoom.
+  const { bar, length, perBohr } = await host(page).evaluate((node) => {
+    const gauge = node.parentElement!.lastElementChild!;
+    return {
+      bar: gauge.querySelector("i")!.getBoundingClientRect().width, length: parseFloat(gauge.textContent!.replace("比例尺", "")),
+      perBohr: ((Math.min(node.clientWidth, node.clientHeight) / 4.3) * 1.5 * 1.2) / 26,
+    };
+  });
+  expect(bar).toBeCloseTo(length * perBohr, 0);
   expect(await camera(page)).toBe(moved);
   await expect(button(page, "尺度", "固定 ±26 a₀")).toHaveAttribute("aria-pressed", "true");
   await click(page, "重設視角");
   await expect.poll(() => camera(page)).toBe(initial);
 });
 
-test("enlarging keeps the experiment and selector, and Escape returns", async ({ page }) => {
+test("focus mode keeps the experiment and selector, and Escape returns", async ({ page }) => {
   await open(page);
   const before = (await host(page).boundingBox())!;
-  await click(page, "放大");
+  await click(page, "專注觀察");
   await expect.poll(async () => (await host(page).boundingBox())!.width).toBeGreaterThan(before.width * 1.4);
   await expect(page.getByRole("heading", { name: "離原子核多遠？" })).toBeHidden();
+  await expect(page.getByText("氫原子模型（H，Z = 1），單電子系統")).toBeVisible();
   await choose(page, "3dz2");
   await press(page, "加取樣", "+100");
   await expect(host(page)).toHaveAttribute("data-points", "20100");
@@ -185,6 +210,7 @@ test("enlarging keeps the experiment and selector, and Escape returns", async ({
   await page.evaluate(() => document.fullscreenElement && document.exitFullscreen());
   await page.keyboard.press("Escape");
   await expect(page.getByRole("heading", { name: "離原子核多遠？" })).toBeVisible();
+  await expect(toggle(page, "專注觀察")).toBeFocused();
 });
 
 test("the slice names its nodal plane; automatic follows the orbital and a chosen plane stays", async ({ page }) => {
@@ -267,6 +293,8 @@ for (const colorScheme of ["light", "dark"] as const) {
       expect(violations.map(({ id, nodes }) => [id, nodes.map(({ target }) => target)])).toEqual([]);
     };
     await scan();
+    await shell(page, 3).focus();
+    await page.keyboard.press("Enter");
     await page.locator('[data-orbital="3pz"]').focus();
     await page.keyboard.press("Enter");
     await expect(page.locator('[data-orbital="3pz"]')).toHaveAttribute("aria-pressed", "true");
@@ -289,10 +317,187 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
+test("folding panels, shells and charts, focus mode and resizing leave the science untouched", async ({ page }) => {
+  await page.addInitScript(() => {
+    const counter = window as unknown as { requests: number };
+    counter.requests = 0;
+    const original = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (this: Worker, ...args: unknown[]) { counter.requests += 1; return (original as (...rest: unknown[]) => void).apply(this, args); };
+  });
+  const errors = await open(page);
+  await choose(page, "3px");
+  await press(page, "加取樣", "+100");
+  await page.getByRole("checkbox", { name: "波函數符號" }).check();
+  await press(page, "尺度", "固定 ±26 a₀");
+  await press(page, "視角", "推薦");
+  await host(page).focus();
+  await page.keyboard.press("+");
+  await page.locator(".canvas-host canvas").evaluate((node) => { (node as HTMLElement).dataset.original = "yes"; });
+  await expect.poll(async () => (await camera(page))!.endsWith("1.200")).toBe(true);
+  const science = async () => ({
+    camera: await camera(page), total: await total(page), bars: await bars(page), points: await host(page).getAttribute("data-points"),
+    computed: await page.locator("main").getAttribute("data-ms"), requests: await page.evaluate(() => (window as unknown as { requests: number }).requests),
+    original: await page.locator(".canvas-host canvas").getAttribute("data-original"),
+    orbital: await page.locator('[data-orbital][aria-pressed="true"]').getAttribute("data-orbital"),
+    signed: await page.getByRole("checkbox", { name: "波函數符號" }).isChecked(),
+    fixed: await button(page, "尺度", "固定 ±26 a₀").getAttribute("aria-pressed"),
+  });
+  const before = await science();
+  expect(before.requests).toBeGreaterThan(0);
+  const width = async () => (await host(page).boundingBox())!.width;
+  const start = await width();
+  const unchanged = async () => {
+    // The drawing buffer has the proportions of the view: nothing is stretched after a resize.
+    await expect.poll(() => host(page).evaluate((node) => {
+      const canvas = node.querySelector("canvas")!;
+      return Math.abs(canvas.width / canvas.height - node.clientWidth / node.clientHeight);
+    })).toBeLessThan(0.01);
+    expect(await science()).toEqual(before);
+  };
+
+  await toggle(page, "軌域面板").click();
+  await expect.poll(width).toBeGreaterThan(start + 250);
+  await unchanged();
+  await toggle(page, "分析面板").click();
+  await unchanged();
+  await toggle(page, "專注觀察").click();
+  await unchanged();
+  await toggle(page, "軌域面板").click();
+  await expect(page.getByRole("navigation", { name: "選擇軌域" })).toBeVisible();
+  await toggle(page, "專注觀察").click();
+  // The layout from before focus mode is back: both panels closed.
+  await expect(toggle(page, "軌域面板")).toHaveAttribute("aria-expanded", "false");
+  await toggle(page, "軌域面板").click();
+  await toggle(page, "分析面板").click();
+  await shell(page, 3).click();
+  await click(page, "離原子核多遠？");
+  await click(page, "xz 截面：波函數 ψ");
+  await unchanged();
+  for (const size of [{ width: 820, height: 1180 }, { width: 390, height: 844 }, { width: 1280, height: 720 }]) {
+    await page.setViewportSize(size);
+    await unchanged();
+  }
+  expect(errors).toEqual([]);
+});
+
+test("continuous sampling keeps running while panels fold", async ({ page }) => {
+  await open(page);
+  await click(page, "連續取樣");
+  await toggle(page, "軌域面板").click();
+  await toggle(page, "分析面板").click();
+  const at = await total(page);
+  await expect.poll(() => total(page)).toBeGreaterThan(at + 20);
+  await expect(toggle(page, "暫停")).toBeVisible();
+});
+
+test("folding controls state what they do, work from the keyboard and keep focus", async ({ page }) => {
+  await open(page);
+  const controlled = (name: string | RegExp) => page.getByRole("button", { name, exact: typeof name === "string" });
+  for (const name of ["軌域面板", "分析面板", /^n = 2 殼層/, "離原子核多遠？", /截面：機率密度/]) {
+    const control = controlled(name);
+    const target = page.locator(`#${await control.getAttribute("aria-controls")}`);
+    await control.focus();
+    for (const [key, expanded] of [["Enter", "false"], ["Space", "true"]] as const) {
+      await page.keyboard.press(key);
+      await expect(control).toHaveAttribute("aria-expanded", expanded);
+      await expect(control).toBeFocused();
+      if (expanded === "true") await expect(target).toBeVisible();
+      else await expect(target).toBeHidden();
+    }
+  }
+  // Only the shell of the current orbital starts open; closed, it says which orbital is current.
+  await expect(shell(page, 1)).toHaveAttribute("aria-expanded", "false");
+  await shell(page, 2).click();
+  await expect(shell(page, 2)).toContainText("目前 2px");
+  await expect(page.getByRole("heading", { name: "2px 機率點雲" })).toBeVisible();
+  // The compact selector reaches every orbital and opens the shell it lands in.
+  await toggle(page, "軌域面板").click();
+  await expect(page.getByRole("combobox", { name: "軌域" }).locator("option")).toHaveCount(14);
+  await choose(page, "3dxy");
+  await toggle(page, "軌域面板").click();
+  await expect(page.locator('[data-orbital="3dxy"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('[data-orbital="3dxy"]')).toBeVisible();
+});
+
+test("axis labels stay inside the view in every layout, direction and zoom", async ({ page }) => {
+  await open(page);
+  const inside = async (expected?: number) => {
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    const { width, height, at } = await labels(page);
+    if (expected) expect(at).toHaveLength(expected);
+    expect(at.length).toBeGreaterThan(1);
+    for (const [x, y] of at) {
+      expect(x).toBeGreaterThanOrEqual(12);
+      expect(x).toBeLessThanOrEqual(width - 12);
+      expect(y).toBeGreaterThanOrEqual(12);
+      expect(y).toBeLessThanOrEqual(height - 12);
+    }
+  };
+  const everyView = async () => {
+    for (const view of ["推薦", "等角", "xy", "xz", "yz"]) {
+      await press(page, "視角", view);
+      await inside(/^[xyz]/.test(view) ? 2 : 3);
+      await host(page).focus();
+      for (let i = 0; i < 6; i += 1) await page.keyboard.press("+");
+      await inside();
+      await press(page, "視角", "重設視角");
+    }
+  };
+  await everyView();
+  await toggle(page, "專注觀察").click();
+  await everyView();
+  await toggle(page, "專注觀察").click();
+  await page.waitForFunction(() => !document.fullscreenElement);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await everyView();
+});
+
+test("the recommended direction is offered, never imposed; wheel zoom redraws; the plane can be hidden", async ({ page }) => {
+  await open(page);
+  const initial = await camera(page);
+  await choose(page, "3dxy");
+  expect(await camera(page)).toBe(initial);
+  await press(page, "視角", "推薦");
+  await expect.poll(() => camera(page)).not.toBe(initial);
+  const recommended = await camera(page);
+  await choose(page, "2pz");
+  expect(await camera(page)).toBe(recommended);
+  const box = (await host(page).boundingBox())!;
+  await page.mouse.move(box.x + 100, box.y + 100);
+  await page.mouse.wheel(0, -300);
+  await expect.poll(async () => Number((await camera(page))!.split(",")[3])).toBeGreaterThan(1);
+
+  const [before, geometries] = [await bars(page), Number(await host(page).getAttribute("data-geometries"))];
+  await page.getByRole("checkbox", { name: "顯示 xz 平面" }).uncheck();
+  await expect.poll(async () => Number(await host(page).getAttribute("data-geometries"))).toBe(geometries - 1);
+  expect(await bars(page)).toBe(before);
+});
+
+test("tablet: the 3D view and its main controls come first, the orbital list on request", async ({ page }) => {
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await open(page);
+  await expect(page.getByRole("navigation", { name: "選擇軌域" })).toBeHidden();
+  await expect(toggle(page, "軌域面板")).toHaveAttribute("aria-expanded", "false");
+  const box = (await host(page).boundingBox())!;
+  expect(box.y).toBeLessThan(400);
+  expect(box.y + box.height).toBeLessThan(1180);
+  await capture(page, "tablet-820");
+  await toggle(page, "軌域面板").click();
+  await choose(page, "3dz2");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
 test("evidence captures", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await open(page);
   await capture(page, "desktop-2px-cloud");
+  await toggle(page, "軌域面板").click();
+  await capture(page, "desktop-left-closed");
+  await toggle(page, "分析面板").click();
+  await capture(page, "desktop-both-closed");
+  await toggle(page, "軌域面板").click();
+  await capture(page, "desktop-right-closed");
+  await toggle(page, "分析面板").click();
   await click(page, "清空");
   await press(page, "加取樣", "+100");
   await capture(page, "desktop-2px-100-samples");
@@ -300,10 +505,7 @@ test("evidence captures", async ({ page }) => {
   await page.getByRole("checkbox", { name: "波函數符號" }).check();
   await press(page, "顯示", "等值面");
   await settled(page);
-  await click(page, "進階");
-  await page.getByRole("checkbox", { name: "沿截面剖開 3D" }).check();
-  await click(page, "關閉圖層");
-  await page.waitForTimeout(300);
+  await page.getByRole("checkbox", { name: "沿 xz 平面剖開" }).check();
   await capture(page, "desktop-3px-cutaway");
 });
 
@@ -313,15 +515,19 @@ for (const [width, height] of [[390, 844], [320, 640]] as const) {
     const errors = await open(page);
     const fits = async () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-      const small = await page.locator("main button:visible, main label:visible").evaluateAll((nodes) =>
+      const small = await page.locator("main button:visible, main label:visible, main select:visible, main summary:visible").evaluateAll((nodes) =>
         nodes.map((node) => [node.textContent, node.getBoundingClientRect()] as const).filter(([, box]) => box.width < 44 || box.height < 44).map(([text]) => text));
       expect(small).toEqual([]);
     };
     await fits();
     await capture(page, `mobile-${width}-2px`);
-    // One shell at a time; looking at another shell does not change the orbital.
-    await button(page, "殼層", "n = 3").tap();
-    await expect(page.locator('[data-orbital="2px"]')).toBeHidden();
+    // The 3D view starts on the first screen; the list opens under its button, which stays put.
+    expect((await host(page).boundingBox())!.y).toBeLessThan(height * 0.8);
+    const opener = toggle(page, "軌域面板");
+    const top = (await opener.boundingBox())!.y;
+    await opener.tap();
+    expect((await opener.boundingBox())!.y).toBe(top);
+    await shell(page, 3).tap();
     await expect(page.getByRole("heading", { name: "2px 機率點雲" })).toBeVisible();
     await page.locator('[data-orbital="3dz2"]').tap();
     await settled(page);
@@ -339,9 +545,9 @@ for (const [width, height] of [[390, 844], [320, 640]] as const) {
 
     await button(page, "加取樣", "+100").tap();
     await expect(host(page)).toHaveAttribute("data-points", "20100");
-    await page.getByRole("button", { name: "放大" }).tap();
+    await toggle(page, "專注觀察").tap();
     await fits();
-    await page.getByRole("button", { name: "結束放大" }).tap();
+    await toggle(page, "專注觀察").tap();
     await expect(page.getByRole("heading", { name: "離原子核多遠？" })).toBeVisible();
     expect(errors).toEqual([]);
   });

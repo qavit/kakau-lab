@@ -15,9 +15,10 @@ import { associatedLegendre, generalizedLaguerre } from "../lib/science/orbitals
 import { levelEnergy } from "../lib/science/hydrogen.ts";
 import { enclosedVolume, extractIsosurface, sampleField } from "../lib/render/marchingTetrahedra.ts";
 import {
-  MAX_SAMPLES, ORBITALS, SHELLS, addSamples, deriveOrbital, findOrbital, initialOrbitalState, regionRadius, reseed, slicePlaneOf,
+  MAX_SAMPLES, ORBITALS, SHELLS, addSamples, deriveOrbital, findOrbital, initialOrbitalState, regionRadius, reseed, slicePlaneOf, recommendedView,
 } from "../models/orbitals.ts";
 import { computeOrbital, orbitalRequest } from "../components/orbitals/compute.ts";
+import { scaleBar } from "../components/orbitals/scale.ts";
 
 const reference = JSON.parse(await readFile(new URL("./fixtures/orbitals/orbital-reference-v1.json", import.meta.url), "utf8"));
 const near = (actual, expected, tolerance, message = "") =>
@@ -492,4 +493,23 @@ test("the lab is served noindex and stays out of the registry, catalog and sitem
   assert.equal((await get("/atomic-orbitals-poc")).status, 404);
   for (const path of ["/sitemap.xml", "/"]) assert.doesNotMatch(await (await get(path)).text(), /orbitals/);
   assert.doesNotMatch(await readFile(new URL("../lib/labs/registry.ts", import.meta.url), "utf8"), /orbital/i);
+});
+
+test("the recommended direction nearly faces the lobes and leaves all three axes readable", () => {
+  const radians = Math.PI / 180;
+  for (const orbital of ORBITALS) {
+    const { azimuth, polar } = recommendedView(orbital);
+    const [a, p] = [azimuth * radians, polar * radians];
+    const towards = { x: Math.sin(p) * Math.cos(a), y: Math.sin(p) * Math.sin(a), z: Math.cos(p) };
+    for (const component of Object.values(towards)) assert.ok(Math.abs(component) < 0.95, `${orbital.id} looks along an axis`);
+    const normal = { xy: "z", xz: "y", yz: "x" }[orbital.plane];
+    if (orbital.l > 0) assert.ok(Math.abs(towards[normal]) > Math.cos(35 * radians), `${orbital.id} is seen too obliquely`);
+  }
+});
+
+test("the scale bar is a round length that fits, whatever the zoom", () => {
+  for (let pixelsPerBohr = 1; pixelsPerBohr < 1500; pixelsPerBohr *= 1.13) {
+    const pixels = scaleBar(pixelsPerBohr) * pixelsPerBohr;
+    assert.ok(pixels <= 110 && pixels > 40, `${pixelsPerBohr} px per a0 gives ${pixels} px`);
+  }
 });
