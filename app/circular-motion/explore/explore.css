@@ -56,4 +56,25 @@
 .ex-readout .ex-compare { box-shadow: none; margin: .25rem 0; }
 .ex-readout .ex-compare :is(th, td) { padding: .3rem .25rem; }
 .ex-ruler + .ex-ruler { margin-top: .25rem; }
+.ex-modes { display: flex; gap: .75rem; margin-top: .5rem; }
+.ex-mode { flex: 1; }
+.ex-modes .ex-seg { flex-wrap: nowrap; }
+.ex-modes + .ex-grid { margin-top: .625rem; }
+.ex-measure { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ex-def { font-size: 1.0625rem; }
+.ex-table tr[data-role="set"] { background: var(--lc-accent-subtle); }
 .ex-cards { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); margin-top: .75rem; }
+/* Phones: keep the stage high. Choices form compact grids instead of wrapping to many rows. */
+@media (max-width: 36rem) {
+  .ex-lead { display: none; }
+  .ex h1 { font-size: 1.0625rem; }
+  .ex-head .ex-btn, .ex-head .ex-seg button { min-height: 2.5rem; padding: 0 .5rem; }
+  .ex-lenses { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: .5rem; }
+  .ex-lenses button { grid-column: span 2; padding: 0 .25rem; line-height: 1.2; }
+  .ex-lenses button:nth-child(n + 4) { grid-column: span 3; }
+  .ex-quantities { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .25rem; }
+  .ex-quantities button { padding: 0 .125rem; font-size: .8125rem; line-height: 1.2; }
+}
+.ex-square.ex-single svg { max-height: 46dvh; }
+.ex-again { justify-self: start; }
+@media (max-width: 36rem) { .ex-square.ex-single svg { max-height: 38dvh; } }

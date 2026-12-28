@@ -45,11 +45,11 @@ export function useBodies(initial: () => Body[]) {
   return { bodies, setBodies, playing, setPlaying, heldRef, reset };
 }
 
-export function Transport({ playing, setPlaying, reset }: { playing: boolean; setPlaying: (next: boolean) => void; reset: () => void }) {
+export function Transport({ playing, setPlaying, reset, resetLabel = "重新起跑" }: { playing: boolean; setPlaying: (next: boolean) => void; reset: () => void; resetLabel?: string }) {
   return (
     <div className="ex-transport">
       <button type="button" className="ex-btn ex-play" onClick={() => setPlaying(!playing)}>{playing ? <Pause size={18} aria-hidden /> : <Play size={18} aria-hidden />}{playing ? "暫停" : "播放"}</button>
-      <button type="button" className="ex-btn" onClick={reset}><RotateCcw size={18} aria-hidden />重新起跑</button>
+      <button type="button" className="ex-btn" onClick={reset}><RotateCcw size={18} aria-hidden />{resetLabel}</button>
     </div>
   );
 }

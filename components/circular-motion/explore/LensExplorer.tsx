@@ -4,11 +4,13 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { EXPLORE_LIMITS as L, applyLock, makeBody, resetBody, setOmega, setRadius, type Body, type Lock } from "@/models/circular-motion-explore";
 import { compareInstants, magnitude, ucmKinematics, ucmPeriod, type UcmKinematics, type Vec2 } from "@/lib/science/circularMotion";
+import SingleVariable from "./SingleVariable";
+import { WORDS, type Register, type Words } from "./words";
 import { A_SCALE, Orbit, Shell, Slider, TAU, Transport, V_SCALE, Vector, arcPath, deg, fmt, fold, useBodies } from "./shared";
 
 type Lens = "angle" | "lap" | "v" | "a" | "dv";
-const LENSES: [Lens, string][] = [["angle", "轉到哪"], ["lap", "一圈多久"], ["v", "多快"], ["a", "往哪加速"], ["dv", "速度怎麼變"]];
-const LOCKS: [Lock, string][] = [["free", "各跑各的"], ["omega", "轉得一樣快"], ["speed", "跑得一樣快"]];
+const LENSES: Lens[] = ["angle", "lap", "v", "a", "dv"];
+const LOCKS: Lock[] = ["free", "omega", "speed"];
 const WHITE = "#e8f1f6";
 const PINK = "#ff8fb1";
 const COLORS = ["#ffd36b", "#59b8ff"];
@@ -27,9 +29,12 @@ export default function LensExplorer() {
   const [keepSpeed, setKeepSpeed] = useState(false);
   const [lock, setLock] = useState<Lock>("omega");
   const [dt, setDt] = useState(1);
+  const [register, setRegister] = useState<Register>("term");
+  const [mode, setMode] = useState<"free" | "single">("free");
+  const words = WORDS[register];
   const svg = useRef<SVGSVGElement>(null);
   const two = bodies.length > 1;
-  const names = two ? ["甲", "乙"] : ["球"];
+  const names = two ? ["甲", "乙"] : [words.body];
   const cx = two ? [-3.3, 3.3] : [0];
   const rule = two ? lock : "free";
 
@@ -49,16 +54,26 @@ export default function LensExplorer() {
   });
 
   return (
-    <Shell title={two ? "兩顆球，五種看法" : "一顆球，五種看法"} other={{ href: "/circular-motion/explore/race", label: "對照 A" }}>
-      <p className="ex-lead">抓住小球拖一拖、甩一下；拖虛線圓改大小。</p>
+    <Shell title={words.title} other={{ href: "/circular-motion/explore/race", label: "對照 A" }}>
+      <div className="ex-modes">
+        <div className="ex-seg ex-mode" role="group" aria-label="模式">
+          {(["free", "single"] as const).map((m) => <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)}>{words.modes[m]}</button>)}
+        </div>
+        <div className="ex-seg" role="group" aria-label="用語">
+          <button type="button" aria-pressed={register === "term"} onClick={() => setRegister("term")}>術語</button>
+          <button type="button" aria-pressed={register === "plain"} onClick={() => setRegister("plain")}>白話</button>
+        </div>
+      </div>
+      {mode === "single" ? <SingleVariable words={words} register={register} /> : <>
+      <p className="ex-lead">{words.lead}</p>
       <div className="ex-grid">
         <div className="ex-main">
           <div className="ex-seg ex-lenses" role="group" aria-label="想看什麼">
-            {LENSES.map(([k, label]) => <button key={k} type="button" aria-pressed={lens === k} onClick={() => setLens(k)}>{label}</button>)}
+            {LENSES.map((k) => <button key={k} type="button" aria-pressed={lens === k} onClick={() => setLens(k)}>{words.lenses[k]}</button>)}
           </div>
           {two && (
             <div className="ex-seg" role="group" aria-label="兩顆球的比較規則">
-              {LOCKS.map(([k, label]) => <button key={k} type="button" aria-pressed={lock === k} onClick={() => chooseLock(k)}>{label}</button>)}
+              {LOCKS.map((k) => <button key={k} type="button" aria-pressed={lock === k} onClick={() => chooseLock(k)}>{words.locks[k]}</button>)}
             </div>
           )}
           <div className={two ? "ex-stage" : "ex-stage ex-square"}>
@@ -74,36 +89,37 @@ export default function LensExplorer() {
             </svg>
           </div>
           <div className="ex-transport">
-            <Transport playing={playing} setPlaying={setPlaying} reset={reset} />
-            <button type="button" className="ex-btn" onClick={two ? () => setBodies(([first]) => [first]) : addBall}>{two ? "收起第二顆" : "再放一顆球"}</button>
+            <Transport playing={playing} setPlaying={setPlaying} reset={reset} resetLabel={words.reset} />
+            <button type="button" className="ex-btn" onClick={two ? () => setBodies(([first]) => [first]) : addBall}>{two ? words.remove : words.add}</button>
           </div>
         </div>
 
         <aside className="ex-side">
           <section className="ex-card ex-readout" aria-live="off" aria-label="看到的量">
-            {lens === "angle" && <AngleLens views={views} unit={unit} toggle={() => setUnit(unit === "rad" ? "deg" : "rad")} />}
-            {lens === "lap" && <LapLens views={views} />}
-            {lens === "v" && <SpeedLens views={views} />}
-            {lens === "a" && <AccelerationLens views={views} />}
-            {lens === "dv" && <ChangeLens views={views} dt={dt} setDt={setDt} />}
+            {lens === "angle" && <AngleLens words={words} views={views} unit={unit} toggle={() => setUnit(unit === "rad" ? "deg" : "rad")} />}
+            {lens === "lap" && <LapLens words={words} views={views} />}
+            {lens === "v" && <SpeedLens words={words} views={views} />}
+            {lens === "a" && <AccelerationLens words={words} views={views} />}
+            {lens === "dv" && <ChangeLens words={words} views={views} dt={dt} setDt={setDt} />}
           </section>
 
           <section className="ex-card" aria-label="控制">
             {bodies.map((b, i) => (
               <div key={i}>
-                <Slider label={two ? `${names[i]}的半徑` : "半徑"} value={b.radius} min={L.radius.min} max={L.radius.max} stepBy={0.05} unit="m" onChange={(r) => radius(i, r)} />
-                <Slider label={two ? `${names[i]}的角速度（正為逆時針）` : "角速度（正為逆時針）"} value={b.omega} min={L.omega.min} max={L.omega.max} stepBy={0.1} unit="rad/s" onChange={(w) => omega(i, w)} />
+                <Slider label={two ? `${names[i]}的${words.R}` : words.R} value={b.radius} min={L.radius.min} max={L.radius.max} stepBy={0.05} unit="m" onChange={(r) => radius(i, r)} />
+                <Slider label={two ? `${names[i]}的${words.omegaControl}` : words.omegaControl} value={b.omega} min={L.omega.min} max={L.omega.max} stepBy={0.1} unit="rad/s" onChange={(w) => omega(i, w)} />
               </div>
             ))}
             {rule === "free" && (
               <div className="ex-seg" role="group" aria-label="改半徑時保持不變的量">
-                <button type="button" aria-pressed={!keepSpeed} onClick={() => setKeepSpeed(false)}>改半徑時：轉速不變</button>
-                <button type="button" aria-pressed={keepSpeed} onClick={() => setKeepSpeed(true)}>速率不變</button>
+                <button type="button" aria-pressed={!keepSpeed} onClick={() => setKeepSpeed(false)}>{words.keepOmega}</button>
+                <button type="button" aria-pressed={keepSpeed} onClick={() => setKeepSpeed(true)}>{words.keepSpeed}</button>
               </div>
             )}
           </section>
         </aside>
       </div>
+      </>}
     </Shell>
   );
 }
@@ -164,11 +180,11 @@ function Arrows({ lens, kin, cx, index }: { lens: Lens; kin: UcmKinematics; cx: 
 type Row = { key: string; label: string; unit: string; values: (number | null)[]; digits?: number; ratio?: boolean };
 
 /** The same quantities for both bodies, with the second expressed as a multiple of the first. */
-function Table({ rows }: { rows: Row[] }) {
+function Table({ rows, words }: { rows: Row[]; words: Words }) {
   return (
     <table className="ex-table ex-compare">
       <caption className="ex-sr">甲乙各量與比值</caption>
-      <thead><tr><th scope="col">量</th><th scope="col" style={{ borderBottom: `3px solid ${COLORS[0]}` }}>甲</th><th scope="col" style={{ borderBottom: `3px solid ${COLORS[1]}` }}>乙</th><th scope="col">乙是甲的</th></tr></thead>
+      <thead><tr><th scope="col">量</th><th scope="col" style={{ borderBottom: `3px solid ${COLORS[0]}` }}>甲</th><th scope="col" style={{ borderBottom: `3px solid ${COLORS[1]}` }}>乙</th><th scope="col">{words.ratio}</th></tr></thead>
       <tbody>
         {rows.map(({ key, label, unit, values: [a, b], digits, ratio = true }) => (
           <tr key={key} data-testid={`row-${key}`}>
@@ -182,17 +198,17 @@ function Table({ rows }: { rows: Row[] }) {
   );
 }
 
-const radiusRow = (views: View[]): Row => ({ key: "R", label: "半徑 R", unit: "m", values: views.map((v) => v.b.radius) });
-const omegaRow = (views: View[]): Row => ({ key: "w", label: "角速度 ω", unit: "rad/s", values: views.map((v) => Math.abs(v.b.omega)) });
-const speedRow = (views: View[]): Row => ({ key: "v", label: "速率 v", unit: "m/s", values: views.map((v) => v.kin.speed) });
+const radiusRow = (words: Words, views: View[]): Row => ({ key: "R", label: `${words.R} R`, unit: "m", values: views.map((v) => v.b.radius) });
+const omegaRow = (words: Words, views: View[]): Row => ({ key: "w", label: `${words.omega} ω`, unit: "rad/s", values: views.map((v) => Math.abs(v.b.omega)) });
+const speedRow = (words: Words, views: View[]): Row => ({ key: "v", label: `${words.v} v`, unit: "m/s", values: views.map((v) => v.kin.speed) });
 
-function AngleLens({ views, unit, toggle }: { views: View[]; unit: "rad" | "deg"; toggle: () => void }) {
+function AngleLens({ words, views, unit, toggle }: { words: Words; views: View[]; unit: "rad" | "deg"; toggle: () => void }) {
   const two = views.length > 1;
   const theta = (v: View) => (unit === "rad" ? `${fmt(v.angle)} rad` : `${fmt(deg(v.angle), 0)}°`);
   const [first] = views;
   return (
     <>
-      <h2>弧長 = 半徑 × 角度</h2>
+      <h2>{words.h.angle}</h2>
       {!two && <p className="ex-eq" data-testid="eq">s = R θ　<b>{fmt(first.b.radius * first.angle)} m = {fmt(first.b.radius)} m × {fmt(first.angle)}</b></p>}
       {views.map((v, i) => (
         <div key={i} className="ex-ruler" role="img" aria-label={`${two ? ["甲", "乙"][i] : ""}弧長拉直：${fmt(v.angle)} 個半徑長`}>
@@ -200,46 +216,46 @@ function AngleLens({ views, unit, toggle }: { views: View[]; unit: "rad" | "deg"
           {[1, 2, 3, 4, 5, 6].map((k) => <u key={k} style={{ left: `${(k / TAU) * 100}%` }}>{k}</u>)}
         </div>
       ))}
-      <p>把圓弧拉直，用<strong>自己的半徑</strong>當尺量。這個「幾個半徑」就是弧度。</p>
+      <p>{words.ruler}</p>
       {two && (
-        <Table rows={[
-          radiusRow(views),
-          { key: "theta", label: "角度 θ", unit: unit === "rad" ? "rad" : "度", values: views.map((v) => (unit === "rad" ? v.angle : deg(v.angle))), digits: unit === "rad" ? 2 : 0, ratio: false },
-          { key: "s", label: "現在的弧長 s", unit: "m", values: views.map((v) => v.b.radius * v.angle), ratio: false },
-          { key: "path", label: "起跑後走了", unit: "m", values: views.map((v) => v.b.path), digits: 1 },
+        <Table words={words} rows={[
+          radiusRow(words, views),
+          { key: "theta", label: `${words.theta} θ`, unit: unit === "rad" ? "rad" : "度", values: views.map((v) => (unit === "rad" ? v.angle : deg(v.angle))), digits: unit === "rad" ? 2 : 0, ratio: false },
+          { key: "s", label: `${words.s} s`, unit: "m", values: views.map((v) => v.b.radius * v.angle), ratio: false },
+          { key: "path", label: words.path, unit: "m", values: views.map((v) => v.b.path), digits: 1 },
         ]} />
       )}
-      <p data-testid="theta">{two ? "" : <>角度 θ = {theta(first)}　</>}<button type="button" className="ex-btn" onClick={toggle}>改用{unit === "rad" ? "角度" : "弧度"}</button></p>
+      <p data-testid="theta">{two ? "" : <>{words.theta} θ = {theta(first)}　</>}<button type="button" className="ex-btn" onClick={toggle}>改用{unit === "rad" ? "度" : "弧度"}</button></p>
       <p className="ex-muted">{two ? "兩條尺填到一樣的刻度時，走過的公尺數一樣嗎？" : "把圓拉大再看一次：同樣的角度，弧變長了，「幾個半徑」呢？"}</p>
     </>
   );
 }
 
-function LapLens({ views }: { views: View[] }) {
+function LapLens({ words, views }: { words: Words; views: View[] }) {
   const two = views.length > 1;
   const [{ b, T }] = views;
   const lapText = (v: View) => (v.b.lap.last === null ? "跑完一圈才有" : `${fmt(v.b.lap.last)} s`);
   return (
     <>
-      <h2>繞一圈多久</h2>
+      <h2>{words.h.lap}</h2>
       {two ? (
         <>
-          <Table rows={[
-            radiusRow(views), omegaRow(views),
-            { key: "T", label: "週期 T", unit: "s", values: views.map((v) => v.T) },
-            { key: "f", label: "頻率 f", unit: "Hz", values: views.map((v) => (v.T === null ? 0 : 1 / v.T)) },
-            { key: "rpm", label: "每分鐘", unit: "RPM", values: views.map((v) => (v.T === null ? 0 : 60 / v.T)), digits: 1 },
-            { key: "turns", label: "已轉", unit: "圈", values: views.map((v) => v.b.turned / TAU) },
+          <Table words={words} rows={[
+            radiusRow(words, views), omegaRow(words, views),
+            { key: "T", label: `${words.T} T`, unit: "s", values: views.map((v) => v.T) },
+            { key: "f", label: `${words.f} f`, unit: "Hz", values: views.map((v) => (v.T === null ? 0 : 1 / v.T)) },
+            { key: "rpm", label: words.rpm, unit: "RPM", values: views.map((v) => (v.T === null ? 0 : 60 / v.T)), digits: 1 },
+            { key: "turns", label: words.turns, unit: "圈", values: views.map((v) => v.b.turned / TAU) },
           ]} />
-          <p data-testid="lap">上一圈碼表　甲 {lapText(views[0])}　乙 {lapText(views[1])}</p>
+          <p data-testid="lap">{words.lapTimer}　甲 {lapText(views[0])}　乙 {lapText(views[1])}</p>
         </>
       ) : (
         <dl>
-          <div><dt>週期 T</dt><dd data-testid="period">{T === null ? "—" : `${fmt(T)} s`}</dd></div>
-          <div><dt>頻率 f</dt><dd>{T === null ? "0 Hz" : `${fmt(1 / T)} Hz`}</dd></div>
-          <div><dt>每分鐘</dt><dd>{T === null ? "0" : fmt(60 / T, 1)} RPM</dd></div>
-          <div><dt>已轉</dt><dd>{fmt(b.turned / TAU)} 圈</dd></div>
-          <div><dt>上一圈碼表</dt><dd data-testid="lap">{lapText(views[0])}</dd></div>
+          <div><dt>{words.T} T</dt><dd data-testid="period">{T === null ? "—" : `${fmt(T)} s`}</dd></div>
+          <div><dt>{words.f} f</dt><dd>{T === null ? "0 Hz" : `${fmt(1 / T)} Hz`}</dd></div>
+          <div><dt>{words.rpm}</dt><dd>{T === null ? "0" : fmt(60 / T, 1)} RPM</dd></div>
+          <div><dt>{words.turns}</dt><dd>{fmt(b.turned / TAU)} 圈</dd></div>
+          <div><dt>{words.lapTimer}</dt><dd data-testid="lap">{lapText(views[0])}</dd></div>
         </dl>
       )}
       <p className="ex-eq">T = 2π / ω　f = 1 / T</p>
@@ -248,28 +264,29 @@ function LapLens({ views }: { views: View[] }) {
   );
 }
 
-function SpeedLens({ views }: { views: View[] }) {
+function SpeedLens({ words, views }: { words: Words; views: View[] }) {
   const [{ b, kin }] = views;
   return (
     <>
-      <h2>多快、往哪走</h2>
+      <h2>{words.h.v}</h2>
       {views.length > 1
-        ? <Table rows={[radiusRow(views), omegaRow(views), speedRow(views)]} />
+        ? <Table words={words} rows={[radiusRow(words, views), omegaRow(words, views), speedRow(words, views)]} />
         : <p className="ex-eq" data-testid="eq">v = R ω　<b>{fmt(kin.speed)} m/s = {fmt(b.radius)} m × {fmt(Math.abs(b.omega))} rad/s</b></p>}
       {views.length > 1 && <p className="ex-eq">v = R ω</p>}
-      <p>箭頭永遠貼著圓走（切線方向）。長度是速率，方向一直在換。</p>
+      <p>{words.tangent}</p>
     </>
   );
 }
 
-function AccelerationLens({ views }: { views: View[] }) {
+function AccelerationLens({ words, views }: { words: Words; views: View[] }) {
   const [{ b, kin }] = views;
   return (
     <>
-      <h2>速度方向一直變，所以有加速度</h2>
+      <h2>{words.h.a}</h2>
+      <p>{words.inward}</p>
       {views.length > 1 ? (
         <>
-          <Table rows={[radiusRow(views), omegaRow(views), speedRow(views), { key: "a", label: "加速度 a", unit: "m/s²", values: views.map((v) => v.kin.centripetal) }]} />
+          <Table words={words} rows={[radiusRow(words, views), omegaRow(words, views), speedRow(words, views), { key: "a", label: `${words.a} a`, unit: "m/s²", values: views.map((v) => v.kin.centripetal) }]} />
           <p className="ex-eq">a = R ω² = v² / R</p>
           <p>大圓的加速度比較大還是比較小？換一個比較規則再回答一次。</p>
         </>
@@ -277,7 +294,7 @@ function AccelerationLens({ views }: { views: View[] }) {
         <>
           <p className="ex-eq" data-testid="eq">a = R ω²　<b>{fmt(kin.centripetal)} m/s² = {fmt(b.radius)} m × ({fmt(Math.abs(b.omega))} rad/s)²</b></p>
           <p className="ex-eq">同一個值：a = v² / R = {fmt(kin.speed)}² / {fmt(b.radius)}</p>
-          <p>箭頭永遠指向圓心。把轉速變兩倍，箭頭變幾倍？</p>
+          <p className="ex-muted">把角速度變成兩倍，加速度變幾倍？</p>
         </>
       )}
     </>
@@ -285,23 +302,23 @@ function AccelerationLens({ views }: { views: View[] }) {
 }
 
 /** The advanced lens: velocity arrows brought to one origin, over the interval that ends now. */
-function ChangeLens({ views, dt, setDt }: { views: View[]; dt: number; setDt: (v: number) => void }) {
+function ChangeLens({ words, views, dt, setDt }: { words: Words; views: View[]; dt: number; setDt: (v: number) => void }) {
   const two = views.length > 1;
   const changes = views.map((v) => compareInstants(v.setup, -dt, dt));
   const full = hodoFull(views.map((v) => v.kin.speed));
   return (
     <>
-      <h2>把前後兩個速度放在一起</h2>
+      <h2>{words.h.dv}</h2>
       <div className={two ? "ex-hodos" : undefined}>
         {changes.map((c, i) => <Hodograph key={i} change={c} full={full} speed={views[i].kin.speed} name={two ? ["甲", "乙"][i] : null} color={COLORS[i]} index={i} />)}
       </div>
       <p className="ex-muted">{two ? "灰＝之前，白＝現在，黃＝Δv。兩圖同一比例。" : "越快，箭頭越長。"}超過 4 m/s 時比例尺會縮小一半。</p>
       <Slider label="相隔多久 Δt" value={dt} min={0.05} max={3} stepBy={0.05} unit="s" onChange={setDt} />
       {two ? (
-        <Table rows={[
-          { key: "dv", label: "|Δv|", unit: "m/s", values: changes.map((c) => magnitude(c.dv)) },
-          { key: "abar", label: "平均 |Δv/Δt|", unit: "m/s²", values: changes.map((c) => magnitude(c.averageAcceleration)) },
-          { key: "a", label: "瞬時 a", unit: "m/s²", values: changes.map((c) => magnitude(c.accelerationAtT1)) },
+        <Table words={words} rows={[
+          { key: "dv", label: words.dv, unit: "m/s", values: changes.map((c) => magnitude(c.dv)) },
+          { key: "abar", label: words.abar, unit: "m/s²", values: changes.map((c) => magnitude(c.averageAcceleration)) },
+          { key: "a", label: words.ainst, unit: "m/s²", values: changes.map((c) => magnitude(c.accelerationAtT1)) },
         ]} />
       ) : (
         <dl>
