@@ -49,7 +49,8 @@ function Track({ label, value, onChange }: { label: string; value: number; onCha
   return <input type="range" min={0} max={CLOCK.max} step={CLOCK.step} value={value} aria-label={label} aria-valuetext={`${fmt(value, 1)} 秒`} onChange={(e) => onChange(Number(e.target.value))} />;
 }
 
-export function TimeControls({ clock, motion }: { clock: ClockApi; motion: { radius: number; omega: number } }) {
+/** `observe` off: the figure defines its own interval from the cursor, so the t₁–t₂ window is not offered. */
+export function TimeControls({ clock, motion, observe = true }: { clock: ClockApi; motion: { radius: number; omega: number }; observe?: boolean }) {
   const { t, t1, t2 } = clock;
   return (
     <section className="ex-card ex-time" aria-label="時間">
@@ -63,7 +64,7 @@ export function TimeControls({ clock, motion }: { clock: ClockApi; motion: { rad
         </label>
       </div>
       <div className="ex-track-row"><span><Term k="t">時間 t</Term></span><Track label="時間 t" value={t} onChange={clock.scrub} /><b data-testid="clock-t">{fmt(t, 1)} s</b></div>
-      <details className="ex-window">
+      {observe && <details className="ex-window">
         <summary data-testid="dt">觀察區間 {fmt(t1, 1)} → {fmt(t2, 1)} s，Δt = <b>{fmt(t2 - t1, 1)} s</b>（點開設定起訖）</summary>
         <div className="ex-track-row"><span>起點 t₁</span><Track label="觀察起點 t₁" value={t1} onChange={clock.start} /><b>{fmt(t1, 1)} s</b></div>
       <div className="ex-track-row"><span>終點 t₂</span><Track label="觀察終點 t₂" value={t2} onChange={clock.end} /><b>{fmt(t2, 1)} s</b></div>
@@ -72,7 +73,7 @@ export function TimeControls({ clock, motion }: { clock: ClockApi; motion: { rad
         <button type="button" className="ex-btn" onClick={() => clock.start(t)}>起點＝現在</button>
         <label className="ex-check"><input type="checkbox" checked={clock.follow} onChange={(e) => clock.setFollow(e.target.checked)} />終點跟著時間走</label>
       </div>
-      </details>
+      </details>}
       <dl className="ex-now" data-testid="now">
         <div><dt><Term k="theta">角位置 θ(t)</Term></dt><dd>{fmt(deg(fold(motion.omega * t)), 0)}°</dd></div>
         <div><dt><Term k="dtheta">累積角位移（自 t = 0）</Term></dt><dd>{fmt(motion.omega * t)} rad</dd></div>

@@ -1,0 +1,204 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { interval } from "@/models/circular-motion-clock";
+import { compareInstants, magnitude, ucmKinematics, type Vec2 } from "@/lib/science/circularMotion";
+import type { ClockApi } from "./clock";
+import { C, Definition, Fraction, Radius, Sense, Sweep } from "./concept-parts";
+import { Mark, Term } from "./explain";
+import { Slider, Vector, fmt } from "./shared";
+import { Q } from "./visual";
+
+/* Every arrow of one kind is drawn with one fixed number of stage units per unit of the quantity, chosen so the
+ * largest reachable value still fits. Nothing rescales while the reader changes a value. */
+const V = 0.35; // per m/s, position stage and speed comparisons (v ≤ 9 m/s)
+const VD = 0.6; // per m/s, velocity diagram (v ≤ 6 m/s)
+const AD = 0.3; // per m/s², acceleration figures (a ≤ 12 m/s²)
+
+const tip = (from: Vec2, v: Vec2, s: number): [number, number] => [from[0] + v[0] * s, from[1] + v[1] * s];
+const Dot = ({ at }: { at: Vec2 }) => <circle cx={at[0]} cy={-at[1]} r={0.2} fill={Q.radius} />;
+const Ring = ({ r }: { r: number }) => <circle cx={0} cy={0} r={r} fill="none" stroke={Q.guide} strokeWidth={0.04} strokeDasharray="0.18 0.14" />;
+
+interface Motion { radius: number; omega: number }
+
+export function Speed({ clock, motion, setMotion, time }: { clock: ClockApi; motion: Motion; setMotion: (m: Motion) => void; time: ReactNode }) {
+  const { radius: R, omega: w } = motion;
+  const { t, t1, t2 } = clock;
+  const i = interval(w, R, t1, t2);
+  const now = ucmKinematics({ radius: R, omega: w, theta0: 0 }, t);
+  const head = tip(now.position, now.velocity, V);
+  return (
+    <div className="ex-grid">
+      <div className="ex-main">
+        <div className="ex-stage ex-square ex-single">
+          <svg viewBox="-4.8 -4.8 9.6 9.6" role="group" aria-label="走過的弧與此刻的速度向量">
+            <Ring r={R} />
+            <Sweep r={R} from={w * t1} sweep={i.dtheta} wedge={false} />
+            <Radius r={R} angle={w * t} />
+            <Sense omega={w} />
+            <Dot at={now.position} />
+            <Vector testId="velocity" from={now.position} to={head} color={Q.velocity} label="v" />
+            <Mark k="vel" x={head[0] + 0.5} y={-head[1] - 0.4} />
+            <Mark k="path" x={-R * 0.75} y={R * 0.75} />
+          </svg>
+        </div>
+        {time}
+      </div>
+      <aside className="ex-side">
+        <Definition
+          title={<><Term k="v">切線速率 <C q="velocity">v</C></Term>　<Term k="vel">速度</Term>（m/s）</>}
+          defs={<>
+            <p><C q="velocity">v</C> = <Fraction top={<C q="arc">Δs</C>} bottom={<C q="time">Δt</C>} />{i.dt > 0
+              ? <> = <Fraction top={<C q="arc">{fmt(i.path)} m</C>} bottom={<C q="time">{fmt(i.dt, 1)} s</C>} /> = <b data-testid="ratio">{fmt(i.path / i.dt)} m/s</b></>
+              : <span data-testid="ratio">　Δt = 0 時比值沒有定義</span>}</p>
+            <p>速度：量值 = <C q="velocity">v</C>，方向沿切線。</p>
+          </>}
+          relations={<><C q="velocity">v</C> = <C q="radius">R</C> |ω| = {fmt(R)} × {fmt(Math.abs(w))} = <b>{fmt(now.speed)} m/s</b></>}>
+          <p className="ex-muted">{w === 0 ? "靜止：速度是零向量，沒有方向。" : "藍色箭頭的長度是速率，方向是此刻的運動方向。速率固定，箭頭方向一直在變。"}</p>
+          <Slider label="半徑 R" value={R} min={0.5} max={3} stepBy={0.1} unit="m" onChange={(radius) => setMotion({ radius, omega: w })} />
+          <Slider label="角速度 ω（正為逆時針）" value={w} min={-3} max={3} stepBy={0.1} unit="rad/s" onChange={(omega) => setMotion({ radius: R, omega })} />
+        </Definition>
+      </aside>
+      <section className="ex-card ex-wide" aria-label="比較：同一半徑，不同速率">
+        <h2>同一半徑（R = 2 m），不同速率</h2>
+        <div className="ex-three">
+          {[1, 3, 6].map((speed) => {
+            const k = ucmKinematics({ radius: 2, omega: speed / 2, theta0: 0 }, t);
+            return (
+              <figure key={speed} className="ex-dial" data-testid={`speed-${speed}`}>
+                <svg className="ex-mini-stage" viewBox="-3.6 -3.6 7.2 7.2" role="img" aria-label={`速率 ${speed} 公尺每秒`}>
+                  <Ring r={2} />
+                  <Sweep r={2} from={(speed / 2) * Math.max(0, t - 1)} sweep={(speed / 2) * Math.min(1, t)} wedge={false} />
+                  <Dot at={k.position} />
+                  <Vector from={k.position} to={tip(k.position, k.velocity, V)} color={Q.velocity} />
+                </svg>
+                <figcaption><b>v = {speed} m/s</b><span>最近 {fmt(Math.min(1, t), 1)} s 走 {fmt(speed * Math.min(1, t), 1)} m</span><span className="ex-bar-m"><i style={{ width: `${(speed * Math.min(1, t) / 6) * 100}%`, background: Q.arc }} /></span></figcaption>
+              </figure>
+            );
+          })}
+        </div>
+        <p className="ex-muted">綠弧與綠條是最近 1 s 走過的路程，三格同一比例。</p>
+      </section>
+      <section className="ex-card ex-wide" aria-label="比較：同一角速度，不同半徑">
+        <h2>同一角速度（ω = {fmt(w, 1)} rad/s），不同半徑</h2>
+        <div className="ex-compare-rad">
+          <svg className="ex-mini-stage" viewBox="-4.8 -4.8 9.6 9.6" role="img" aria-label="三個同心圓上的速度向量，長度與半徑成正比">
+            {[1, 2, 3].map((r) => {
+              const k = ucmKinematics({ radius: r, omega: w, theta0: 0 }, t);
+              return <g key={r}><Ring r={r} /><Dot at={k.position} /><Vector from={k.position} to={tip(k.position, k.velocity, V)} color={Q.velocity} /></g>;
+            })}
+            <Radius r={3} angle={w * t} />
+          </svg>
+          <dl className="ex-now">
+            {[1, 2, 3].map((r) => <div key={r}><dt>R = {r} m</dt><dd data-testid={`radius-${r}`}>v = {fmt(r * Math.abs(w))} m/s</dd></div>)}
+          </dl>
+        </div>
+        <p className="ex-muted">三點始終在同一條半徑上；離圓心越遠，同一時間走得越長。</p>
+      </section>
+    </div>
+  );
+}
+
+interface AccState extends Motion { dt: number }
+
+export function Acceleration({ clock, state, setState, time }: { clock: ClockApi; state: AccState; setState: (s: AccState) => void; time: ReactNode }) {
+  const { radius: R, omega: w, dt } = state;
+  const { t } = clock;
+  const setup = { radius: R, omega: w, theta0: 0 };
+  const c = compareInstants(setup, t, dt);
+  const k1 = ucmKinematics(setup, t);
+  const k2 = ucmKinematics(setup, t + dt);
+  const aNow = magnitude(c.accelerationAtT1);
+  const aBar = magnitude(c.averageAcceleration);
+  const origin: Vec2 = [0, 0];
+  return (
+    <div className="ex-grid">
+      <div className="ex-main">
+        <div className="ex-stage ex-square ex-single">
+          <svg viewBox="-4.8 -4.8 9.6 9.6" role="group" aria-label="兩個時刻的位置、速度與此刻的加速度">
+            <Ring r={R} />
+            <Sweep r={R} from={w * t} sweep={w * dt} wedge={false} />
+            <Radius r={R} angle={w * t} />
+            <Radius r={R} angle={w * (t + dt)} dash="0.14 0.1" />
+            <Sense omega={w} />
+            <Dot at={k1.position} />
+            <circle cx={k2.position[0]} cy={-k2.position[1]} r={0.2} fill="none" stroke={Q.radius} strokeWidth={0.07} />
+            <Vector from={k1.position} to={tip(k1.position, k1.velocity, V)} color={Q.velocity} label="v₁" />
+            <Vector from={k2.position} to={tip(k2.position, k2.velocity, V)} color={Q.velocity} dash="0.22 0.12" label="v₂" />
+            <Vector testId="a-now" from={k1.position} to={tip(k1.position, k1.acceleration, AD)} color={Q.acceleration} label="a" />
+            <Mark k="a" x={-0.5} y={0.5} />
+          </svg>
+        </div>
+        {time}
+        <div className="ex-pair">
+          <figure className="ex-hodo-figure">
+            <figcaption><Term k="dv">Δv = v₂ − v₁</Term></figcaption>
+            <svg className="ex-mini-stage" viewBox="-4.2 -4.2 8.4 8.4" role="img" aria-label={`速度變化量 ${fmt(magnitude(c.dv))} 公尺每秒`}>
+              <Vector from={origin} to={tip(origin, c.v1, VD)} color={Q.velocity} label="v₁" />
+              <Vector from={origin} to={tip(origin, c.v2, VD)} color={Q.velocity} dash="0.22 0.12" label="v₂" />
+              <Vector from={tip(origin, c.v1, VD)} to={tip(origin, c.v2, VD)} color={Q.dv} />
+              <line x1={-3.9} y1={3.8} x2={-3.9 + 2 * VD} y2={3.8} stroke={Q.radius} strokeWidth={0.1} />
+              <text className="ex-svg-label" x={-3.9} y={3.5} fill={Q.radius}>2 m/s</text>
+            </svg>
+          </figure>
+          <figure className="ex-hodo-figure">
+            <figcaption><Term k="abar">平均</Term>（虛線）與<Term k="a">瞬時</Term>（實線）</figcaption>
+            <svg className="ex-mini-stage" viewBox="-4.2 -4.2 8.4 8.4" role="img" aria-label={`平均加速度 ${fmt(aBar)}，瞬時加速度 ${fmt(aNow)} 公尺每二次方秒`}>
+              <circle cx={0} cy={0} r={aNow * AD} fill="none" stroke={Q.guide} strokeWidth={0.04} strokeDasharray="0.18 0.14" />
+              <Vector from={origin} to={tip(origin, c.accelerationAtT1, AD)} color={Q.acceleration} />
+              <Vector testId="a-bar" from={origin} to={tip(origin, c.averageAcceleration, AD)} color={Q.acceleration} dash="0.22 0.12" />
+              <line x1={-3.9} y1={3.8} x2={-3.9 + 5 * AD} y2={3.8} stroke={Q.radius} strokeWidth={0.1} />
+              <text className="ex-svg-label" x={-3.9} y={3.5} fill={Q.radius}>5 m/s²</text>
+            </svg>
+          </figure>
+        </div>
+      </div>
+      <aside className="ex-side">
+        <Definition
+          title={<><Term k="abar">平均加速度</Term>　<Term k="a">瞬時加速度</Term>（m/s²）</>}
+          defs={<>
+            <p>a<sub>平均</sub> = <Fraction top={<Term k="dv">Δv</Term>} bottom={<C q="time">Δt</C>} />{dt > 0
+              ? <>，量值 <Fraction top={<>{fmt(magnitude(c.dv))} m/s</>} bottom={<C q="time">{fmt(dt)} s</C>} /> = <b data-testid="abar-value">{fmt(aBar)} m/s²</b></>
+              : <span data-testid="abar-value">　Δt = 0 時沒有定義</span>}</p>
+            <p>a(t) = 當 Δt → 0 時 a<sub>平均</sub> 趨近的向量</p>
+          </>}
+          relations={<>|a| = v²/<C q="radius">R</C> = <C q="radius">R</C>ω² = <b data-testid="a-value">{fmt(aNow)} m/s²</b>，指向圓心</>}>
+          <Slider label="時間間隔 Δt（起點是時間軸上的 t）" value={dt} min={0} max={4} stepBy={0.05} unit="s" onChange={(next) => setState({ ...state, dt: next })} />
+          <p className="ex-muted">{w === 0 ? "靜止：速度不變，加速度為零。"
+            : dt === 0 ? "兩個時刻重合：只剩瞬時加速度。"
+            : c.fullTurnOrMore ? "Δt 已超過一整圈：平均值仍照定義計算，但不代表任何一刻。"
+            : "a平均 與 Δv 同方向；把 Δt 拉小，虛線箭頭靠上實線箭頭。"}</p>
+          <Slider label="半徑 R" value={R} min={0.5} max={3} stepBy={0.1} unit="m" onChange={(radius) => setState({ ...state, radius })} />
+          <Slider label="角速度 ω（正為逆時針）" value={w} min={-2} max={2} stepBy={0.1} unit="rad/s" onChange={(omega) => setState({ ...state, omega })} />
+        </Definition>
+      </aside>
+      <AccelerationSizes t={t} title="固定切線速率 v = 3 m/s" note="半徑越小，速度方向轉得越快，a 越大（a = v²/R）。" id="same-v" omega={(r) => 3 / r} />
+      <AccelerationSizes t={t} title="固定角速度 ω = 1.5 rad/s" note="半徑越大，速率越大，a 越大（a = Rω²）。" id="same-w" omega={() => 1.5} />
+    </div>
+  );
+}
+
+function AccelerationSizes({ t, title, note, id, omega }: { t: number; title: string; note: string; id: string; omega: (r: number) => number }) {
+  return (
+    <section className="ex-card ex-wide" aria-label={title}>
+      <h2>{title}，不同半徑</h2>
+      <div className="ex-three">
+        {[1, 2, 3].map((r) => {
+          const k = ucmKinematics({ radius: r, omega: omega(r), theta0: 0 }, t);
+          return (
+            <figure key={r} className="ex-dial" data-testid={`${id}-${r}`}>
+              <svg className="ex-mini-stage" viewBox="-4 -4 8 8" role="img" aria-label={`半徑 ${r} 公尺，加速度 ${fmt(k.centripetal)}`}>
+                <Ring r={r} />
+                <Dot at={k.position} />
+                <Vector from={k.position} to={tip(k.position, k.velocity, V)} color={Q.velocity} />
+                <Vector from={k.position} to={tip(k.position, k.acceleration, AD)} color={Q.acceleration} />
+              </svg>
+              <figcaption><b>R = {r} m</b><span>a = {fmt(k.centripetal)} m/s²</span></figcaption>
+            </figure>
+          );
+        })}
+      </div>
+      <p className="ex-muted">{note}</p>
+    </section>
+  );
+}

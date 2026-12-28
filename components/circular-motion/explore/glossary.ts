@@ -13,6 +13,7 @@ export const GLOSSARY = {
   path: { name: "累積路程", unit: "m", plain: "從 t = 0 起一共沿圓走了多長，轉幾圈就累加幾圈。" },
   omega: { name: "角速度", symbol: "ω", unit: "rad/s", plain: "每一秒轉過多少角。", eq: "ω = Δθ / Δt", note: "正負號表示轉向；0 表示靜止。" },
   v: { name: "切線速率", symbol: "v", unit: "m/s", plain: "每一秒沿圓走多長。", eq: "v = Δs / Δt", note: "Δs 是路程。速度向量沿切線方向，長度就是速率。" },
+  vel: { name: "速度", symbol: "v（向量）", unit: "m/s", plain: "此刻往哪個方向、多快地移動。", eq: "v = lim Δr / Δt（Δt → 0）", note: "有方向的量：沿圓周切線；量值就是速率。速率不變時，速度仍在改變方向。" },
   T: { name: "週期", symbol: "T", unit: "s", plain: "繞完一圈要多久。", note: "靜止時沒有週期。" },
   f: { name: "頻率", symbol: "f", unit: "Hz", plain: "每一秒完成幾圈。", eq: "f = N / Δt", note: "N 是 Δt 內完成的週期數；f = 1 / T。" },
   N: { name: "週期數", symbol: "N", plain: "一段時間內完成了幾個週期，可以不是整數。" },

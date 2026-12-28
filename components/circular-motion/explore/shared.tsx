@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, 
 import Link from "next/link";
 import { Pause, Play, RotateCcw } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
+import type { Vec2 } from "@/lib/science/circularMotion";
 import { EXPLORE_LIMITS, moveTo, resetBody, step, type Body } from "@/models/circular-motion-explore";
 
 export const TAU = 2 * Math.PI;
@@ -63,7 +64,7 @@ function worldPoint(svg: SVGSVGElement, e: PointerEvent): [number, number] {
   return [p.x, -p.y];
 }
 
-export function Vector({ from, to, color, dash, label, testId }: { from: [number, number]; to: [number, number]; color: string; dash?: string; label?: string; testId?: string }) {
+export function Vector({ from, to, color, dash, label, testId }: { from: Vec2; to: Vec2; color: string; dash?: string; label?: string; testId?: string }) {
   const [x1, y1, x2, y2] = [from[0], -from[1], to[0], -to[1]];
   const length = Math.hypot(x2 - x1, y2 - y1);
   if (length < 0.05) return null;

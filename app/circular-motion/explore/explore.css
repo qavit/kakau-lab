@@ -121,8 +121,13 @@ html[data-mode="dark"] .ex { --q-angle: #ffb454; --q-arc: #4ade9f; --q-time: #c3
 .ex-now { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .25rem .5rem; border-top: 1px solid var(--lc-border); padding-top: .375rem; }
 .ex-now dt { font-size: .75rem; color: var(--lc-muted); } .ex-now dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 @media (max-width: 36rem) {
-  .ex-concepts { flex-wrap: nowrap; } .ex-concepts button { padding: 0 .25rem; }
+  .ex-concepts { flex-wrap: wrap; } .ex-concepts button { padding: 0 .5rem; flex: 1 1 30%; }
   .ex-compare-rad { grid-template-columns: minmax(0, 1fr); } .ex-compare-rad .ex-mini-stage { max-width: 16rem; margin: 0 auto; }
   .ex-dials { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ex-time .ex-transport .ex-btn { padding: 0 .5rem; }
 }
+.ex-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.ex-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin-top: .5rem; }
+.ex-pair .ex-mini-stage, .ex-three .ex-mini-stage { max-height: 16rem; }
+.ex-bar-m { display: block; height: .75rem; background: #0d2b41; border-radius: .25rem; overflow: hidden; margin: .25rem 0; } .ex-bar-m i { display: block; height: 100%; }
+@media (max-width: 36rem) { .ex-three { gap: .25rem; } .ex-three figcaption { font-size: .75rem; } }

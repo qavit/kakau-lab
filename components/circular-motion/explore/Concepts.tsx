@@ -3,12 +3,14 @@
 import { useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { CLOCK, cycles, interval } from "@/models/circular-motion-clock";
 import { TimeControls, type ClockApi } from "./clock";
+import { C, Definition, Fraction, Radius, Sense, Sweep, point } from "./concept-parts";
 import { Mark, Term } from "./explain";
-import { Slider, TAU, arcPath, deg, fmt, fold } from "./shared";
+import { Acceleration, Speed } from "./MotionConcepts";
+import { Slider, TAU, deg, fmt, fold } from "./shared";
 import { Q } from "./visual";
 
-type Concept = "rad" | "omega" | "period";
-const CONCEPTS: [Concept, string][] = [["rad", "角位移與弧度"], ["omega", "角速度"], ["period", "週期與頻率"]];
+type Concept = "rad" | "omega" | "period" | "speed" | "acc";
+const CONCEPTS: [Concept, string][] = [["rad", "角位移與弧度"], ["omega", "角速度"], ["period", "週期與頻率"], ["speed", "切線速率與速度"], ["acc", "加速度"]];
 const OMEGA = { min: -3, max: 3 };
 /** Metres shown across a ruler: one full turn of the largest radius, whatever is selected. */
 const RULER_M = TAU * 3;
@@ -19,10 +21,11 @@ interface Motion { radius: number; omega: number }
 export default function Concepts({ clock }: { clock: ClockApi }) {
   const [concept, setConcept] = useState<Concept>("rad");
   const [motion, setMotion] = useState<Motion>({ radius: 2, omega: 1 });
+  const [accel, setAccel] = useState({ radius: 2, omega: 1.5, dt: 1 });
   const [period, setPeriod] = useState<{ T: number; turn: 1 | -1 | 0 }>({ T: 3, turn: 1 });
   const byPeriod = { radius: 2, omega: (period.turn * TAU) / period.T };
-  const active = concept === "period" ? byPeriod : motion;
-  const time = <TimeControls clock={clock} motion={active} />;
+  const active = concept === "period" ? byPeriod : concept === "acc" ? accel : motion;
+  const time = <TimeControls clock={clock} motion={active} observe={concept !== "acc"} />;
   return (
     <>
       <div className="ex-seg ex-concepts" role="group" aria-label="認識哪個物理量">
@@ -31,61 +34,11 @@ export default function Concepts({ clock }: { clock: ClockApi }) {
       {concept === "rad" && <Radian clock={clock} motion={motion} setMotion={setMotion} time={time} />}
       {concept === "omega" && <AngularVelocity clock={clock} motion={motion} setMotion={setMotion} time={time} />}
       {concept === "period" && <Period clock={clock} period={period} setPeriod={setPeriod} time={time} />}
+      {concept === "speed" && <Speed clock={clock} motion={motion} setMotion={setMotion} time={time} />}
+      {concept === "acc" && <Acceleration clock={clock} state={accel} setState={setAccel} time={time} />}
     </>
   );
 }
-
-/** Wedge and rim for an angular displacement `sweep` (either sign) starting at `from`. */
-function Sweep({ cx = 0, r, from, sweep, wedge = true, rim = true, dash }: { cx?: number; r: number; from: number; sweep: number; wedge?: boolean; rim?: boolean; dash?: string }) {
-  const size = Math.abs(sweep);
-  if (size < 0.005) return null;
-  const start = sweep < 0 ? from + sweep : from;
-  const full = size >= TAU - 1e-6;
-  return (
-    <g>
-      {wedge && (full ? <circle cx={cx} cy={0} r={r} fill={`${Q.angle}66`} /> : <path d={`${arcPath(cx, r, start, size)} L ${cx} 0 Z`} fill={`${Q.angle}66`} />)}
-      {rim && (full ? <circle cx={cx} cy={0} r={r} fill="none" stroke={Q.arc} strokeWidth={0.18} strokeDasharray={dash} /> : <path d={arcPath(cx, r, start, size)} fill="none" stroke={Q.arc} strokeWidth={0.18} strokeDasharray={dash} />)}
-    </g>
-  );
-}
-
-const point = (cx: number, r: number, a: number): [number, number] => [cx + r * Math.cos(a), -r * Math.sin(a)];
-function Radius({ cx = 0, r, angle, dash }: { cx?: number; r: number; angle: number; dash?: string }) {
-  const [x, y] = point(cx, r, angle);
-  return <line x1={cx} y1={0} x2={x} y2={y} stroke={Q.radius} strokeWidth={0.06} strokeDasharray={dash} />;
-}
-/** The curved arrow that gives the sense of rotation. */
-function Sense({ cx = 0, omega, r = 0.6 }: { cx?: number; omega: number; r?: number }) {
-  if (omega === 0) return null;
-  const sweep = 1.3 * Math.sign(omega);
-  const end = sweep;
-  const [x, y] = point(cx, r, end);
-  const dir = end + (Math.sign(omega) * Math.PI) / 2;
-  const tip = (d: number, l: number) => `${x + l * Math.cos(d)},${y - l * Math.sin(d)}`;
-  return (
-    <g>
-      <path d={arcPath(cx, r, Math.min(0, sweep), Math.abs(sweep))} fill="none" stroke={Q.angle} strokeWidth={0.07} />
-      <polygon points={`${tip(dir, 0.28)} ${tip(dir + 2.4, 0.16)} ${tip(dir - 2.4, 0.16)}`} fill={Q.angle} />
-    </g>
-  );
-}
-
-/** Name, symbol, unit and definition; relations of this motion are listed apart from the definition. */
-function Definition({ title, defs, relations, children }: { title: ReactNode; defs: ReactNode; relations: ReactNode; children?: ReactNode }) {
-  return (
-    <section className="ex-card ex-def-card">
-      <h2>{title}</h2>
-      <p className="ex-kind">定義</p>
-      <div className="ex-formula" data-testid="definition">{defs}</div>
-      <p className="ex-kind">等速圓周運動中的關係（不是定義）</p>
-      <div className="ex-relation">{relations}</div>
-      {children}
-    </section>
-  );
-}
-
-const C = ({ q, children }: { q: "radius" | "angle" | "arc" | "time" | "velocity"; children: ReactNode }) => <span className={`q q-${q}`}>{children}</span>;
-const Fraction = ({ top, bottom }: { top: ReactNode; bottom: ReactNode }) => <span className="ex-frac"><span>{top}</span><span>{bottom}</span></span>;
 
 /** An arc laid straight and measured with its own radius, on the common metre scale. */
 function ArcRuler({ radius, path, label }: { radius: number; path: number; label?: string }) {

@@ -199,12 +199,42 @@ test("phone: concept views and explanations fit", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, "lens");
   await page.getByRole("button", { name: "？解說" }).click();
-  for (const name of ["角位移與弧度", "角速度", "週期與頻率"]) {
+  for (const name of ["角位移與弧度", "角速度", "週期與頻率", "切線速率與速度", "加速度"]) {
     await page.getByRole("button", { name, exact: true }).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   }
+  await page.getByRole("button", { name: "週期與頻率" }).click();
   await page.locator('.ex-def-card [data-term="f"]').click();
   const box = (await page.getByRole("dialog").boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(390);
+});
+
+test("concept v: path over time, and v proportional to R at one ω", async ({ page }) => {
+  await open(page, "lens");
+  await page.getByRole("button", { name: "切線速率與速度" }).click();
+  await slider(page, "角速度 ω（正為逆時針）").fill("-1.5");
+  await seek(page, 4);
+  // R = 2 m, |ω| = 1.5 rad/s: 12 m in 4 s, v = 3 m/s; rotation sense does not change the speed.
+  await expect(page.getByTestId("definition")).toContainText("12.00 m4.0 s");
+  await expect(page.getByTestId("ratio")).toHaveText("3.00 m/s");
+  await expect(page.getByTestId("radius-3")).toHaveText("v = 4.50 m/s");
+});
+
+test("concept a: the average approaches the instantaneous value, and vanishes over one period", async ({ page }) => {
+  await open(page, "lens");
+  await page.getByRole("button", { name: "加速度", exact: true }).click();
+  const dt = slider(page, "時間間隔 Δt（起點是時間軸上的 t）");
+  // R = 2, ω = 1.5: |Δv| = 2·3·sin 0.75 = 4.09 over 1 s; a = Rω² = 4.50.
+  await expect(page.getByTestId("abar-value")).toHaveText("4.09 m/s²");
+  await expect(page.getByTestId("a-value")).toHaveText("4.50 m/s²");
+  await dt.fill("0.05");
+  await expect(page.getByTestId("abar-value")).toHaveText("4.50 m/s²");
+  await dt.fill("0");
+  await expect(page.getByTestId("abar-value")).toContainText("沒有定義");
+  // Same v = 3 m/s: a = 9 / R. Same ω = 1.5: a = 2.25 R.
+  await expect(page.getByTestId("same-v-3")).toContainText("a = 3.00 m/s²");
+  await expect(page.getByTestId("same-w-3")).toContainText("a = 6.75 m/s²");
+  await slider(page, "角速度 ω（正為逆時針）").fill("0");
+  await expect(page.getByTestId("a-value")).toHaveText("0.00 m/s²");
 });
