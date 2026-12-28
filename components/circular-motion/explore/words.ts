@@ -5,3 +5,9 @@ export const WORDS = {
   locks: { free: "各自獨立", omega: "等角速度", speed: "等速率" },
   add: "加入第二質點", remove: "移除第二質點", reset: "重設起點",
 };
+export const WORDS_EN: typeof WORDS = {
+  body: "Particle",
+  lenses: { angle: "Angle and arc", lap: "Period and frequency", v: "ω and speed", a: "Centripetal acceleration", dv: "Change in velocity" },
+  locks: { free: "Independent", omega: "Same ω", speed: "Same speed" },
+  add: "Add a second particle", remove: "Remove second particle", reset: "Reset",
+};

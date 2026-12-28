@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Settings } from "lucide-react";
 import { deg, fmt } from "./shared";
+import { useT } from "./locale";
 
 export type OmegaView = "disc" | "slices";
 export type AngleUnit = "rad" | "deg";
@@ -53,6 +54,7 @@ function Choice<T extends string>({ title, name, value, options, onChange }: { t
 
 export function SettingsMenu() {
   const [open, setOpen] = useState(false);
+  const tr = useT();
   const view = useOmegaView();
   const unit = useAngleUnit();
   const root = useRef<HTMLDivElement>(null);
@@ -66,12 +68,12 @@ export function SettingsMenu() {
   }, [open]);
   return (
     <div className="ex-settings" ref={root}>
-      <button type="button" className="ex-btn" aria-label="設定" aria-expanded={open} onClick={() => setOpen(!open)}><Settings size={18} aria-hidden /></button>
+      <button type="button" className="ex-btn" aria-label={tr("設定", "Settings")} aria-expanded={open} onClick={() => setOpen(!open)}><Settings size={18} aria-hidden /></button>
       {open && (
         <fieldset className="ex-settings-panel">
-          <legend className="ex-sr">設定</legend>
-          <Choice title="角度單位" name="angle-unit" value={unit} options={[["rad", "弧度"], ["deg", "度"]]} onChange={angleUnit.set} />
-          <Choice title="角速度表示" name="omega-view" value={view} options={[["disc", "角速度箭頭"], ["slices", "每秒色帶"]]} onChange={omegaView.set} />
+          <legend className="ex-sr">{tr("設定", "Settings")}</legend>
+          <Choice title={tr("角度單位", "Angle unit")} name="angle-unit" value={unit} options={[["rad", tr("弧度", "Radians")], ["deg", tr("度", "Degrees")]]} onChange={angleUnit.set} />
+          <Choice title={tr("角速度表示", "Show ω as")} name="omega-view" value={view} options={[["disc", tr("角速度箭頭", "Arrow")], ["slices", tr("每秒色帶", "One-second bands")]]} onChange={omegaView.set} />
         </fieldset>
       )}
     </div>

@@ -83,9 +83,14 @@ test("B: a flick of the body sets how fast it turns", async ({ page }) => {
   const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
   await page.mouse.move(x, y);
   await page.mouse.down();
-  for (let i = 1; i <= 8; i++) { await page.mouse.move(x - i * 4, y - i * 14); await page.waitForTimeout(16); }
+  // Drag along the orbit, whatever phase the body is in: a fixed screen direction is radial at some instants and
+  // turns nothing. Screen angles grow clockwise, so this flick must give a negative angular velocity.
+  const centre = (await page.getByTestId("body-0").locator("xpath=../*[name()='circle'][1]").boundingBox())!;
+  const [cx, cy] = [centre.x + centre.width / 2, centre.y + centre.height / 2];
+  const [radius, from] = [Math.hypot(x - cx, y - cy), Math.atan2(y - cy, x - cx)];
+  for (let i = 1; i <= 8; i++) { await page.mouse.move(cx + radius * Math.cos(from + i * 0.12), cy + radius * Math.sin(from + i * 0.12)); await page.waitForTimeout(16); }
   await page.mouse.up();
-  await expect(page.getByLabel("角速度 ω（正為逆時針）", { exact: true })).not.toHaveValue("1");
+  await expect(page.getByLabel("角速度 ω（正為逆時針）", { exact: true })).toHaveValue(/^-/);
 });
 
 test("phone: no sideways scroll, and the stage is first", async ({ page }) => {
@@ -169,7 +174,7 @@ test("concept ω: the ratio holds for any interval, and an empty interval has no
   await expect(page.getByTestId("ratio")).toHaveText("1.50 rad/s");
   await page.getByTestId("dt").click();
   await slider(page, "觀察起點 t₁").fill("4");
-  await expect(page.getByTestId("definition")).toContainText("3.00 rad2.0 s");
+  await expect(page.getByTestId("definition")).toContainText("3.00 rad2.00 s");
   await expect(page.getByTestId("ratio")).toHaveText("1.50 rad/s");
   await slider(page, "觀察起點 t₁").fill("6");
   await expect(page.getByTestId("ratio")).toContainText("沒有定義");
@@ -224,7 +229,7 @@ test("concept v: path over time, and v proportional to R at one ω", async ({ pa
   await slider(page, "角速度 ω（正為逆時針）").fill("-1.5");
   await seek(page, 4);
   // R = 2 m, |ω| = 1.5 rad/s: 12 m in 4 s, v = 3 m/s; rotation sense does not change the speed.
-  await expect(page.getByTestId("definition")).toContainText("12.00 m4.0 s");
+  await expect(page.getByTestId("definition")).toContainText("12.00 m4.00 s");
   await expect(page.getByTestId("ratio")).toHaveText("3.00 m/s");
   await openPanel(page, "大小與關係比較");
   await expect(page.getByTestId("radius-3")).toHaveText("v = 4.50 m/s");
@@ -360,7 +365,7 @@ test("a figure zooms, pans, returns home and fills the screen", async ({ page })
 test("explanatory sentences appear only in Explanation Mode", async ({ page }) => {
   await open(page, "lens");
   await page.getByRole("button", { name: "角速度", exact: true }).click();
-  const sentence = page.getByText("圖中斜率就是");
+  const sentence = page.getByText("扇形是時間間隔內的角位移");
   await expect(sentence).toHaveCount(0);
   await page.getByRole("button", { name: "解說", exact: true }).click();
   await expect(sentence).toBeVisible();

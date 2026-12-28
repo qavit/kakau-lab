@@ -2,8 +2,9 @@
 
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type SyntheticEvent } from "react";
 import { X } from "lucide-react";
-import { GLOSSARY, type Entry, type TermKey } from "./glossary";
+import { GLOSSARY, GLOSSARY_EN, type Entry, type TermKey } from "./glossary";
 import { typeset } from "./typeset";
+import { useT } from "./locale";
 
 interface Open { key: TermKey; anchor: Element; pinned: boolean }
 const Ctx = createContext<{ on: boolean; open: (key: TermKey, el: Element, pinned: boolean) => void; leave: () => void }>({ on: false, open: () => {}, leave: () => {} });
@@ -28,11 +29,12 @@ function place(card: HTMLElement, anchor: Element) {
 /** The how-to line, floating for a moment when Explanation Mode is switched on. */
 function Hint() {
   const [shown, setShown] = useState(true);
+  const tr = useT();
   useEffect(() => {
     const id = window.setTimeout(() => setShown(false), 2600);
     return () => window.clearTimeout(id);
   }, []);
-  return shown ? <p className="ex-toast" role="status">點虛線名詞或「?」看說明</p> : null;
+  return shown ? <p className="ex-toast" role="status">{tr("點虛線名詞或「?」看說明", "Tap a dotted term or “?” to read about it")}</p> : null;
 }
 
 /** Explanation Mode. Off: terms and figures look and behave as usual. On: each explainable item is marked; hover or
@@ -40,6 +42,7 @@ function Hint() {
 export function ExplainRoot({ on, children }: { on: boolean; children: ReactNode }) {
   const [open, setOpen] = useState<Open | null>(null);
   const card = useRef<HTMLDivElement>(null);
+  const tr = useT();
   const shown = on ? open : null;
   useLayoutEffect(() => {
     if (!shown) return;
@@ -62,16 +65,16 @@ export function ExplainRoot({ on, children }: { on: boolean; children: ReactNode
     open: (key: TermKey, anchor: Element, pinned: boolean) => setOpen((current) => (current?.pinned && !pinned ? current : { key, anchor, pinned })),
     leave: () => setOpen((current) => (current?.pinned ? current : null)),
   };
-  const entry: Entry | null = shown ? GLOSSARY[shown.key] : null;
+  const entry: Entry | null = shown ? tr<Record<TermKey, Entry>>(GLOSSARY, GLOSSARY_EN)[shown.key] : null;
   return (
     <Ctx.Provider value={value}>
       {on && <Hint />}
       {children}
       {shown && entry && typeset(
-        <div ref={card} className="ex-explain" role="dialog" aria-label={`${entry.name}的說明`}>
+        <div ref={card} className="ex-explain" role="dialog" aria-label={tr(`${entry.name}的說明`, `About ${entry.name}`)}>
           <div className="ex-explain-head">
-            <strong>{entry.name}{entry.symbol && <span>　{entry.symbol}</span>}{entry.unit && <span className="ex-muted">　單位 {entry.unit}</span>}</strong>
-            {shown.pinned && <button type="button" className="ex-btn" aria-label="關閉" onClick={() => setOpen(null)}><X size={18} aria-hidden /></button>}
+            <strong>{entry.name}{entry.symbol && <span>　{entry.symbol}</span>}{entry.unit && <span className="ex-muted">{tr("　單位 ", "   unit ")}{entry.unit}</span>}</strong>
+            {shown.pinned && <button type="button" className="ex-btn" aria-label={tr("關閉", "Close")} onClick={() => setOpen(null)}><X size={18} aria-hidden /></button>}
           </div>
           <p>{entry.plain}</p>
           {entry.eq && <p className="ex-explain-eq">{entry.eq}</p>}
@@ -109,12 +112,13 @@ export function Note({ children }: { children: ReactNode }) {
 
 /** The same mark inside a figure: a small "?" next to the element it explains. */
 export function Mark({ k, x, y }: { k: TermKey; x: number; y: number }) {
+  const tr = useT();
   const { on } = useContext(Ctx);
   const handlers = useTermHandlers(k);
   if (!on) return null;
   const key = (e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") handlers.onClick(e); };
   return (
-    <g className="ex-mark" role="button" tabIndex={0} aria-label={`解說：${GLOSSARY[k].name}`} onKeyDown={key} {...handlers}>
+    <g className="ex-mark" role="button" tabIndex={0} aria-label={tr(`解說：${GLOSSARY[k].name}`, `Explain: ${GLOSSARY_EN[k].name}`)} onKeyDown={key} {...handlers}>
       <circle cx={x} cy={y} r={0.45} fill="transparent" />
       <circle cx={x} cy={y} r={0.25} fill="#fff" stroke="#081c2c" strokeWidth={0.06} />
       <text x={x} y={y + 0.12} textAnchor="middle" fontSize={0.34} fontWeight={800} fill="#081c2c">?</text>

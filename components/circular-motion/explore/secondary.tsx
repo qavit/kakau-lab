@@ -2,14 +2,15 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, Columns3, Waypoints } from "lucide-react";
+import { useT } from "./locale";
 
 /* Comparisons and analyses are opened on request, one at a time, in the full width of the page. The concept view
  * that owns them keeps its own state, so going back finds it as it was; nothing closed is drawn or computed. */
 export type Panel = "compare" | "analysis";
 const PANELS = {
-  compare: { label: "大小與關係比較", Icon: Columns3 },
-  analysis: { label: "圖形與推導分析", Icon: Waypoints },
-} as const;
+  compare: { label: ["大小與關係比較", "Compare sizes"], Icon: Columns3 },
+  analysis: { label: ["圖形與推導分析", "Graphs and analysis"], Icon: Waypoints },
+} satisfies Record<Panel, { label: [string, string]; Icon: unknown }>;
 
 export function useSecondary() {
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -19,6 +20,7 @@ export function useSecondary() {
 /** The entries, and the return to whichever of them was used. */
 export function SecondaryNav({ panels, open }: { panels: Panel[]; open: (p: Panel) => void }) {
   const ref = useRef<HTMLDivElement>(null);
+  const tr = useT();
   useEffect(() => {
     const from = returnTo;
     returnTo = null;
@@ -28,7 +30,7 @@ export function SecondaryNav({ panels, open }: { panels: Panel[]; open: (p: Pane
     <div className="ex-secondary" ref={ref}>
       {panels.map((key) => {
         const { label, Icon } = PANELS[key];
-        return <button key={key} type="button" className="ex-btn" data-panel={key} onClick={() => open(key)}><Icon size={18} aria-hidden />{label}</button>;
+        return <button key={key} type="button" className="ex-btn" data-panel={key} onClick={() => open(key)}><Icon size={18} aria-hidden />{tr(...label)}</button>;
       })}
     </div>
   );
@@ -39,15 +41,16 @@ export function SubView({ panel, subject, state, close, controls, time, children
   panel: Panel; subject: string; state: ReactNode; close: () => void; controls?: ReactNode; time?: ReactNode; children: ReactNode;
 }) {
   const back = useRef<HTMLButtonElement>(null);
+  const tr = useT();
   const leave = () => { returnTo = panel; close(); };
   useEffect(() => { back.current?.focus(); window.scrollTo({ top: 0 }); }, []);
-  const title = `${subject}｜${PANELS[panel].label}`;
+  const title = `${subject}${tr("｜", " — ")}${tr(...PANELS[panel].label)}`;
   return (
     <section className="ex-sub" aria-label={title} onKeyDown={(e) => { if (e.key === "Escape" && !document.querySelector(".ex-viewer.is-full")) leave(); }}>
       <div className="ex-sub-head">
-        <button type="button" className="ex-btn" ref={back} onClick={leave}><ArrowLeft size={18} aria-hidden />返回</button>
+        <button type="button" className="ex-btn" ref={back} onClick={leave}><ArrowLeft size={18} aria-hidden />{tr("返回", "Back")}</button>
         <h2>{title}</h2>
-        <p data-testid="sub-state">目前模型：{state}</p>
+        <p data-testid="sub-state">{tr("目前模型：", "Current model: ")}{state}</p>
       </div>
       {controls && <div className="ex-sub-controls">{controls}</div>}
       <div className="ex-sub-body">{children}</div>
@@ -58,4 +61,7 @@ export function SubView({ panel, subject, state, close, controls, time, children
 }
 
 /** Marks what is a fixed example, as against what follows the reader's model. */
-export const Preset = ({ children }: { children: ReactNode }) => <span className="ex-preset">例示固定：{children}</span>;
+export function Preset({ children }: { children: ReactNode }) {
+  const tr = useT();
+  return <span className="ex-preset">{tr("例示固定：", "Fixed examples: ")}{children}</span>;
+}

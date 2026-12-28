@@ -5,6 +5,7 @@ import { House, Maximize2, Minimize2, Pause, Play, ZoomIn, ZoomOut } from "lucid
 import { CLOCK } from "@/models/circular-motion-clock";
 import type { ClockApi } from "./clock";
 import { fmt } from "./shared";
+import { useT } from "./locale";
 
 export type Box = [x: number, y: number, w: number, h: number];
 interface View { z: number; x: number; y: number }
@@ -21,6 +22,7 @@ export default function Viewer({ box, label, className, svgRef, bar, children }:
   box: Box; label: string; className: string; svgRef?: RefObject<SVGSVGElement | null>; bar?: ReactNode; children: ReactNode;
 }) {
   const own = useRef<SVGSVGElement>(null);
+  const tr = useT();
   const svg = svgRef ?? own;
   const [view, setView] = useState<View>(() => remembered.get(label) ?? HOME);
   useEffect(() => { remembered.set(label, view); }, [label, view]);
@@ -116,13 +118,13 @@ export default function Viewer({ box, label, className, svgRef, bar, children }:
   return (
     <div className={`${className} ex-viewer${full ? " is-full" : ""}`}>
       <svg ref={svg} viewBox={viewBox} role="group" aria-label={label} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>{children}</svg>
-      <div className="ex-view-top" onKeyDown={arrows}>{full ? button("離開全螢幕", leave, <Minimize2 size={20} aria-hidden />) : button("全螢幕", enter, <Maximize2 size={20} aria-hidden />)}</div>
+      <div className="ex-view-top" onKeyDown={arrows}>{full ? button(tr("離開全螢幕", "Exit full screen"), leave, <Minimize2 size={20} aria-hidden />) : button(tr("全螢幕", "Full screen"), enter, <Maximize2 size={20} aria-hidden />)}</div>
       <div className="ex-view-tools" onKeyDown={arrows}>
         <div className="ex-view-zoom">
-          {button("放大", () => zoom(ZOOM.step), <ZoomIn size={20} aria-hidden />)}
-          {button("縮小", () => zoom(1 / ZOOM.step), <ZoomOut size={20} aria-hidden />)}
+          {button(tr("放大", "Zoom in"), () => zoom(ZOOM.step), <ZoomIn size={20} aria-hidden />)}
+          {button(tr("縮小", "Zoom out"), () => zoom(1 / ZOOM.step), <ZoomOut size={20} aria-hidden />)}
         </div>
-        {button("回預設視角", () => setView(HOME), <House size={20} aria-hidden />)}
+        {button(tr("回預設視角", "Reset view"), () => setView(HOME), <House size={20} aria-hidden />)}
       </div>
       {full && bar && <div className="ex-view-bar">{bar}</div>}
     </div>
@@ -131,10 +133,11 @@ export default function Viewer({ box, label, className, svgRef, bar, children }:
 
 /** Time controls that stay within reach in full screen. */
 export function ClockBar({ clock }: { clock: ClockApi }) {
+  const tr = useT();
   return (
     <>
-      <button type="button" className="ex-view-btn" aria-label={clock.playing ? "暫停" : "播放"} onClick={clock.toggle}>{clock.playing ? <Pause size={20} aria-hidden /> : <Play size={20} aria-hidden />}</button>
-      <input type="range" min={0} max={CLOCK.max} step={CLOCK.step} value={clock.t} aria-label="全螢幕時間 t" onChange={(e) => clock.scrub(Number(e.target.value))} />
+      <button type="button" className="ex-view-btn" aria-label={clock.playing ? tr("暫停", "Pause") : tr("播放", "Play")} onClick={clock.toggle}>{clock.playing ? <Pause size={20} aria-hidden /> : <Play size={20} aria-hidden />}</button>
+      <input type="range" min={0} max={CLOCK.max} step={CLOCK.step} value={clock.t} aria-label={tr("全螢幕時間 t", "Time t (full screen)")} onChange={(e) => clock.scrub(Number(e.target.value))} />
       <b>{fmt(clock.t, 1)} s</b>
     </>
   );

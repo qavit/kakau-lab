@@ -295,3 +295,81 @@ html[data-mode="dark"] .ex { --q-omega: #ffd60a; --q-acceleration: #ff7fa0; }
 
 @media (max-width: 36rem) { .ex-pair { grid-template-columns: minmax(0, 1fr); } }
 .ex-subst b { white-space: nowrap; }
+
+/* Longer English labels and large text wrap instead of pushing the row off the screen. */
+.ex .ex-modes { flex-wrap: wrap; }
+.ex .ex-modes .ex-seg { flex-wrap: wrap; min-width: 0; }
+/* At large text the value moves under the name before the row can widen the page. */
+.ex .ex-param-head { grid-template-columns: minmax(0, 1fr) minmax(0, auto) auto; }
+.ex .ex-param-head > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+@container (max-width: 18rem) { .ex .ex-param-head { grid-template-columns: minmax(0, 1fr) auto; } .ex .ex-param-head > span:first-child { grid-column: 1 / -1; } }
+.ex .ex-param { container-type: inline-size; min-width: 0; }
+
+/* ── Release polish ───────────────────────────────────────────────────── */
+.ex { padding-top: .25rem; }
+.ex .ex-head { padding-bottom: .25rem; gap: .25rem .5rem; }
+.ex h1 { font-size: 1.0625rem; }
+.ex .ex-modes { margin-top: .375rem; gap: .5rem; }
+/* Secondary actions read as text until they are on. */
+.ex .ex-modes > .ex-btn:not([aria-pressed="true"]), .ex .ex-settings > .ex-btn:not([aria-expanded="true"]) { border-color: transparent; background: none; color: var(--lc-body); }
+.ex .ex-modes > .ex-btn:hover, .ex .ex-settings > .ex-btn:hover { background: color-mix(in srgb, var(--lc-muted) 14%, transparent); }
+.ex .ex-secondary .ex-btn { background: none; border-color: var(--lc-border); }
+/* Tabs: a line under the chosen one, nothing else. */
+.ex .ex-seg:is(.ex-concepts, .ex-lenses) { margin-top: .25rem; }
+.ex :is(.ex-concepts, .ex-lenses) button[aria-pressed="true"] { background: none; box-shadow: none; }
+.ex .ex-concepts + .ex-grid { margin-top: .5rem; }
+/* One quiet surface for the reading column; time and readouts sit on the page. */
+.ex .ex-card { box-shadow: none; padding: .625rem .75rem; }
+.ex .ex-time { background: none; padding: .25rem 0 0; border-radius: 0; }
+.ex .ex-main, .ex .ex-side { gap: .5rem; }
+.ex .ex-now { border-top-color: color-mix(in srgb, var(--lc-border) 60%, transparent); }
+.ex .ex-now dd { font-weight: 500; }
+.ex .ex-table :is(th, td) { border-bottom-color: color-mix(in srgb, var(--lc-border) 60%, transparent); }
+.ex .ex-table { box-shadow: none; }
+/* The formula keeps the hierarchy; its parts sit as close as typeset mathematics does. */
+.ex .ex-formula-main { column-gap: .06em; line-height: 1.35; }
+.ex .ex-formula-main i { padding: 0 .2em; }
+.ex .ex-formula-main i.bar { padding: 0; }
+.ex .ex-formula-main .ex-q { min-width: .75em; height: 1.25em; padding: 0 .04em; border-radius: .3em; }
+.ex .ex-formula-main .ex-q[data-held] { background: none; }
+.ex .ex-formula-main .ex-q[data-held]::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; width: 1.3em; height: 1.3em; border-radius: 50%; transform: translate(-50%, -50%); background: color-mix(in srgb, var(--lc-muted) 30%, transparent); }
+.ex .ex-formula-main sup .ex-q { min-width: 0; }
+.ex .ex-trend { left: 50%; right: auto; width: 1.05em; transform: translateX(-50%); }
+/* Readings: the one being derived stays prominent, the rest are plain numbers. */
+.ex .ex-param-head { min-height: 2.25rem; font-size: .875rem; }
+.ex .ex-param-head b { font-size: 1.0625rem; font-weight: 600; }
+.ex .ex-subst { min-height: 1.75rem; font-size: clamp(1rem, 4.5cqi, 1.125rem); }
+.ex .ex-subst b { font-size: 1.375rem; }
+/* Time controls share one size. */
+.ex .ex-time .ex-transport { gap: .25rem; }
+.ex .ex-time .ex-transport .ex-btn { min-width: 2.75rem; padding: 0 .625rem; }
+.ex .ex-time .ex-transport .ex-play { min-width: 5.5rem; }
+.ex .ex-rate select { padding: 0 .25rem; }
+/* The stage takes the height the header no longer needs. */
+.ex .ex-square.ex-single svg { max-height: 60dvh; }
+@media (max-width: 36rem) { .ex .ex-square.ex-single svg { max-height: 40dvh; } .ex .ex-card { padding: .5rem .625rem; } }
+/* A precise pointer needs less room than a finger; touch keeps the 44 px targets. */
+@media (pointer: fine) and (min-width: 62rem) {
+  .ex .ex-head :is(.ex-btn, .ex-nav), .ex .ex-modes :is(.ex-btn, .ex-seg button), .ex :is(.ex-concepts, .ex-lenses) button, .ex .ex-secondary .ex-btn, .ex .ex-time .ex-transport .ex-btn, .ex .ex-time .ex-rate select, .ex .ex-time .ex-rate { min-height: 2.25rem; }
+  .ex .ex-brand a { min-height: 2.25rem; }
+  .ex .ex-param-head { min-height: 2rem; }
+  .ex .ex-param input { min-height: 1.5rem; }
+  .ex .ex-lock { width: 2rem; height: 2rem; }
+  .ex .ex-param-head { grid-template-columns: minmax(0, 1fr) minmax(0, auto) auto; }
+  .ex .ex-track-row input { min-height: 1.5rem; }
+}
+/* Held symbols keep a finger-sized target inside the tighter formula. */
+.ex .ex-formula-main button.ex-q::after { inset: -.2em -.3em; min-width: 2.75rem; left: 50%; right: auto; transform: translateX(-50%); }
+.ex .ex-formula-main button.ex-q { min-width: max(.75em, 1.9rem); }
+@media (max-width: 36rem) { .ex { padding-top: 0; } .ex .ex-modes { margin-top: .25rem; } .ex .ex-seg:is(.ex-concepts, .ex-lenses) { margin-top: .125rem; gap: 0; } }
+/* At large text the time track takes its own line instead of shrinking to a dot. */
+.ex section.ex-time { container-type: inline-size; }
+@container (max-width: 22rem) {
+  .ex .ex-track-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 0; }
+  .ex .ex-track-row input { grid-column: 1 / -1; grid-row: 2; }
+}
+/* Stage buttons keep their pixel size there, so zooming text never makes them cover one another. */
+.ex .ex-view-btn { width: 44px; height: 44px; }
+.ex .ex-viewer > svg { min-height: 220px; }
+/* The comparison table follows the screen width, so large text cannot push it out of its card. */
+@media (max-width: 36rem) { .ex .ex-table { font-size: min(.875rem, 3.6vw); } .ex .ex-table :is(th, td, small, b, span) { font-size: min(1em, 3.6vw); } .ex .ex-table :is(th, td) { padding-inline: .15em; } }

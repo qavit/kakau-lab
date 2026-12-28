@@ -8,7 +8,7 @@ import { evidencePath } from "./evidence";
  * Owner's call on the real pages.
  */
 const open = async (page: Page, lang = "", query = "") => {
-  await page.goto(`${lang}/circular-motion${query || (lang ? "" : "?view=advanced")}`);
+  await page.goto(`${lang}/circular-motion${query || "?view=advanced"}`);
   await expect(page.locator("main")).toHaveAttribute("data-interactive", "true");
 };
 const readout = (page: Page, label: string) => page.locator(".ws-readouts > div").filter({ has: page.locator("dt", { hasText: new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`) }) }).locator("dd");

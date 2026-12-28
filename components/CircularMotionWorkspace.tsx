@@ -124,7 +124,7 @@ export default function CircularMotionWorkspace({ locale, share, exploreHref }: 
             <button type="button" aria-pressed={Boolean(session)} onClick={() => { if (!session) startTask(); }}>{ucm.modes.tasks}</button>
           </div>
           <div className="ws-actions">
-            {exploreHref && <Link className="ws-btn" href={exploreHref}>返回探索</Link>}
+            {exploreHref && <Link className="ws-btn" href={exploreHref}>{locale === "en" ? "Back to explore" : "返回探索"}</Link>}
             <button type="button" className="ws-icon" aria-label={ucm.actions.theory} title={ucm.actions.theory} aria-haspopup="dialog" onClick={() => setTheoryOpen(true)}><BookOpen size={18} aria-hidden /></button>
             <button type="button" className="ws-icon" ref={layerButtonRef} aria-label={copy.layers.title} title={copy.layers.title} aria-expanded={layersOpen} aria-controls="ucm-layer-drawer" onClick={() => setLayersOpen((v) => !v)}><Layers3 size={18} aria-hidden /></button>
             <button type="button" className="ws-icon" aria-label={ws.evidence.allowShare ? ucm.actions.share : ucm.actions.shareLocked} title={ws.evidence.allowShare ? ucm.actions.share : ucm.actions.shareLocked} disabled={!ws.evidence.allowShare} onClick={copyShare}><Share2 size={18} aria-hidden /></button>

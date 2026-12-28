@@ -9,6 +9,7 @@ import { typeset } from "./typeset";
 import { EXPLORE_LIMITS, moveTo, resetBody, step, type Body } from "@/models/circular-motion-explore";
 import { useAngleUnit } from "./settings";
 import { Q } from "./visual";
+import { useT } from "./locale";
 
 export const TAU = 2 * Math.PI;
 export const fmt = (x: number, digits = 2) => (Math.abs(x) < 0.5 * 10 ** -digits ? 0 : x).toFixed(digits);
@@ -52,11 +53,12 @@ export function useBodies(initial: () => Body[]) {
   return { bodies, setBodies, playing, setPlaying, heldRef, reset, rate, setRate, stepOnce };
 }
 
-export function Transport({ playing, setPlaying, reset, resetLabel = "重新起跑" }: { playing: boolean; setPlaying: (next: boolean) => void; reset: () => void; resetLabel?: string }) {
+export function Transport({ playing, setPlaying, reset, resetLabel }: { playing: boolean; setPlaying: (next: boolean) => void; reset: () => void; resetLabel?: string }) {
+  const tr = useT();
   return (
     <div className="ex-transport ex-timectl">
-      <button type="button" className="ex-btn ex-play" onClick={() => setPlaying(!playing)}>{playing ? <Pause size={18} aria-hidden /> : <Play size={18} aria-hidden />}{playing ? "暫停" : "播放"}</button>
-      <button type="button" className="ex-btn" onClick={reset}><RotateCcw size={18} aria-hidden />{resetLabel}</button>
+      <button type="button" className="ex-btn ex-play" onClick={() => setPlaying(!playing)}>{playing ? <Pause size={18} aria-hidden /> : <Play size={18} aria-hidden />}{playing ? tr("暫停", "Pause") : tr("播放", "Play")}</button>
+      <button type="button" className="ex-btn" onClick={reset}><RotateCcw size={18} aria-hidden />{resetLabel ?? tr("重新起跑", "Restart")}</button>
     </div>
   );
 }
@@ -104,7 +106,8 @@ type Handle = "body" | "ring";
 export interface Coach { explain: boolean; show: Record<Handle, boolean>; learned: (kind: Handle) => void; bounds: [number, number] }
 
 function Bubble({ x, y, text, bounds }: { x: number; y: number; text: string; bounds: [number, number] }) {
-  const width = text.length * 0.32 + 0.4;
+  /* CJK glyphs are about twice as wide as Latin ones. */
+  const width = [...text].reduce((sum, c) => sum + (c.charCodeAt(0) > 0x2e80 ? 0.32 : 0.18), 0) + 0.4;
   const left = Math.max(bounds[0], Math.min(bounds[1] - width, x - width / 2));
   const top = y - 1.15 < -3.7 ? y + 0.6 : y - 1.15;
   return (
@@ -124,6 +127,7 @@ export function Orbit({ svg, index, body, cx, color, shape = "circle", name, hel
 }) {
   const drag = useRef<{ kind: "body" | "ring"; samples: { t: number; theta: number }[]; travel: number; theta: number } | null>(null);
   const [pointed, setPointed] = useState<{ kind: Handle; keyboard: boolean } | null>(null);
+  const tr = useT();
   const R = body.radius;
   const [x, y] = [cx + R * Math.cos(body.theta), -R * Math.sin(body.theta)];
   const start = (kind: "body" | "ring", e: PointerEvent) => {
@@ -158,9 +162,10 @@ export function Orbit({ svg, index, body, cx, color, shape = "circle", name, hel
     if (!d || d.kind !== "body") return;
     heldRef.current = null;
     // A flick sets a new angular velocity; a tap, or placing the body and holding still, keeps the old one.
-    const [first] = d.samples.filter((s) => e.timeStamp - s.t < 90);
     const last = d.samples[d.samples.length - 1];
-    if (d.travel < 0.3 || !first || !last || last.t - first.t < 8) return;
+    if (d.travel < 0.3 || !last || e.timeStamp - last.t > 120) return;
+    const [first] = d.samples.filter((s) => last.t - s.t < 90);
+    if (!first || last.t - first.t < 8) return;
     const w = (last.theta - first.theta) / ((last.t - first.t) / 1000);
     if (Math.abs(w) > 0.4) onOmega(Math.round(w * 10) / 10);
   };
@@ -197,11 +202,11 @@ export function Orbit({ svg, index, body, cx, color, shape = "circle", name, hel
       <circle cx={cx} cy={0} r={R} fill="none" stroke="#8fb3c9" strokeWidth={0.05} strokeDasharray="0.18 0.14" />
       <circle cx={cx} cy={0} r={R} fill="none" stroke="transparent" strokeWidth={0.7} className="ex-grab" onPointerDown={(e) => start("ring", e)} {...handlers} {...pointing("ring")} />
       {children}
-      <g className="ex-grab ex-focusable" tabIndex={0} role="slider" aria-label={`${name}的半徑`} aria-valuemin={EXPLORE_LIMITS.radius.min} aria-valuemax={EXPLORE_LIMITS.radius.max} aria-valuenow={R} aria-valuetext={`${fmt(R)} 公尺`} onKeyDown={(e) => { if (/^Arrow/.test(e.key)) setPointed({ kind: "ring", keyboard: true }); ringKey(e); }} onPointerDown={(e) => start("ring", e)} {...handlers} {...pointing("ring")} {...focusing("ring")} data-testid={`ring-${index}`}>
+      <g className="ex-grab ex-focusable" tabIndex={0} role="slider" aria-label={tr(`${name}的半徑`, `Radius of ${name}`)} aria-valuemin={EXPLORE_LIMITS.radius.min} aria-valuemax={EXPLORE_LIMITS.radius.max} aria-valuenow={R} aria-valuetext={tr(`${fmt(R)} 公尺`, `${fmt(R)} metres`)} onKeyDown={(e) => { if (/^Arrow/.test(e.key)) setPointed({ kind: "ring", keyboard: true }); ringKey(e); }} onPointerDown={(e) => start("ring", e)} {...handlers} {...pointing("ring")} {...focusing("ring")} data-testid={`ring-${index}`}>
         <circle cx={hx} cy={hy} r={0.55} fill="transparent" />
         <rect data-testid={`handle-${index}`} opacity={handle ? 1 : 0} x={hx - 0.17} y={hy - 0.17} width={0.34} height={0.34} fill="#081c2c" stroke={color} strokeWidth={0.08} transform={`rotate(45 ${hx} ${hy})`} />
       </g>
-      <g className="ex-grab ex-focusable" tabIndex={0} role="slider" aria-label={`${name}的位置（左右鍵移動，上下鍵改轉速）`} aria-valuemin={0} aria-valuemax={360} aria-valuenow={Math.round(deg(fold(body.theta)))} aria-valuetext={`${Math.round(deg(fold(body.theta)))} 度，角速度 ${fmt(body.omega)} 弧度每秒`} onKeyDown={bodyKey} onPointerDown={(e) => start("body", e)} {...handlers} {...pointing("body")} {...focusing("body")} data-testid={`body-${index}`}>
+      <g className="ex-grab ex-focusable" tabIndex={0} role="slider" aria-label={tr(`${name}的位置（左右鍵移動，上下鍵改轉速）`, `Position of ${name} (left/right moves it, up/down changes ω)`)} aria-valuemin={0} aria-valuemax={360} aria-valuenow={Math.round(deg(fold(body.theta)))} aria-valuetext={tr(`${Math.round(deg(fold(body.theta)))} 度，角速度 ${fmt(body.omega)} 弧度每秒`, `${Math.round(deg(fold(body.theta)))} degrees, angular velocity ${fmt(body.omega)} radians per second`)} onKeyDown={bodyKey} onPointerDown={(e) => start("body", e)} {...handlers} {...pointing("body")} {...focusing("body")} data-testid={`body-${index}`}>
         <circle cx={x} cy={y} r={0.8} fill="transparent" />
         {shape === "square"
           ? <rect x={x - 0.2} y={y - 0.2} width={0.4} height={0.4} fill={color} stroke="#081c2c" strokeWidth={0.07} />
@@ -209,16 +214,16 @@ export function Orbit({ svg, index, body, cx, color, shape = "circle", name, hel
       </g>
       <g pointerEvents="none">{over}</g>
       {coach && pointed && (coach.show[pointed.kind] || (pointed.kind === "ring" && radiusHeld)) && (pointed.kind === "body"
-        ? <Bubble x={x} y={y} bounds={coach.bounds} text={pointed.keyboard ? "←→ 移動　↑↓ 角速度" : "拖曳移動　快撥改角速度"} />
-        : <Bubble x={hx} y={hy} bounds={coach.bounds} text={radiusHeld ? "半徑已固定" : pointed.keyboard ? "↑↓ 改半徑" : "拖曳改半徑"} />)}
+        ? <Bubble x={x} y={y} bounds={coach.bounds} text={pointed.keyboard ? tr("←→ 移動　↑↓ 角速度", "←→ move   ↑↓ ω") : tr("拖曳移動　快撥改角速度", "Drag to move, flick to spin")} />
+        : <Bubble x={hx} y={hy} bounds={coach.bounds} text={radiusHeld ? tr("半徑已固定", "Radius is held") : pointed.keyboard ? tr("↑↓ 改半徑", "↑↓ radius") : tr("拖曳改半徑", "Drag to resize")} />)}
     </g>
   );
 }
 
-export function Slider({ label, time, value, min, max, stepBy, unit, onChange }: { time?: boolean; label: string; value: number; min: number; max: number; stepBy: number; unit: string; onChange: (v: number) => void }) {
+export function Slider({ label, time, value, min, max, stepBy, unit, shown, onChange }: { shown?: string; time?: boolean; label: string; value: number; min: number; max: number; stepBy: number; unit: string; onChange: (v: number) => void }) {
   // Angles are held in radians; only what is written follows the chosen unit.
   const degrees = useAngleUnit() === "deg" && (unit === "rad" || unit === "rad/s");
-  const text = degrees ? `${fmt(deg(value), 0)}${unit === "rad" ? "°" : "°/s"}` : `${fmt(value)} ${unit}`;
+  const text = shown ?? (degrees ? `${fmt(deg(value), 0)}${unit === "rad" ? "°" : "°/s"}` : `${fmt(value)} ${unit}`);
   return (
     <label className={time ? "ex-slider ex-timectl" : "ex-slider"}>
       <span>{typeset(<span>{label}</span>)}<b>{typeset(text)}</b></span>
@@ -229,9 +234,10 @@ export function Slider({ label, time, value, min, max, stepBy, unit, onChange }:
 
 export function Shell({ title, other, nav, brand, children }: { title: string; other?: { href: string; label: string }; nav?: ReactNode; brand?: ReactNode; children: ReactNode }) {
   const ref = useRef<HTMLElement>(null);
+  const tr = useT();
   useEffect(() => { ref.current?.setAttribute("data-interactive", "true"); }, []);
   return (
-    <main ref={ref} className="lab-shell lab-c2 ex" lang="zh-Hant">
+    <main ref={ref} className="lab-shell lab-c2 ex" lang={tr("zh-Hant", "en")}>
       <header className="ex-head">
         <div className="ex-brand">{brand}<h1>{title}</h1></div>
         {nav ?? (

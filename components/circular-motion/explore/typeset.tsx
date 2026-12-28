@@ -1,8 +1,9 @@
 import { Children, Fragment, cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
 
 /* Physical quantities in running text and figures: variables italic, the operator Δ and the constant π upright, units
- * left in the page font. A letter is a unit when it follows a number, "/" or "單位", or stands alone in "（s）". */
-const SYMBOL = /([Δπ]|[θω]|(?<![A-Za-z/]|\d\s|單位\s|（(?=s）))[RTtvasfN](?![A-Za-z]))/;
+ * left in the page font. A letter is a unit when it follows a number, "/" or "單位", or stands alone in "（s）" or "(s)".
+ * An "a" followed by a word is the English article, not the acceleration. */
+const SYMBOL = /([Δπ]|[θω]|(?<![A-Za-z/'’]|\d\s|單位\s|unit\s|（(?=s）)|\((?=s\)))(?:[RTtvsfN](?![A-Za-z])|a(?![A-Za-z]| [A-Za-z])))/;
 const PASSED = ["children", "top", "bottom", "title", "defs", "relations"] as const;
 
 function split(text: string, svg: boolean): ReactNode {

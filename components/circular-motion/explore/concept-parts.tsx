@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { TAU, arcPath, snap } from "./shared";
 import { Q } from "./visual";
+import { useT } from "./locale";
 
 /**
  * The angle itself, near the centre: an arrow that turns through exactly |sweep|, from `from`. Beyond one turn it
@@ -57,13 +58,14 @@ export function Radius({ cx = 0, r, angle, dash }: { cx?: number; r: number; ang
 }
 /** Name, symbol, unit and definition; relations of this motion are listed apart from the definition. */
 export function Definition({ title, defs, relations, children }: { title: ReactNode; defs: ReactNode; relations?: ReactNode; children?: ReactNode }) {
+  const tr = useT();
   return (
     <section className="ex-card ex-def-card">
       <h2>{title}</h2>
-      <p className="ex-kind">定義</p>
+      <p className="ex-kind">{tr("定義", "Definition")}</p>
       <div className="ex-formula" data-testid="definition">{defs}</div>
       {relations && <>
-        <p className="ex-kind">等速圓周運動中的關係（不是定義）</p>
+        <p className="ex-kind">{tr("等速圓周運動中的關係（不是定義）", "Relations in uniform circular motion (not definitions)")}</p>
         <div className="ex-relation">{relations}</div>
       </>}
       {children}

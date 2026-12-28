@@ -3,6 +3,8 @@ import { socialMetadata } from "@/lib/site-metadata";
 import CircularMotionWorkspace from "@/components/CircularMotionWorkspace";
 import "../../lab-c2.css";
 import "../../circular-motion-ws.css";
+import "../../circular-motion/explore/explore.css";
+import LensExplorer from "@/components/circular-motion/explore/LensExplorer";
 
 export const metadata: Metadata = {
   title: "Uniform Circular Motion | Kakau Lab",
@@ -15,7 +17,9 @@ export const metadata: Metadata = {
   ...socialMetadata({ title: "Uniform Circular Motion | Kakau Lab", description: "Why constant speed still means an acceleration", locale: "en_US" }),
 };
 
-export default async function EnglishCircularMotionPage({ searchParams }: { searchParams: Promise<{ s?: string | string[] }> }) {
+export default async function EnglishCircularMotionPage({ searchParams }: { searchParams: Promise<{ s?: string | string[]; view?: string | string[] }> }) {
   const params = await searchParams;
-  return <CircularMotionWorkspace share={params.s} locale="en" />;
+  // A shared setup (`s`) has always opened the analysis workspace, and still does.
+  if (params.s === undefined && params.view !== "advanced") return <LensExplorer formal locale="en" />;
+  return <CircularMotionWorkspace share={params.s} locale="en" exploreHref="/en/circular-motion" />;
 }
