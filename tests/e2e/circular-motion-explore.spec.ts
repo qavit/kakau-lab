@@ -302,7 +302,7 @@ test("quantity symbols use the math face, units do not, and figure labels stay d
   }
 });
 
-test("concept ω as a disc: the arrow is one second of turning, and the choice of view is kept", async ({ page }) => {
+test("concept ω as an arrow: the arrow is one second of turning, and the choice of view is kept", async ({ page }) => {
   await open(page, "lens");
   await page.getByRole("button", { name: "角速度", exact: true }).click();
   const arrow = page.locator(".ex-stage").getByTestId("omega-arrow");
@@ -315,7 +315,7 @@ test("concept ω as a disc: the arrow is one second of turning, and the choice o
   await expect(page.getByTestId("second-slice")).toHaveCount(0);
   await page.getByRole("button", { name: "設定" }).click();
   await page.getByRole("radio", { name: "每秒色帶" }).check();
-  await expect(page.getByTestId("disc-gap")).toHaveCount(0);
+  await expect(page.locator(".ex-stage").getByTestId("omega-arrow")).toHaveCount(0);
   await page.reload();
   await page.locator("main[data-interactive]").waitFor();
   await page.getByRole("button", { name: "設定" }).click();

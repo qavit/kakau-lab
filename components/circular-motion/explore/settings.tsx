@@ -44,7 +44,7 @@ export function SettingsMenu() {
         <fieldset className="ex-settings-panel">
           <legend className="ex-sr">設定</legend>
           <p>角速度表示</p>
-          {([["disc", "轉盤與箭頭"], ["slices", "每秒色帶"]] as const).map(([value, label]) => (
+          {([["disc", "旋轉箭頭"], ["slices", "每秒色帶"]] as const).map(([value, label]) => (
             <label key={value}><input type="radio" name="omega-view" checked={view === value} onChange={() => setOmegaView(value)} />{label}</label>
           ))}
         </fieldset>

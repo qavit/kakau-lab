@@ -6,7 +6,7 @@ import { CLOCK, cycles, interval } from "@/models/circular-motion-clock";
 import { TimeControls, type ClockApi } from "./clock";
 import { C, Definition, Fraction, Radius, Sweep, point } from "./concept-parts";
 import { Mark, Note, Term } from "./explain";
-import { OmegaDisc } from "./omega-disc";
+import { OmegaArrow } from "./omega-arrow";
 import { useOmegaView } from "./settings";
 import Viewer, { ClockBar } from "./viewer";
 import { Acceleration, Speed } from "./MotionConcepts";
@@ -154,7 +154,7 @@ function DialView({ omega, t, label, detail, testId }: { omega: number; t: numbe
   return (
     <figure className="ex-dial" data-testid={testId}>
       <svg className="ex-mini-stage" viewBox="-2.4 -2.4 4.8 4.8" role="img" aria-label={`${label}，${detail}`}>
-        {omegaView === "disc" ? <OmegaDisc omega={omega} t={t} r={2.2} /> : <>
+        {omegaView === "disc" ? <OmegaArrow omega={omega} t={t} r={2.2} /> : <>
           <circle cx={0} cy={0} r={2} fill="none" stroke={Q.guide} strokeWidth={0.04} />
           <Sweep r={2} from={angle - omega * window} sweep={omega * window} rim={false} />
           <Radius r={2} angle={angle} />
@@ -239,7 +239,7 @@ function AngularVelocityView({ clock, motion, setMotion, time }: { clock: ClockA
       <div className="ex-main">
         <Viewer className="ex-stage ex-square ex-single" box={[-3.6, -3.6, 7.2, 7.2]} label="時間間隔內掃過的角" bar={<ClockBar clock={clock} />}>
             {omegaView === "disc" ? <>
-            <OmegaDisc omega={w} t={t} r={3} />
+            <OmegaArrow omega={w} t={t} r={3} />
             <Mark k="omega" x={-1} y={1} />
           </> : <>
             <circle cx={0} cy={0} r={3} fill="none" stroke={Q.guide} strokeWidth={0.04} strokeDasharray="0.18 0.14" />
@@ -269,7 +269,7 @@ function AngularVelocityView({ clock, motion, setMotion, time }: { clock: ClockA
       </aside>
       <section className="ex-card ex-wide" aria-label="比較：不同角速度">
         <h2>角速度的大小比較</h2>
-        <Note>{omegaView === "disc" ? "每個轉盤的箭頭角度，是它每 1 s 轉過的角。" : "扇形是最近 1 s 掃過的角。"}</Note>
+        <Note>{omegaView === "disc" ? "箭頭彎過的角度，是它每 1 s 轉過的角。" : "扇形是最近 1 s 掃過的角。"}</Note>
         <div className="ex-dials">
           {[0.5, 1.5, 3].map((k) => <Dial key={k} omega={k} t={t} label={`ω = ${k} rad/s`} detail={`每秒 ${fmt(deg(k), 0)}°`} />)}
           <Dial omega={w} t={t} label={`目前 ω = ${fmt(w, 1)}`} detail={w === 0 ? "靜止" : `${w < 0 ? "順時針" : "逆時針"}，每秒 ${fmt(deg(Math.abs(w)), 0)}°`} testId="own-dial" />
