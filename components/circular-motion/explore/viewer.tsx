@@ -12,6 +12,8 @@ const HOME: View = { z: 1, x: 0, y: 0 };
 const ZOOM = { min: 0.5, max: 5, step: 1.4 };
 /** Things on a figure that have their own pointer behaviour; a press anywhere else pans. */
 const OWN = ".ex-grab, [tabindex], [data-term]";
+/** Where the reader left each camera, so opening a sub view and coming back does not reset it. */
+const remembered = new Map<string, View>();
 
 /** A figure that can be zoomed, panned, returned to its default view and filled to the screen. Only the camera
  *  changes: quantities keep their scale relative to one another. */
@@ -20,7 +22,8 @@ export default function Viewer({ box, label, className, svgRef, bar, children }:
 }) {
   const own = useRef<SVGSVGElement>(null);
   const svg = svgRef ?? own;
-  const [view, setView] = useState<View>(HOME);
+  const [view, setView] = useState<View>(() => remembered.get(label) ?? HOME);
+  useEffect(() => { remembered.set(label, view); }, [label, view]);
   const [full, setFull] = useState(false);
   const pointers = useRef(new Map<number, [number, number]>());
   const [x, y, w, h] = box;

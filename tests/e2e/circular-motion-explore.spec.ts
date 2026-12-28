@@ -85,7 +85,7 @@ test("B: a flick of the body sets how fast it turns", async ({ page }) => {
   await page.mouse.down();
   for (let i = 1; i <= 8; i++) { await page.mouse.move(x - i * 4, y - i * 14); await page.waitForTimeout(16); }
   await page.mouse.up();
-  await expect(page.getByLabel("角速度（正為逆時針）", { exact: true })).not.toHaveValue("1");
+  await expect(page.getByLabel("角速度 ω（正為逆時針）", { exact: true })).not.toHaveValue("1");
 });
 
 test("phone: no sideways scroll, and the stage is first", async ({ page }) => {
@@ -127,7 +127,7 @@ test("B: the velocity diagram keeps one scale, so a faster body draws a longer a
   await page.getByRole("button", { name: "速度變化量" }).click();
   const radius = () => page.getByTestId("hodo-0").locator("circle").getAttribute("r").then(Number);
   const before = await radius();
-  await page.getByLabel("角速度（正為逆時針）", { exact: true }).fill("2");
+  await page.getByLabel("角速度 ω（正為逆時針）", { exact: true }).fill("2");
   expect((await radius()) / before).toBeCloseTo(2, 6);
 });
 
@@ -144,10 +144,12 @@ test("B: two bodies fit on a phone", async ({ page }) => {
 /** Set the shared clock; scrubbing also pauses it. */
 const seek = (page: Page, t: number) => page.getByLabel("時間 t", { exact: true }).fill(String(t));
 const slider = (page: Page, name: string) => page.getByLabel(name, { exact: true });
+const openPanel = (page: Page, name: "大小與關係比較" | "圖形與推導分析") => page.getByRole("button", { name }).click();
+const back = (page: Page) => page.getByRole("button", { name: "返回" }).click();
 
 test("concept Δθ: arc over radius, signed, beyond a full turn, with no angular velocity", async ({ page }) => {
   await open(page, "lens");
-  await expect(page.getByRole("slider")).toHaveCount(2);
+  await expect(page.getByRole("slider")).toHaveCount(3); // R, Δθ and the arc length s
   await expect(page.locator("main")).not.toContainText("角速度 ω");
   await slider(page, "角位移 Δθ（正為逆時針）").fill("4");
   // R = 2 m, Δθ = 4 rad: s = 8 m.
@@ -177,8 +179,10 @@ test("concept T and f: cycles counted in the window, and rest has no period", as
   await open(page, "lens");
   await page.getByRole("button", { name: "週期與頻率" }).click();
   await seek(page, 8);
+  await openPanel(page, "大小與關係比較");
   await expect(page.getByTestId("cycle-1")).toContainText("N = 8.00，f = N/Δt = 1.000 Hz");
   await expect(page.getByTestId("cycle-4")).toContainText("N = 2.00，f = N/Δt = 0.250 Hz");
+  await back(page);
   await page.getByRole("button", { name: "靜止" }).click();
   await expect(page.getByTestId("cycle-own")).toContainText("N = 0，f = 0");
 });
@@ -192,7 +196,7 @@ test("explanation mode marks terms only when on, and keeps the formal name", asy
   await expect(page.getByRole("dialog", { name: "角位移的說明" })).toContainText("Δθ = θ₂ − θ₁");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await page.locator('.ex-def-card [data-term="s"]').click();
+  await page.locator('.ex-def-card [data-term="s"]').first().click();
   await expect(page.getByRole("dialog", { name: "弧長的說明" })).toBeVisible();
   await page.getByRole("button", { name: "解說", exact: true }).click();
   await expect(page.locator("[data-term]")).toHaveCount(0);
@@ -208,7 +212,7 @@ test("phone: concept views and explanations fit", async ({ page }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   }
   await page.getByRole("button", { name: "週期與頻率" }).click();
-  await page.locator('.ex-def-card [data-term="f"]').click();
+  await page.locator('.ex-def-card [data-term="f"]').first().click();
   const box = (await page.getByRole("dialog").boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(390);
@@ -222,6 +226,7 @@ test("concept v: path over time, and v proportional to R at one ω", async ({ pa
   // R = 2 m, |ω| = 1.5 rad/s: 12 m in 4 s, v = 3 m/s; rotation sense does not change the speed.
   await expect(page.getByTestId("definition")).toContainText("12.00 m4.0 s");
   await expect(page.getByTestId("ratio")).toHaveText("3.00 m/s");
+  await openPanel(page, "大小與關係比較");
   await expect(page.getByTestId("radius-3")).toHaveText("v = 4.50 m/s");
 });
 
@@ -237,8 +242,10 @@ test("concept a: the average approaches the instantaneous value, and vanishes ov
   await dt.fill("0");
   await expect(page.getByTestId("abar-value")).toContainText("沒有定義");
   // Same v = 3 m/s: a = 9 / R. Same ω = 1.5: a = 2.25 R.
+  await openPanel(page, "大小與關係比較");
   await expect(page.getByTestId("same-v-3")).toContainText("a = 3.00 m/s²");
   await expect(page.getByTestId("same-w-3")).toContainText("a = 6.75 m/s²");
+  await back(page);
   await slider(page, "角速度 ω（正為逆時針）").fill("0");
   await expect(page.getByTestId("a-value")).toHaveText("0.00 m/s²");
 });
@@ -251,7 +258,7 @@ test("the angle arrow turns through exactly Δθ, and the card stays on screen",
   await expect(arrow).toHaveAttribute("data-sweep", "9.000");
   await page.getByRole("button", { name: "解說", exact: true }).click();
   await expect(page.getByRole("status")).toBeVisible();
-  await page.locator('.ex-def-card [data-term="R"]').click();
+  await page.locator('.ex-def-card [data-term="R"]').first().click();
   const card = (await page.getByRole("dialog").boundingBox())!;
   const panel = (await page.locator(".ex-def-card").boundingBox())!;
   expect(card.x).toBeGreaterThanOrEqual(panel.x - 0.5);
@@ -273,6 +280,7 @@ test("concept ω is drawn: one slice per second, and the graph is there", async 
   await expect(page.getByTestId("second-slice")).toHaveCount(3);
   await slider(page, "角速度 ω（正為逆時針）").fill("0");
   await expect(page.getByTestId("second-slice")).toHaveCount(0);
+  await openPanel(page, "圖形與推導分析");
   await expect(page.getByTestId("angle-graph")).toBeVisible();
 });
 
@@ -388,8 +396,9 @@ test("the angle unit is chosen in settings and applies to angles and angular vel
   await page.getByRole("radio", { name: "度", exact: true }).check();
   await expect(now).toContainText("115°");
   await expect(now).not.toContainText("rad");
-  await expect(page.getByTestId("own-dial")).toContainText("每秒 57°");
   await expect(page.getByTestId("ratio")).toContainText("°/s");
+  await openPanel(page, "大小與關係比較");
+  await expect(page.getByTestId("own-dial")).toContainText("每秒 57°");
 });
 
 test("the lap arc runs from where timing started to the particle", async ({ page }) => {
@@ -415,10 +424,14 @@ test("degrees apply everywhere angles are written: sliders, ratios, graph and co
   await seek(page, 2);
   await expect(slider(page, "角速度 ω（正為逆時針）")).toHaveAttribute("aria-valuetext", "57°/s");
   await expect(page.getByTestId("ratio")).toHaveText("57.3°/s");
+  await openPanel(page, "圖形與推導分析");
   await expect(page.getByTestId("angle-graph")).toContainText("θ（°）");
+  await back(page);
+  await openPanel(page, "大小與關係比較");
   await expect(page.getByTestId("own-dial")).toContainText("57.3°/s");
+  await back(page);
   await page.getByRole("button", { name: "自由探索" }).click();
-  await expect(slider(page, "角速度（正為逆時針）")).toHaveAttribute("aria-valuetext", /°\/s$/);
+  await expect(slider(page, "角速度 ω（正為逆時針）")).toHaveAttribute("aria-valuetext", /°\/s$/);
 });
 
 test("the radius handle appears only while the orbit is pointed at, focused, or explained", async ({ page }) => {

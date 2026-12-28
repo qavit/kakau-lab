@@ -1,9 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import KakauLabMark from "@/components/KakauLabMark";
+import ThemeToggle from "@/components/ThemeToggle";
+import { advancedHref } from "./advanced";
 import { useRef, useState, type ReactNode } from "react";
-import { CircleHelp, Hand, Ruler, StepForward } from "lucide-react";
-import { EXPLORE_LIMITS as L, applyLock, makeBody, resetBody, setOmega, setRadius, type Body, type Lock } from "@/models/circular-motion-explore";
+import { CircleHelp, Hand, Ruler, StepForward, Telescope } from "lucide-react";
+import { EXPLORE_LIMITS as L, applyLock, makeBody, resetBody, setQuantity, type Body, type Lock } from "@/models/circular-motion-explore";
+import type { UcmVar } from "@/models/ucm-relations";
+import { MotionEquation, MotionSliders, Sym, heldIn, sign, type Kind, type Motion } from "./equation";
+import { useLinkedHighlight } from "./linked";
+import { useOperationListeners, useTrend } from "./operation";
 import type { Coach } from "./shared";
 import { point } from "./concept-parts";
 import { compareInstants, magnitude, ucmKinematics, ucmPeriod, type UcmKinematics, type Vec2 } from "@/lib/science/circularMotion";
@@ -11,7 +18,7 @@ import Concepts from "./Concepts";
 import { useClock } from "./clock";
 import { Sweep } from "./concept-parts";
 import { ExplainRoot, Mark, Note, Term } from "./explain";
-import { SettingsMenu, angleText, rateText, useAngleUnit, type AngleUnit } from "./settings";
+import { SettingsMenu, angleText, useAngleUnit, type AngleUnit } from "./settings";
 import Viewer from "./viewer";
 import { Q } from "./visual";
 import { WORDS } from "./words";
@@ -19,6 +26,11 @@ import { A_SCALE, Orbit, Shell, Slider, TAU, Transport, V_SCALE, Vector, arcPath
 import { typed, typeset } from "./typeset";
 
 type Lens = "angle" | "lap" | "v" | "a" | "dv";
+/** Which relation a lens shows, and which quantities its controls can set. */
+const KIND: Partial<Record<Lens, Kind>> = { v: "v", a: "a", lap: "period" };
+const VARS: Record<Lens, UcmVar[]> = { angle: ["R", "w"], lap: ["R", "w", "T", "f"], v: ["R", "v", "w"], a: ["R", "v", "w", "a"], dv: ["R", "w"] };
+const LIMITS = { x: [L.radius.min, L.radius.max], yMax: L.omega.max } as const;
+const motionOf = (b: Body): Motion => ({ radius: b.radius, omega: b.omega, dir: b.dir });
 const LENSES: Lens[] = ["angle", "lap", "v", "a", "dv"];
 const LOCKS: Lock[] = ["free", "omega", "speed"];
 /** Bodies are told apart by shape, letter and line style; colour is reserved for quantities. */
@@ -32,17 +44,21 @@ const HODO_SCALE = 3.8 / (L.radius.max * L.omega.max);
  * Direction B (the chosen main line): a body and a choice of what to look at. A second body can be added at any
  * time; every lens then shows the same quantities for both and how they compare.
  */
-export default function LensExplorer() {
+export default function LensExplorer({ formal = false }: { formal?: boolean }) {
+  /** What the concept view on screen is showing, so that advanced analysis opens on the same motion. */
+  const [seen, setSeen] = useState({ radius: 2, omega: 1 });
   const { bodies, setBodies, playing, setPlaying, heldRef, reset, rate, setRate, stepOnce } = useBodies(() => [makeBody(2, 1)]);
   const clock = useClock();
   const [lens, setLens] = useState<Lens>("angle");
   const unit = useAngleUnit();
-  const [keepSpeed, setKeepSpeed] = useState(false);
+  const [held, setHeld] = useState<UcmVar[]>(["R", "R"]);
   const [lock, setLock] = useState<Lock>("omega");
   const [dt, setDt] = useState(1);
   const [explain, setExplain] = useState(false);
   const [mode, setMode] = useState<"concepts" | "free">("concepts");
   const svg = useRef<SVGSVGElement>(null);
+  useOperationListeners();
+  useLinkedHighlight();
   const [learned, setLearned] = useState({ body: false, ring: false });
   const two = bodies.length > 1;
   const names = two ? ["甲", "乙"] : [WORDS.body];
@@ -51,12 +67,18 @@ export default function LensExplorer() {
     explain,
     show: { body: explain || !learned.body, ring: explain || !learned.ring },
     learned: (kind) => setLearned((k) => (k[kind] ? k : { ...k, [kind]: true })),
-    bounds: two ? [-6.7, 6.7] : [-4.1, 4.1],
+    bounds: two ? [-6.7, 6.7] : [-4.4, 4.4],
   };
   const rule = two ? lock : "free";
 
-  const radius = (i: number, r: number) => setBodies((list) => setRadius(list, i, r, rule, rule === "free" && keepSpeed));
-  const omega = (i: number, w: number) => setBodies((list) => setOmega(list, i, w, rule));
+  const kind = KIND[lens];
+  /** A lock only means something where the relation has one and the two bodies are not tied together. */
+  const holdable = (kind === "v" || kind === "a") && rule === "free";
+  const hold = (i: number): UcmVar => (holdable ? heldIn(kind!, held[i]) : "R");
+  const setHold = (i: number) => (holdable ? (q: UcmVar) => setHeld((h) => h.map((x, j) => (j === i ? q : x))) : undefined);
+  /** Sliders, ring and flick all go through here. Without a lock in view, a new radius keeps ω and anything else keeps R. */
+  const change = (i: number, q: UcmVar, value: number) =>
+    setBodies((list) => setQuantity(list, i, q, value, holdable ? hold(i) : q === "R" ? "w" : "R", rule));
   /** Both start together from the same place, so what differs afterwards comes from radius and speed. */
   const together = (list: Body[], next: Lock) => applyLock(list, next).map(resetBody);
   const addBall = () => {
@@ -65,13 +87,22 @@ export default function LensExplorer() {
   };
   const chooseLock = (next: Lock) => { setLock(next); setBodies((list) => together(list, next)); };
 
+  const advanced = advancedHref(mode === "free" ? bodies[0] : seen);
   const views = bodies.map((b) => {
     const setup = { radius: b.radius, omega: b.omega, theta0: b.theta };
     return { b, setup, kin: ucmKinematics(setup, 0), T: ucmPeriod(setup), angle: fold(b.theta) };
   });
 
   return (
-    <Shell title="等速圓周運動" other={{ href: "/circular-motion/explore/race", label: "對照 A" }}>
+    <Shell title="等速圓周運動" other={{ href: "/circular-motion/explore/race", label: "對照 A" }}
+      brand={formal && <Link href="/" aria-label="Kakau Lab 首頁"><span className="ex-mark-wide"><KakauLabMark /></span><span className="ex-mark-narrow"><KakauLabMark compact /></span></Link>}
+      nav={formal ? (
+        <nav aria-label="頁面功能">
+          <Link className="ex-nav" href={advanced} data-testid="advanced"><Telescope size={18} aria-hidden />進階分析</Link>
+          <Link className="ex-nav" href="/en/circular-motion" hrefLang="en" lang="en" aria-label="English version">EN</Link>
+          <ThemeToggle />
+        </nav>
+      ) : undefined}>
     <ExplainRoot on={explain}>
       <div className="ex-modes">
         <div className="ex-seg ex-mode" role="group" aria-label="模式">
@@ -81,7 +112,7 @@ export default function LensExplorer() {
         <button type="button" className="ex-btn" aria-pressed={explain} onClick={() => setExplain(!explain)}><CircleHelp size={18} aria-hidden />解說</button>
         <SettingsMenu />
       </div>
-      {mode === "concepts" ? <Concepts clock={clock} /> : typeset(<>
+      {mode === "concepts" ? <Concepts clock={clock} onMotion={setSeen} /> : typeset(<>
       <div className="ex-grid">
         <div className="ex-main">
           <div className="ex-seg ex-lenses" role="group" aria-label="想看什麼">
@@ -92,11 +123,11 @@ export default function LensExplorer() {
               {LOCKS.map((k) => <button key={k} type="button" aria-pressed={lock === k} onClick={() => chooseLock(k)}>{WORDS.locks[k]}</button>)}
             </div>
           )}
-          <Viewer className={two ? "ex-stage" : "ex-stage ex-square"} box={two ? [-6.8, -3.9, 13.6, 7.8] : [-4.2, -4.2, 8.4, 8.4]} label={two ? "兩個做等速圓周運動的球" : "做等速圓周運動的球"} svgRef={svg}
+          <Viewer className={two ? "ex-stage" : "ex-stage ex-square"} box={two ? [-6.8, -3.9, 13.6, 7.8] : [-4.5, -4.5, 9, 9]} label={two ? "兩個做等速圓周運動的球" : "做等速圓周運動的球"} svgRef={svg}
             bar={<Transport playing={playing} setPlaying={setPlaying} reset={reset} resetLabel={WORDS.reset} />}>
               {views.map((view, i) => (
                 <Orbit key={i} svg={svg} index={i} body={view.b} cx={cx[i]} color={Q.radius} shape={SHAPES[i]} coach={coach} name={names[i]} heldRef={heldRef}
-                  onBody={(next) => setBodies((list) => list.map((x, j) => (j === i ? next(x) : x)))} onRadius={(r) => radius(i, r)} onOmega={(w) => omega(i, w)}
+                  onBody={(next) => setBodies((list) => list.map((x, j) => (j === i ? next(x) : x)))} onRadius={(r) => change(i, "R", r)} onOmega={(w) => change(i, "w", w)} radiusHeld={holdable && hold(i) === "R"}
                   over={<Arrows lens={lens} kin={view.kin} cx={cx[i]} index={i} />}>
                   <Overlay lens={lens} view={view} cx={cx[i]} dash={DASH[i]} dt={dt} marks={i === 0} />
                 </Orbit>
@@ -117,24 +148,18 @@ export default function LensExplorer() {
           <section className="ex-card ex-readout" aria-live="off" aria-label="看到的量">
             {lens === "angle" && <AngleLens views={views} unit={unit} />}
             {lens === "lap" && <LapLens views={views} />}
-            {lens === "v" && <SpeedLens views={views} />}
-            {lens === "a" && <AccelerationLens views={views} />}
-            {lens === "dv" && <ChangeLens views={views} dt={dt} setDt={setDt} />}
+            {lens === "v" && <SpeedLens views={views} hold={hold} setHold={setHold} />}
+            {lens === "a" && <AccelerationLens views={views} hold={hold} setHold={setHold} />}
+            {lens === "dv" && <ChangeLens views={views} dt={dt} setDt={setDt} advanced={advanced} />}
           </section>
 
           <section className="ex-card" aria-label="控制">
             {bodies.map((b, i) => (
-              <div key={i}>
-                <Slider label={two ? `${names[i]}的半徑` : "半徑"} value={b.radius} min={L.radius.min} max={L.radius.max} stepBy={0.05} unit="m" onChange={(r) => radius(i, r)} />
-                <Slider label={two ? `${names[i]}的${WORDS.omegaControl}` : WORDS.omegaControl} value={b.omega} min={L.omega.min} max={L.omega.max} stepBy={0.1} unit="rad/s" onChange={(w) => omega(i, w)} />
+              <div key={i} className="ex-controls">
+                <MotionSliders motion={motionOf(b)} vars={VARS[lens]} held={hold(i)} setHeld={setHold(i)} prefix={two ? `${names[i]}的` : ""} limits={LIMITS}
+                  linked={two && rule !== "free" ? (rule === "omega" ? "w" : "v") : undefined} onSet={(q, value) => change(i, q, value)} />
               </div>
             ))}
-            {rule === "free" && (
-              <div className="ex-seg" role="group" aria-label="改半徑時保持不變的量">
-                <button type="button" aria-pressed={!keepSpeed} onClick={() => setKeepSpeed(false)}>{WORDS.keepOmega}</button>
-                <button type="button" aria-pressed={keepSpeed} onClick={() => setKeepSpeed(true)}>{WORDS.keepSpeed}</button>
-              </div>
-            )}
           </section>
         </aside>
       </div>
@@ -156,7 +181,7 @@ function LapArc({ body, cx, dash, marks }: { body: Body; cx: number; dash?: stri
   return (
     <g>
       <line data-testid="lap-start" x1={x1} y1={y1} x2={x2} y2={y2} stroke={Q.time} strokeWidth={0.1} />
-      {lap.angle > 0.01 && <path data-testid="lap-arc" d={arcPath(cx, 0.8, omega < 0 ? theta : from, lap.angle)} fill="none" stroke={Q.time} strokeWidth={0.3} strokeDasharray={dash} />}
+      {lap.angle > 0.01 && <path data-q="T" data-testid="lap-arc" d={arcPath(cx, 0.8, omega < 0 ? theta : from, lap.angle)} fill="none" stroke={Q.time} strokeWidth={0.3} strokeDasharray={dash} />}
       {marks && <Mark k="T" x={cx - 0.9} y={0.8} />}
     </g>
   );
@@ -169,13 +194,13 @@ function OverlayView({ lens, view, cx, dash, dt, marks }: { lens: Lens; view: Vi
   const mid: [number, number] = [cx + kin.position[0] / 2, -kin.position[1] / 2];
   return (
     <>
-      <line x1={cx} y1={0} x2={cx + kin.position[0]} y2={-kin.position[1]} stroke={Q.radius} strokeWidth={0.05} />
+      <line data-q="R" x1={cx} y1={0} x2={cx + kin.position[0]} y2={-kin.position[1]} stroke={Q.radius} strokeWidth={0.05} />
       <text className="ex-svg-label" x={mid[0] - (kin.position[1] / R) * 0.32} y={mid[1] - (kin.position[0] / R) * 0.32 + 0.12} fill={Q.radius} textAnchor="middle">R</text>
       {marks && <Mark k="R" x={mid[0] - (kin.position[1] / R) * 0.85} y={mid[1] - (kin.position[0] / R) * 0.85} />}
       {lens === "angle" && (
         <g data-testid="arc">
           <line x1={cx} y1={0} x2={cx + R} y2={0} stroke={Q.radius} strokeWidth={0.03} strokeDasharray="0.1 0.08" />
-          {angle > 0.01 && <path d={arcPath(cx, R, 0, angle)} fill="none" stroke={Q.arc} strokeWidth={0.16} strokeDasharray={dash} />}
+          {angle > 0.01 && <path data-q="s" d={arcPath(cx, R, 0, angle)} fill="none" stroke={Q.arc} strokeWidth={0.16} strokeDasharray={dash} />}
           <Sweep cx={cx} r={R} from={0} sweep={angle} rim={false} />
           {[1, 2, 3, 4, 5, 6].filter((k) => k <= angle).map((k) => (
             <g key={k}>
@@ -224,7 +249,7 @@ function TableView({ rows }: { rows: Row[] }) {
         {rows.map(({ key, label, unit, values: [a, b], digits, ratio = true }) => (
           <tr key={key} data-testid={`row-${key}`}>
             <th scope="row">{label}<small className="ex-unit">{unit}</small></th>
-            <td>{a === null ? "—" : fmt(a, digits)}</td><td>{b === null ? "—" : fmt(b, digits)}</td>
+            {[a, b].map((x, i) => <td key={i}>{x === null ? "—" : fmt(x, digits)}{ratio && x !== null && <span className="ex-mag" data-q={key} aria-hidden><i className={`q-${key}`} style={{ width: `${(Math.abs(x) / Math.max(Math.abs(a ?? 0), Math.abs(b ?? 0), 1e-9)) * 100}%` }} /></span>}</td>)}
             <td className="ex-ratio">{!ratio || a === null || b === null || Math.abs(a) < 1e-9 ? "—" : `${fmt(b / a)} 倍`}</td>
           </tr>
         ))}
@@ -242,8 +267,9 @@ function AngleLensView({ views, unit }: { views: View[]; unit: AngleUnit }) {
   const [first] = views;
   return (
     <>
-      <h2><Term k="s">弧長</Term> s = R θ</h2>
-      {!two && <p className="ex-eq" data-testid="eq">s = R θ　<b>{fmt(first.b.radius * first.angle)} m = {fmt(first.b.radius)} m × {fmt(first.angle)}</b></p>}
+      <h2><Term k="s">弧長</Term></h2>
+      <ArcFormula radius={first.b.radius} angle={first.angle} />
+      {!two && <p className="ex-subst" data-testid="eq"><b>{fmt(first.b.radius * first.angle)} m</b> {sign(first.b.radius * first.angle, Number(fmt(first.b.radius)) * Number(fmt(first.angle)))} {fmt(first.b.radius)} m × {fmt(first.angle)}</p>}
       {views.map((v, i) => (
         <div key={i} className="ex-ruler" role="img" aria-label={`${two ? ["甲", "乙"][i] : ""}弧長拉直：${fmt(v.angle)} 個半徑長`}>
           <i style={{ width: `${(v.angle / TAU) * 100}%`, background: Q.arc }} />
@@ -293,53 +319,60 @@ function LapLensView({ views }: { views: View[] }) {
           <div><dt>量得週期</dt><dd data-testid="lap">{lapText(views[0])}</dd></div>
         </dl>
       )}
-      <p className="ex-eq">T = {unit === "rad" ? "2π" : "360°"} / ω　f = 1 / T</p>
+      {views.map((v, i) => <MotionEquation key={i} kind="period" motion={motionOf(v.b)} held="R" label={two ? ["甲", "乙"][i] : undefined} testId={two ? `eq-${i}` : "eq"} />)}
       <Note>週期只由角速度決定：T = {unit === "rad" ? "2π" : "360°"} / |ω|。</Note>
     </>
   );
 }
 
-function SpeedLensView({ views }: { views: View[] }) {
+interface Holding { hold: (i: number) => UcmVar; setHold: (i: number) => ((q: UcmVar) => void) | undefined }
+
+const Equations = ({ kind, views, hold, setHold }: { kind: Kind; views: View[] } & Holding) => (
+  <>{views.map((v, i) => <MotionEquation key={i} kind={kind} motion={motionOf(v.b)} held={hold(i)} setHeld={setHold(i)} label={views.length > 1 ? ["甲", "乙"][i] : undefined} testId={views.length > 1 ? `eq-${i}` : "eq"} />)}</>
+);
+
+function SpeedLensView({ views, hold, setHold }: { views: View[] } & Holding) {
   const unit = useAngleUnit();
-  const [{ b, kin }] = views;
   return (
     <>
       <h2><Term k="omega">角速度</Term>與<Term k="v">切線速率</Term></h2>
-      {views.length > 1
-        ? <Table rows={[radiusRow(views), omegaRow(views, unit), speedRow(views)]} />
-        : <p className="ex-eq" data-testid="eq">v = R ω　<b>{fmt(kin.speed)} m/s = {fmt(b.radius)} m × {fmt(Math.abs(b.omega))} rad/s</b>{unit === "deg" && <small className="ex-unit">　式中 ω 用 rad/s；{rateText(Math.abs(b.omega), "rad")} = {rateText(Math.abs(b.omega), unit)}</small>}</p>}
-      {views.length > 1 && <p className="ex-eq">v = R ω</p>}
+      <Equations kind="v" views={views} hold={hold} setHold={setHold} />
+      {views.length > 1 && <Table rows={[radiusRow(views), omegaRow(views, unit), speedRow(views)]} />}
       <Note>速度沿圓周切線方向；量值為切線速率，方向持續改變。</Note>
     </>
   );
 }
 
-function AccelerationLensView({ views }: { views: View[] }) {
+function AccelerationLensView({ views, hold, setHold }: { views: View[] } & Holding) {
   const unit = useAngleUnit();
-  const [{ b, kin }] = views;
   return (
     <>
       <h2><Term k="a">向心加速度</Term></h2>
+      <Equations kind="a" views={views} hold={hold} setHold={setHold} />
       <Note>加速度指向圓心。速率不變，但速度方向改變，所以加速度不為零。</Note>
-      {views.length > 1 ? (
+      {views.length > 1 && (
         <>
           <Table rows={[radiusRow(views), omegaRow(views, unit), speedRow(views), { key: "a", label: <Term k="a">向心加速度 a</Term>, unit: "m/s²", values: views.map((v) => v.kin.centripetal) }]} />
-          <p className="ex-eq">a = R ω² = v² / R</p>
           <Note>等角速度時 a = Rω²，半徑大者較大；等速率時 a = v²/R，半徑大者較小。</Note>
-        </>
-      ) : (
-        <>
-          <p className="ex-eq" data-testid="eq">a = R ω²　<b>{fmt(kin.centripetal)} m/s² = {fmt(b.radius)} m × ({fmt(Math.abs(b.omega))} rad/s)²</b>{unit === "deg" && <small className="ex-unit">　式中 ω 用 rad/s；{rateText(Math.abs(b.omega), "rad")} = {rateText(Math.abs(b.omega), unit)}</small>}</p>
-          <p className="ex-eq">同一個值：a = v² / R = {fmt(kin.speed)}² / {fmt(b.radius)}</p>
-          <Note>半徑固定時，加速度大小與角速度的平方成正比。</Note>
         </>
       )}
     </>
   );
 }
 
+/** s = Rθ for the angle turned so far: state read off the motion, so there is nothing to lock. */
+function ArcFormula({ radius, angle }: { radius: number; angle: number }) {
+  const trend = useTrend({ R: radius });
+  return (
+    <p className="ex-formula-main">
+      <Sym q="s" name="弧長" trend={0}>s</Sym><i>=</i><Sym q="R" name="半徑" trend={trend.R}>R</Sym><Sym q="theta" name="角位置" trend={0}>θ</Sym>
+      <span className="ex-sr">{fmt(radius * angle)} 公尺</span>
+    </p>
+  );
+}
+
 /** The advanced lens: velocity arrows brought to one origin, over the interval that ends now. */
-function ChangeLensView({ views, dt, setDt }: { views: View[]; dt: number; setDt: (v: number) => void }) {
+function ChangeLensView({ views, dt, setDt, advanced }: { views: View[]; dt: number; setDt: (v: number) => void; advanced: string }) {
   const two = views.length > 1;
   const changes = views.map((v) => compareInstants(v.setup, -dt, dt));
   return (
@@ -349,7 +382,7 @@ function ChangeLensView({ views, dt, setDt }: { views: View[]; dt: number; setDt
         {changes.map((c, i) => <Hodograph key={i} change={c} speed={views[i].kin.speed} name={two ? ["甲", "乙"][i] : null} index={i} />)}
       </div>
       <Note>{two ? "虛線＝之前，實線＝現在，黃＝Δv。" : ""}所有速率都用同一比例畫。</Note>
-      <Slider label="相隔多久 Δt" value={dt} min={0.05} max={3} stepBy={0.05} unit="s" onChange={setDt} />
+      <Slider label="時間間隔 Δt" value={dt} min={0.05} max={3} stepBy={0.05} unit="s" onChange={setDt} />
       {two ? (
         <Table rows={[
           { key: "dv", label: <Term k="dv">|Δv|</Term>, unit: "m/s", values: changes.map((c) => magnitude(c.dv)) },
@@ -364,7 +397,7 @@ function ChangeLensView({ views, dt, setDt }: { views: View[]; dt: number; setDt
         </dl>
       )}
       <Note>Δt 越小，平均加速度越接近瞬時加速度。{changes.some((c) => c.fullTurnOrMore) ? "（現在 Δt 超過一整圈，平均值已經不能代表任何一刻。）" : "Δv 指向這段時間「正中間」那一刻的圓心方向。"}</Note>
-      <Link className="ex-btn" href="/circular-motion">深入：兩個空間與完整推導</Link>
+      <Link className="ex-btn" href={advanced}>深入：兩個空間與完整推導</Link>
     </>
   );
 }

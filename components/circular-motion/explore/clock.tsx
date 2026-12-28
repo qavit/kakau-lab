@@ -48,7 +48,7 @@ export function useClock() {
 export type ClockApi = ReturnType<typeof useClock>;
 
 function Track({ label, value, onChange }: { label: string; value: number; onChange: (t: number) => void }) {
-  return <input type="range" min={0} max={CLOCK.max} step={CLOCK.step} value={value} aria-label={label} aria-valuetext={`${fmt(value, 1)} 秒`} onChange={(e) => onChange(Number(e.target.value))} />;
+  return <input data-param type="range" min={0} max={CLOCK.max} step={CLOCK.step} value={value} aria-label={label} aria-valuetext={`${fmt(value, 1)} 秒`} onChange={(e) => onChange(Number(e.target.value))} />;
 }
 
 /** `observe` off: the figure defines its own interval from the cursor, so the t₁–t₂ window is not offered. */

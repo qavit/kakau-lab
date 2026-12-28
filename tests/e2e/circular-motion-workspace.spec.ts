@@ -8,7 +8,7 @@ import { evidencePath } from "./evidence";
  * Owner's call on the real pages.
  */
 const open = async (page: Page, lang = "", query = "") => {
-  await page.goto(`${lang}/circular-motion${query}`);
+  await page.goto(`${lang}/circular-motion${query || (lang ? "" : "?view=advanced")}`);
   await expect(page.locator("main")).toHaveAttribute("data-interactive", "true");
 };
 const readout = (page: Page, label: string) => page.locator(".ws-readouts > div").filter({ has: page.locator("dt", { hasText: new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`) }) }).locator("dd");
@@ -262,7 +262,7 @@ test.describe("reconnected features: share, language, theory, layers, enlarge", 
   test("before hydration a phone is not shown the desktop arrangement", async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, javaScriptEnabled: false });
     const page = await context.newPage();
-    await page.goto("/circular-motion");
+    await page.goto("/circular-motion?view=advanced");
     await expect(page.locator(".ws-inspector")).toBeHidden();
     await expect(page.locator(".ws-actionbar")).toBeVisible();
     await context.close();

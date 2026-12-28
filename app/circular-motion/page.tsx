@@ -3,6 +3,8 @@ import { socialMetadata } from "@/lib/site-metadata";
 import CircularMotionWorkspace from "@/components/CircularMotionWorkspace";
 import "../lab-c2.css";
 import "../circular-motion-ws.css";
+import "./explore/explore.css";
+import LensExplorer from "@/components/circular-motion/explore/LensExplorer";
 
 export const metadata: Metadata = {
   title: "等速圓周運動｜Kakau Lab",
@@ -16,7 +18,9 @@ export const metadata: Metadata = {
   ...socialMetadata({ title: "等速圓周運動｜Kakau Lab", description: "速率不變為什麼有加速度", locale: "zh_TW" }),
 };
 
-export default async function CircularMotionPage({ searchParams }: { searchParams: Promise<{ s?: string | string[] }> }) {
+export default async function CircularMotionPage({ searchParams }: { searchParams: Promise<{ s?: string | string[]; view?: string | string[] }> }) {
   const params = await searchParams;
-  return <CircularMotionWorkspace share={params.s} locale="zh-TW" />;
+  // A shared setup (`s`) has always opened the analysis workspace, and still does.
+  if (params.s === undefined && params.view !== "advanced") return <LensExplorer formal />;
+  return <CircularMotionWorkspace share={params.s} locale="zh-TW" exploreHref="/circular-motion" />;
 }

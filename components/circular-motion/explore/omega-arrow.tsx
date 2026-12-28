@@ -27,7 +27,7 @@ function OmegaArrowView({ omega, t, r }: { omega: number; t: number; r: number }
   const mid = from + (sense * size) / 2;
   return (
     <g>
-      <g data-testid="omega-arrow" data-sweep={omega.toFixed(2)}>
+      <g data-q="w" data-testid="omega-arrow" data-sweep={omega.toFixed(2)}>
         <path d={path} fill="none" stroke="#6b5200" strokeWidth={r * 0.085} strokeLinecap="round" />
         <polygon points={triangle} fill={Q.omega} stroke="#6b5200" strokeWidth={r * 0.018} strokeLinejoin="round" />
         <path d={path} fill="none" stroke={Q.omega} strokeWidth={r * 0.055} strokeLinecap="round" />

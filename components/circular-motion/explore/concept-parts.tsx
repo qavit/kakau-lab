@@ -26,7 +26,7 @@ export function AngleArrow({ cx = 0, r, from, sweep }: { cx?: number; r: number;
   const [bx, by] = [tx - ux * head, ty - uy * head];
   const corner = (x: number, y: number) => `${snap(x)},${snap(y)}`;
   return (
-    <g data-testid="angle-arrow" data-sweep={sweep.toFixed(3)}>
+    <g data-q="theta" data-testid="angle-arrow" data-sweep={sweep.toFixed(3)}>
       <polyline points={line} fill="none" stroke={Q.angle} strokeWidth={0.08} />
       <polygon points={`${corner(tx, ty)} ${corner(bx - uy * head * 0.5, by + ux * head * 0.5)} ${corner(bx + uy * head * 0.5, by - ux * head * 0.5)}`} fill={Q.angle} />
     </g>
@@ -43,8 +43,8 @@ export function Sweep({ cx = 0, r, from, sweep, angle = true, rim = true, dash }
   const inner = r / 3;
   return (
     <g>
-      {angle && (full ? <circle cx={cx} cy={0} r={inner} fill={`${Q.angle}66`} /> : <path d={`${arcPath(cx, inner, start, size)} L ${cx} 0 Z`} fill={`${Q.angle}66`} />)}
-      {rim && (full ? <circle cx={cx} cy={0} r={r} fill="none" stroke={Q.arc} strokeWidth={0.18} strokeDasharray={dash} /> : <path d={arcPath(cx, r, start, size)} fill="none" stroke={Q.arc} strokeWidth={0.18} strokeDasharray={dash} />)}
+      {angle && (full ? <circle data-q="theta" cx={cx} cy={0} r={inner} fill={`${Q.angle}66`} /> : <path data-q="theta" d={`${arcPath(cx, inner, start, size)} L ${cx} 0 Z`} fill={`${Q.angle}66`} />)}
+      {rim && (full ? <circle data-q="s" cx={cx} cy={0} r={r} fill="none" stroke={Q.arc} strokeWidth={0.18} strokeDasharray={dash} /> : <path data-q="s" d={arcPath(cx, r, start, size)} fill="none" stroke={Q.arc} strokeWidth={0.18} strokeDasharray={dash} />)}
       {angle && <AngleArrow cx={cx} r={inner} from={from} sweep={sweep} />}
     </g>
   );
@@ -53,7 +53,7 @@ export function Sweep({ cx = 0, r, from, sweep, angle = true, rim = true, dash }
 export const point = (cx: number, r: number, a: number): [number, number] => [snap(cx + r * Math.cos(a)), snap(-r * Math.sin(a))];
 export function Radius({ cx = 0, r, angle, dash }: { cx?: number; r: number; angle: number; dash?: string }) {
   const [x, y] = point(cx, r, angle);
-  return <line x1={cx} y1={0} x2={x} y2={y} stroke={Q.radius} strokeWidth={0.06} strokeDasharray={dash} />;
+  return <line data-q="R" x1={cx} y1={0} x2={x} y2={y} stroke={Q.radius} strokeWidth={0.06} strokeDasharray={dash} />;
 }
 /** Name, symbol, unit and definition; relations of this motion are listed apart from the definition. */
 export function Definition({ title, defs, relations, children }: { title: ReactNode; defs: ReactNode; relations?: ReactNode; children?: ReactNode }) {
@@ -71,5 +71,6 @@ export function Definition({ title, defs, relations, children }: { title: ReactN
   );
 }
 
-export const C = ({ q, children }: { q: "radius" | "angle" | "arc" | "time" | "velocity"; children: ReactNode }) => <span className={`q q-${q}`}>{children}</span>;
+const C_Q = { radius: "R", angle: "theta", arc: "s", time: "T", velocity: "v" } as const;
+export const C = ({ q, children }: { q: "radius" | "angle" | "arc" | "time" | "velocity"; children: ReactNode }) => <span className={`q q-${q}`} data-q={C_Q[q]}>{children}</span>;
 export const Fraction = ({ top, bottom }: { top: ReactNode; bottom: ReactNode }) => <span className="ex-frac"><span>{top}</span><span>{bottom}</span></span>;

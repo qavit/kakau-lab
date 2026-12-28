@@ -8,7 +8,7 @@ import { evidencePath } from "./evidence";
  * the screenshots and the Owner's eyes.
  */
 const open = async (page: Page, lang = "") => {
-  await page.goto(`${lang}/circular-motion`);
+  await page.goto(`${lang}/circular-motion${lang ? "" : "?view=advanced"}`);
   await expect(page.locator("main")).toHaveAttribute("data-interactive", "true");
 };
 const t2 = (page: Page) => page.getByRole("slider", { name: /第二時刻/ });

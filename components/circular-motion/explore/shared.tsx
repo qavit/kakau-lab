@@ -8,6 +8,7 @@ import type { Vec2 } from "@/lib/science/circularMotion";
 import { typeset } from "./typeset";
 import { EXPLORE_LIMITS, moveTo, resetBody, step, type Body } from "@/models/circular-motion-explore";
 import { useAngleUnit } from "./settings";
+import { Q } from "./visual";
 
 export const TAU = 2 * Math.PI;
 export const fmt = (x: number, digits = 2) => (Math.abs(x) < 0.5 * 10 ** -digits ? 0 : x).toFixed(digits);
@@ -66,6 +67,8 @@ function worldPoint(svg: SVGSVGElement, e: PointerEvent): [number, number] {
   return [p.x, -p.y];
 }
 
+const VECTOR_Q: Record<string, string> = { [Q.velocity]: "v", [Q.acceleration]: "a", [Q.dv]: "dv" };
+
 export function Vector({ from, to, color, dash, label, testId }: { from: Vec2; to: Vec2; color: string; dash?: string; label?: string; testId?: string }) {
   const [x1, y1, x2, y2] = [from[0], -from[1], to[0], -to[1]];
   const length = Math.hypot(x2 - x1, y2 - y1);
@@ -74,7 +77,7 @@ export function Vector({ from, to, color, dash, label, testId }: { from: Vec2; t
   const h = Math.min(0.38, length * 0.6);
   const [bx, by] = [x2 - ux * h, y2 - uy * h];
   return (
-    <g data-testid={testId}>
+    <g data-testid={testId} data-q={VECTOR_Q[color]}>
       <line x1={x1} y1={y1} x2={bx} y2={by} stroke={color} strokeWidth={0.11} strokeDasharray={dash} />
       <polygon points={`${x2},${y2} ${bx - uy * h * 0.45},${by + ux * h * 0.45} ${bx + uy * h * 0.45},${by - ux * h * 0.45}`} fill={color} />
       {label && typeset(<text className="ex-svg-label" x={x2 + ux * 0.3} y={y2 + uy * 0.3 + 0.12} fill={color} textAnchor="middle">{label}</text>, true)}
@@ -112,7 +115,7 @@ function Bubble({ x, y, text, bounds }: { x: number; y: number; text: string; bo
   );
 }
 
-export function Orbit({ svg, index, body, cx, color, shape = "circle", name, heldRef, onBody, onRadius, onOmega, children, over, coach }: {
+export function Orbit({ svg, index, body, cx, color, shape = "circle", name, heldRef, onBody, onRadius, onOmega, children, over, coach, radiusHeld }: { radiusHeld?: boolean;
   coach?: Coach;
   svg: React.RefObject<SVGSVGElement | null>; index: number; body: Body; cx: number; color: string; shape?: "circle" | "square"; name: string;
   heldRef: React.RefObject<number | null>; onBody: (next: (b: Body) => Body) => void; onRadius: (r: number) => void; onOmega: (w: number) => void; children?: ReactNode;
@@ -194,7 +197,7 @@ export function Orbit({ svg, index, body, cx, color, shape = "circle", name, hel
       <circle cx={cx} cy={0} r={R} fill="none" stroke="#8fb3c9" strokeWidth={0.05} strokeDasharray="0.18 0.14" />
       <circle cx={cx} cy={0} r={R} fill="none" stroke="transparent" strokeWidth={0.7} className="ex-grab" onPointerDown={(e) => start("ring", e)} {...handlers} {...pointing("ring")} />
       {children}
-      <g className="ex-grab ex-focusable" tabIndex={0} role="slider" aria-label={`${name}的半徑`} aria-valuemin={EXPLORE_LIMITS.radius.min} aria-valuemax={EXPLORE_LIMITS.radius.max} aria-valuenow={R} aria-valuetext={`${fmt(R)} 公尺`} onKeyDown={ringKey} onPointerDown={(e) => start("ring", e)} {...handlers} {...pointing("ring")} {...focusing("ring")} data-testid={`ring-${index}`}>
+      <g className="ex-grab ex-focusable" tabIndex={0} role="slider" aria-label={`${name}的半徑`} aria-valuemin={EXPLORE_LIMITS.radius.min} aria-valuemax={EXPLORE_LIMITS.radius.max} aria-valuenow={R} aria-valuetext={`${fmt(R)} 公尺`} onKeyDown={(e) => { if (/^Arrow/.test(e.key)) setPointed({ kind: "ring", keyboard: true }); ringKey(e); }} onPointerDown={(e) => start("ring", e)} {...handlers} {...pointing("ring")} {...focusing("ring")} data-testid={`ring-${index}`}>
         <circle cx={hx} cy={hy} r={0.55} fill="transparent" />
         <rect data-testid={`handle-${index}`} opacity={handle ? 1 : 0} x={hx - 0.17} y={hy - 0.17} width={0.34} height={0.34} fill="#081c2c" stroke={color} strokeWidth={0.08} transform={`rotate(45 ${hx} ${hy})`} />
       </g>
@@ -205,9 +208,9 @@ export function Orbit({ svg, index, body, cx, color, shape = "circle", name, hel
           : <circle cx={x} cy={y} r={0.22} fill={color} stroke="#fff" strokeWidth={0.07} />}
       </g>
       <g pointerEvents="none">{over}</g>
-      {coach && pointed && coach.show[pointed.kind] && (pointed.kind === "body"
+      {coach && pointed && (coach.show[pointed.kind] || (pointed.kind === "ring" && radiusHeld)) && (pointed.kind === "body"
         ? <Bubble x={x} y={y} bounds={coach.bounds} text={pointed.keyboard ? "←→ 移動　↑↓ 角速度" : "拖曳移動　快撥改角速度"} />
-        : <Bubble x={hx} y={hy} bounds={coach.bounds} text={pointed.keyboard ? "↑↓ 改半徑" : "拖曳改半徑"} />)}
+        : <Bubble x={hx} y={hy} bounds={coach.bounds} text={radiusHeld ? "半徑已固定" : pointed.keyboard ? "↑↓ 改半徑" : "拖曳改半徑"} />)}
     </g>
   );
 }
@@ -219,23 +222,25 @@ export function Slider({ label, time, value, min, max, stepBy, unit, onChange }:
   return (
     <label className={time ? "ex-slider ex-timectl" : "ex-slider"}>
       <span>{typeset(<span>{label}</span>)}<b>{typeset(text)}</b></span>
-      <input type="range" min={min} max={max} step={stepBy} value={value} aria-label={label} aria-valuetext={text} onChange={(e) => onChange(Number(e.target.value))} />
+      <input type="range" data-param min={min} max={max} step={stepBy} value={value} aria-label={label} aria-valuetext={text} onChange={(e) => onChange(Number(e.target.value))} />
     </label>
   );
 }
 
-export function Shell({ title, other, children }: { title: string; other: { href: string; label: string }; children: ReactNode }) {
+export function Shell({ title, other, nav, brand, children }: { title: string; other?: { href: string; label: string }; nav?: ReactNode; brand?: ReactNode; children: ReactNode }) {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => { ref.current?.setAttribute("data-interactive", "true"); }, []);
   return (
     <main ref={ref} className="lab-shell lab-c2 ex" lang="zh-Hant">
       <header className="ex-head">
-        <h1>{title}</h1>
-        <nav aria-label="原型切換">
-          <Link className="ex-btn" href="/circular-motion/explore"><LayoutGrid size={18} aria-hidden />總覽</Link>
-          <Link className="ex-btn" href={other.href}>{other.label}</Link>
-          <ThemeToggle />
-        </nav>
+        <div className="ex-brand">{brand}<h1>{title}</h1></div>
+        {nav ?? (
+          <nav aria-label="原型切換">
+            <Link className="ex-btn" href="/circular-motion/explore"><LayoutGrid size={18} aria-hidden />總覽</Link>
+            {other && <Link className="ex-btn" href={other.href}>{other.label}</Link>}
+            <ThemeToggle />
+          </nav>
+        )}
       </header>
       {children}
     </main>
