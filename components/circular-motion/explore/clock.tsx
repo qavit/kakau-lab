@@ -4,8 +4,9 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { ChevronLeft, ChevronRight, Flag, Pause, Play, RotateCcw, Timer } from "lucide-react";
 import { CLOCK, initialClock, seek, setEnd, setFollow, setStart, type Clock } from "@/models/circular-motion-clock";
 import { Term } from "./explain";
-import { deg, fmt, fold } from "./shared";
+import { fmt, fold } from "./shared";
 import { typed } from "./typeset";
+import { angleText, useAngleUnit } from "./settings";
 
 const REDUCED = "(prefers-reduced-motion: reduce)";
 const subscribe = (notify: () => void) => {
@@ -52,6 +53,7 @@ function Track({ label, value, onChange }: { label: string; value: number; onCha
 
 /** `observe` off: the figure defines its own interval from the cursor, so the t₁–t₂ window is not offered. */
 function TimeControlsView({ clock, motion, observe = true }: { clock: ClockApi; motion: { radius: number; omega: number }; observe?: boolean }) {
+  const unit = useAngleUnit();
   const { t, t1, t2 } = clock;
   return (
     <section className="ex-card ex-time ex-timectl" aria-label="時間">
@@ -76,8 +78,8 @@ function TimeControlsView({ clock, motion, observe = true }: { clock: ClockApi; 
       </div>
       </details>}
       <dl className="ex-now" data-testid="now">
-        <div><dt><Term k="theta">角位置 θ(t)</Term></dt><dd>{fmt(deg(fold(motion.omega * t)), 0)}°</dd></div>
-        <div><dt><Term k="dtheta">累積角位移（自 t = 0）</Term></dt><dd>{fmt(motion.omega * t)} rad</dd></div>
+        <div><dt><Term k="theta">角位置 θ(t)</Term></dt><dd>{angleText(fold(motion.omega * t), unit)}</dd></div>
+        <div><dt><Term k="dtheta">累積角位移（自 t = 0）</Term></dt><dd>{angleText(motion.omega * t, unit)}</dd></div>
         <div><dt><Term k="path">累積路程（自 t = 0）</Term></dt><dd>{fmt(motion.radius * Math.abs(motion.omega) * t)} m</dd></div>
       </dl>
     </section>

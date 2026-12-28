@@ -7,7 +7,7 @@ import { TimeControls, type ClockApi } from "./clock";
 import { C, Definition, Fraction, Radius, Sweep, point } from "./concept-parts";
 import { Mark, Note, Term } from "./explain";
 import { OmegaArrow } from "./omega-arrow";
-import { useOmegaView } from "./settings";
+import { angleText, useAngleUnit, useOmegaView } from "./settings";
 import Viewer, { ClockBar } from "./viewer";
 import { Acceleration, Speed } from "./MotionConcepts";
 import { Slider, TAU, arcPath, deg, fmt, fold } from "./shared";
@@ -154,12 +154,11 @@ function DialView({ omega, t, label, detail, testId }: { omega: number; t: numbe
   return (
     <figure className="ex-dial" data-testid={testId}>
       <svg className="ex-mini-stage" viewBox="-2.4 -2.4 4.8 4.8" role="img" aria-label={`${label}，${detail}`}>
-        {omegaView === "disc" ? <OmegaArrow omega={omega} t={t} r={2.2} /> : <>
-          <circle cx={0} cy={0} r={2} fill="none" stroke={Q.guide} strokeWidth={0.04} />
-          <Sweep r={2} from={angle - omega * window} sweep={omega * window} rim={false} />
-          <Radius r={2} angle={angle} />
-          <circle cx={x} cy={y} r={0.2} fill={Q.radius} />
-        </>}
+        <circle cx={0} cy={0} r={2} fill="none" stroke={Q.guide} strokeWidth={0.04} />
+        <Sweep r={2} from={angle - omega * window} sweep={omega * window} rim={false} />
+        <Radius r={2} angle={angle} />
+        {omegaView === "disc" && <OmegaArrow omega={omega} t={t} r={2} />}
+        <circle cx={x} cy={y} r={0.2} fill={Q.radius} />
       </svg>
       <figcaption><b>{label}</b><span>{detail}</span></figcaption>
     </figure>
@@ -234,23 +233,20 @@ function AngularVelocityView({ clock, motion, setMotion, time }: { clock: ClockA
   const { t, t1, t2 } = clock;
   const i = interval(w, R, t1, t2);
   const omegaView = useOmegaView();
+  const unit = useAngleUnit();
   return (
     <div className="ex-grid">
       <div className="ex-main">
         <Viewer className="ex-stage ex-square ex-single" box={[-3.6, -3.6, 7.2, 7.2]} label="時間間隔內掃過的角" bar={<ClockBar clock={clock} />}>
-            {omegaView === "disc" ? <>
-            <OmegaArrow omega={w} t={t} r={3} />
-            <Mark k="omega" x={-1} y={1} />
-          </> : <>
-            <circle cx={0} cy={0} r={3} fill="none" stroke={Q.guide} strokeWidth={0.04} strokeDasharray="0.18 0.14" />
-              <Sweep r={3} from={w * t1} sweep={i.dtheta} rim={false} />
-              <SecondSlices omega={w} t={t} />
-              <Radius r={3} angle={w * t1} dash="0.14 0.1" />
-              <Radius r={3} angle={w * t2} />
-              <circle cx={point(0, 3, w * t)[0]} cy={point(0, 3, w * t)[1]} r={0.2} fill={Q.radius} />
-              <Mark k="dtheta" x={0.55} y={-0.55} />
-              <Mark k="omega" x={-0.7} y={0.5} />
-          </>}
+          <circle cx={0} cy={0} r={3} fill="none" stroke={Q.guide} strokeWidth={0.04} strokeDasharray="0.18 0.14" />
+          <Sweep r={3} from={w * t1} sweep={i.dtheta} rim={false} />
+          {omegaView === "slices" && <SecondSlices omega={w} t={t} />}
+          <Radius r={3} angle={w * t1} dash="0.14 0.1" />
+          <Radius r={3} angle={w * t2} />
+          {omegaView === "disc" && <OmegaArrow omega={w} t={t} r={3} />}
+          <circle cx={point(0, 3, w * t)[0]} cy={point(0, 3, w * t)[1]} r={0.2} fill={Q.radius} />
+          <Mark k="dtheta" x={0.55} y={-0.55} />
+          <Mark k="omega" x={-0.7} y={0.5} />
         </Viewer>
         {time}
       </div>
@@ -263,16 +259,16 @@ function AngularVelocityView({ clock, motion, setMotion, time }: { clock: ClockA
           relations={<>θ(t) = ωt　ω = ±2π / T</>}>
           <AngleGraph omega={w} t={t} t1={t1} t2={t2} />
           {Math.abs(i.dtheta) >= TAU && <p className="ex-muted">Δθ 已超過一整圈，箭頭往外繞圈；轉過的總角度就是 |Δθ|。</p>}
-          <Note>{omegaView === "disc" ? "橘色箭頭轉過的角，就是每 1 s 轉過的角。圖中斜率就是 ω，取任何區間都一樣。" : "圓上每一紫格是 1 s 轉過的角：ω 越大格子越寬。圖中斜率就是 ω，取任何區間都一樣。"}</Note>
+          <Note>{omegaView === "disc" ? "扇形是時間間隔內的角位移；質點前方的粗箭頭是接下來 1 s 轉過的角。圖中斜率就是 ω，取任何區間都一樣。" : "圓上每一紫格是 1 s 轉過的角：ω 越大格子越寬。圖中斜率就是 ω，取任何區間都一樣。"}</Note>
           <Slider label="角速度 ω（正為逆時針）" value={w} min={OMEGA.min} max={OMEGA.max} stepBy={0.1} unit="rad/s" onChange={(omega) => setMotion({ radius: R, omega })} />
         </Definition>
       </aside>
       <section className="ex-card ex-wide" aria-label="比較：不同角速度">
         <h2>角速度的大小比較</h2>
-        <Note>{omegaView === "disc" ? "箭頭彎過的角度，是它每 1 s 轉過的角。" : "扇形是最近 1 s 掃過的角。"}</Note>
+        <Note>{omegaView === "disc" ? "扇形是最近 1 s 掃過的角，粗箭頭是接下來 1 s 轉過的角。" : "扇形是最近 1 s 掃過的角。"}</Note>
         <div className="ex-dials">
-          {[0.5, 1.5, 3].map((k) => <Dial key={k} omega={k} t={t} label={`ω = ${k} rad/s`} detail={`每秒 ${fmt(deg(k), 0)}°`} />)}
-          <Dial omega={w} t={t} label={`目前 ω = ${fmt(w, 1)}`} detail={w === 0 ? "靜止" : `${w < 0 ? "順時針" : "逆時針"}，每秒 ${fmt(deg(Math.abs(w)), 0)}°`} testId="own-dial" />
+          {[0.5, 1.5, 3].map((k) => <Dial key={k} omega={k} t={t} label={`ω = ${k} rad/s`} detail={`每秒 ${angleText(k, unit)}`} />)}
+          <Dial omega={w} t={t} label={`目前 ω = ${fmt(w, 1)}`} detail={w === 0 ? "靜止" : `${w < 0 ? "順時針" : "逆時針"}，每秒 ${angleText(Math.abs(w), unit)}`} testId="own-dial" />
         </div>
       </section>
     </div>

@@ -57,7 +57,9 @@ test("B: moving the body by keyboard links arc, radius and angle", async ({ page
   await page.getByTestId("body-0").focus();
   for (let i = 0; i < 18; i++) await page.keyboard.press("ArrowLeft"); // 90°
   await expect(page.getByTestId("eq")).toContainText("3.14 m = 2.00 m × 1.57");
-  await page.getByRole("button", { name: "改用度" }).click();
+  await expect(page.getByTestId("theta")).toContainText("1.57 rad");
+  await page.getByRole("button", { name: "設定" }).click();
+  await page.getByRole("radio", { name: "度", exact: true }).check();
   await expect(page.getByTestId("theta")).toContainText("90°");
 });
 
@@ -307,6 +309,9 @@ test("concept ω as an arrow: the arrow is one second of turning, and the choice
   await page.getByRole("button", { name: "角速度", exact: true }).click();
   const arrow = page.locator(".ex-stage").getByTestId("omega-arrow");
   await slider(page, "角速度 ω（正為逆時針）").fill("2.5");
+  // The particle and its angular displacement stay in the figure with the arrow.
+  await seek(page, 1);
+  await expect(page.locator(".ex-stage").getByTestId("angle-arrow")).toHaveAttribute("data-sweep", "2.500");
   await expect(arrow).toHaveAttribute("data-sweep", "2.50");
   await slider(page, "角速度 ω（正為逆時針）").fill("-0.5");
   await expect(arrow).toHaveAttribute("data-sweep", "-0.50");
@@ -371,4 +376,18 @@ test("gesture help appears beside what is pointed at, until the gesture has been
   await page.getByRole("button", { name: "解說", exact: true }).click();
   await body().hover();
   await expect(page.getByTestId("coach")).toBeVisible();
+});
+
+test("the angle unit is chosen in settings and applies to angle readouts, not to rad/s", async ({ page }) => {
+  await open(page, "lens");
+  await page.getByRole("button", { name: "角速度", exact: true }).click();
+  await seek(page, 2);
+  const now = page.getByTestId("now");
+  await expect(now).toContainText("2.00 rad");
+  await page.getByRole("button", { name: "設定" }).click();
+  await page.getByRole("radio", { name: "度", exact: true }).check();
+  await expect(now).toContainText("115°");
+  await expect(now).not.toContainText("rad");
+  await expect(page.getByTestId("own-dial")).toContainText("每秒 57°");
+  await expect(page.getByTestId("ratio")).toContainText("rad/s");
 });

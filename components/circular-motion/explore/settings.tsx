@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Settings } from "lucide-react";
+import { deg, fmt } from "./shared";
 
 export type OmegaView = "disc" | "slices";
-const KEY = "kakau-ucm-omega-view";
+export type AngleUnit = "rad" | "deg";
 const CHANGED = "kakau-ucm-settings";
 
 const subscribe = (notify: () => void) => {
@@ -12,22 +13,45 @@ const subscribe = (notify: () => void) => {
   window.addEventListener("storage", notify);
   return () => { window.removeEventListener(CHANGED, notify); window.removeEventListener("storage", notify); };
 };
-/** The choice for this session when storage is unavailable. */
-let fallback: OmegaView = "disc";
-const read = (): OmegaView => {
-  try { return window.localStorage.getItem(KEY) === "slices" ? "slices" : "disc"; } catch { return fallback; }
-};
 
-export const useOmegaView = () => useSyncExternalStore(subscribe, read, () => "disc" as OmegaView);
-function setOmegaView(view: OmegaView) {
-  fallback = view;
-  try { window.localStorage.setItem(KEY, view); } catch { /* private mode: keep it for this session */ }
-  window.dispatchEvent(new Event(CHANGED));
+/** A choice kept in this browser; the first option is the default. */
+function setting<T extends string>(key: string, options: readonly [T, T]) {
+  /** The choice for this session when storage is unavailable. */
+  let fallback: T = options[0];
+  const read = (): T => {
+    try { return window.localStorage.getItem(key) === options[1] ? options[1] : options[0]; } catch { return fallback; }
+  };
+  return {
+    use: () => useSyncExternalStore(subscribe, read, () => options[0]),
+    set: (value: T) => {
+      fallback = value;
+      try { window.localStorage.setItem(key, value); } catch { /* private mode: keep it for this session */ }
+      window.dispatchEvent(new Event(CHANGED));
+    },
+  };
+}
+
+const omegaView = setting<OmegaView>("kakau-ucm-omega-view", ["disc", "slices"]);
+const angleUnit = setting<AngleUnit>("kakau-ucm-angle-unit", ["rad", "deg"]);
+export const useOmegaView = omegaView.use;
+export const useAngleUnit = angleUnit.use;
+
+/** An angle held in radians, written in the chosen unit. */
+export const angleText = (rad: number, unit: AngleUnit) => (unit === "rad" ? `${fmt(rad)} rad` : `${fmt(deg(rad), 0)}°`);
+
+function Choice<T extends string>({ title, name, value, options, onChange }: { title: string; name: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
+  return (
+    <div role="radiogroup" aria-label={title}>
+      <p>{title}</p>
+      {options.map(([v, label]) => <label key={v}><input type="radio" name={name} checked={value === v} onChange={() => onChange(v)} />{label}</label>)}
+    </div>
+  );
 }
 
 export function SettingsMenu() {
   const [open, setOpen] = useState(false);
   const view = useOmegaView();
+  const unit = useAngleUnit();
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -43,10 +67,8 @@ export function SettingsMenu() {
       {open && (
         <fieldset className="ex-settings-panel">
           <legend className="ex-sr">設定</legend>
-          <p>角速度表示</p>
-          {([["disc", "旋轉箭頭"], ["slices", "每秒色帶"]] as const).map(([value, label]) => (
-            <label key={value}><input type="radio" name="omega-view" checked={view === value} onChange={() => setOmegaView(value)} />{label}</label>
-          ))}
+          <Choice title="角度單位" name="angle-unit" value={unit} options={[["rad", "弧度"], ["deg", "度"]]} onChange={angleUnit.set} />
+          <Choice title="角速度表示" name="omega-view" value={view} options={[["disc", "角速度箭頭"], ["slices", "每秒色帶"]]} onChange={omegaView.set} />
         </fieldset>
       )}
     </div>

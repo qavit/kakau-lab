@@ -10,7 +10,7 @@ import Concepts from "./Concepts";
 import { useClock } from "./clock";
 import { Sweep } from "./concept-parts";
 import { ExplainRoot, Mark, Note, Term } from "./explain";
-import { SettingsMenu } from "./settings";
+import { SettingsMenu, angleText, useAngleUnit, type AngleUnit } from "./settings";
 import Viewer from "./viewer";
 import { Q } from "./visual";
 import { WORDS } from "./words";
@@ -35,7 +35,7 @@ export default function LensExplorer() {
   const { bodies, setBodies, playing, setPlaying, heldRef, reset, rate, setRate, stepOnce } = useBodies(() => [makeBody(2, 1)]);
   const clock = useClock();
   const [lens, setLens] = useState<Lens>("angle");
-  const [unit, setUnit] = useState<"rad" | "deg">("rad");
+  const unit = useAngleUnit();
   const [keepSpeed, setKeepSpeed] = useState(false);
   const [lock, setLock] = useState<Lock>("omega");
   const [dt, setDt] = useState(1);
@@ -113,7 +113,7 @@ export default function LensExplorer() {
 
         <aside className="ex-side">
           <section className="ex-card ex-readout" aria-live="off" aria-label="看到的量">
-            {lens === "angle" && <AngleLens views={views} unit={unit} toggle={() => setUnit(unit === "rad" ? "deg" : "rad")} />}
+            {lens === "angle" && <AngleLens views={views} unit={unit} />}
             {lens === "lap" && <LapLens views={views} />}
             {lens === "v" && <SpeedLens views={views} />}
             {lens === "a" && <AccelerationLens views={views} />}
@@ -226,9 +226,8 @@ const radiusRow = (views: View[]): Row => ({ key: "R", label: <Term k="R">半徑
 const omegaRow = (views: View[]): Row => ({ key: "w", label: <Term k="omega">角速度 ω</Term>, unit: "rad/s", values: views.map((v) => Math.abs(v.b.omega)) });
 const speedRow = (views: View[]): Row => ({ key: "v", label: <Term k="v">切線速率 v</Term>, unit: "m/s", values: views.map((v) => v.kin.speed) });
 
-function AngleLensView({ views, unit, toggle }: { views: View[]; unit: "rad" | "deg"; toggle: () => void }) {
+function AngleLensView({ views, unit }: { views: View[]; unit: AngleUnit }) {
   const two = views.length > 1;
-  const theta = (v: View) => (unit === "rad" ? `${fmt(v.angle)} rad` : `${fmt(deg(v.angle), 0)}°`);
   const [first] = views;
   return (
     <>
@@ -249,7 +248,7 @@ function AngleLensView({ views, unit, toggle }: { views: View[]; unit: "rad" | "
           { key: "path", label: <Term k="path">累積路程</Term>, unit: "m", values: views.map((v) => v.b.path), digits: 1 },
         ]} />
       )}
-      <p data-testid="theta">{two ? "" : <><Term k="theta">角位置</Term> θ = {theta(first)}　</>}<button type="button" className="ex-btn" onClick={toggle}>改用{unit === "rad" ? "度" : "弧度"}</button></p>
+      {!two && <p data-testid="theta"><Term k="theta">角位置</Term> θ = {angleText(first.angle, unit)}</p>}
       <Note>{two ? "兩條尺的刻度都以各自的半徑為一格。" : "同一角度下，半徑越大弧越長；弧長是幾個半徑則不變。"}</Note>
     </>
   );
