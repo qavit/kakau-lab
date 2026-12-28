@@ -131,11 +131,10 @@ html[data-mode="dark"] .ex { --q-angle: #ffb454; --q-arc: #4ade9f; --q-time: #c3
 .ex-bar-m { display: block; height: .75rem; background: #0d2b41; border-radius: .25rem; overflow: hidden; margin: .25rem 0; } .ex-bar-m i { display: block; height: 100%; }
 @media (max-width: 36rem) { .ex-three { gap: .25rem; } .ex-three figcaption { font-size: .75rem; } }
 .ex .ex-seg button { display: inline-flex; align-items: center; justify-content: center; gap: .375rem; }
-.ex-slider-name { display: inline-flex; align-items: center; gap: .375rem; }
 /* Everything that acts on time takes the time colour. */
 .ex .ex-timectl input[type="range"], .ex .ex-time input[type="checkbox"] { accent-color: var(--q-time); }
 .ex .ex-timectl .ex-btn, .ex .ex-btn.ex-timectl, .ex .ex-timectl select { border-color: var(--q-time); color: var(--q-time); }
 .ex .ex-timectl .ex-play { background: color-mix(in srgb, var(--q-time) 16%, transparent); }
-.ex .ex-timectl summary svg, .ex .ex-slider.ex-timectl svg { color: var(--q-time); }
+.ex .ex-timectl summary svg { color: var(--q-time); }
 .ex-toast { position: fixed; z-index: 40; left: 50%; bottom: 1.25rem; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 2rem); margin: 0; padding: .625rem 1rem; border-radius: 2rem; background: var(--lc-text); color: var(--lc-raised); font-size: .875rem; pointer-events: none; box-shadow: 0 .5rem 1.5rem #0006; }
-@media (max-width: 36rem) { .ex .ex-concepts button { flex-direction: column; gap: .125rem; padding: .375rem .25rem; font-size: .8125rem; } .ex .ex-mode button { gap: .25rem; } }
+@media (max-width: 36rem) { .ex .ex-mode button { gap: .25rem; } }

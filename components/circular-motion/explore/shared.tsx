@@ -169,10 +169,10 @@ export function Orbit({ svg, index, body, cx, color, shape = "circle", name, hel
   );
 }
 
-export function Slider({ label, icon, time, value, min, max, stepBy, unit, onChange }: { icon?: ReactNode; time?: boolean; label: string; value: number; min: number; max: number; stepBy: number; unit: string; onChange: (v: number) => void }) {
+export function Slider({ label, time, value, min, max, stepBy, unit, onChange }: { time?: boolean; label: string; value: number; min: number; max: number; stepBy: number; unit: string; onChange: (v: number) => void }) {
   return (
     <label className={time ? "ex-slider ex-timectl" : "ex-slider"}>
-      <span><span className="ex-slider-name">{icon}{label}</span><b>{fmt(value)} {unit}</b></span>
+      <span>{label}<b>{fmt(value)} {unit}</b></span>
       <input type="range" min={min} max={max} step={stepBy} value={value} aria-label={label} aria-valuetext={`${fmt(value)} ${unit}`} onChange={(e) => onChange(Number(e.target.value))} />
     </label>
   );

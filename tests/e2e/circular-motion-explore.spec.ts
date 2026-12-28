@@ -143,14 +143,16 @@ test("B: two bodies fit on a phone", async ({ page }) => {
 const seek = (page: Page, t: number) => page.getByLabel("時間 t", { exact: true }).fill(String(t));
 const slider = (page: Page, name: string) => page.getByLabel(name, { exact: true });
 
-test("concept Δθ: arc over radius, signed, beyond a full turn", async ({ page }) => {
+test("concept Δθ: arc over radius, signed, beyond a full turn, with no angular velocity", async ({ page }) => {
   await open(page, "lens");
-  await seek(page, 4);
-  // R = 2 m, ω = 1 rad/s, 4 s: s = 8 m, Δθ = 4 rad.
+  await expect(page.getByRole("slider")).toHaveCount(2);
+  await expect(page.locator("main")).not.toContainText("角速度 ω");
+  await slider(page, "角位移 Δθ（正為逆時針）").fill("4");
+  // R = 2 m, Δθ = 4 rad: s = 8 m.
   await expect(page.getByTestId("definition")).toContainText("8.00 m2.00 m");
-  await expect(page.getByTestId("dtheta")).toContainText("4.00 rad（229°）");
-  await slider(page, "角速度 ω（正為逆時針）").fill("-3");
-  // −12 rad is more than one turn; the path stays positive (24 m).
+  await expect(page.getByTestId("dtheta")).toContainText("4.00 rad = 229°");
+  await slider(page, "角位移 Δθ（正為逆時針）").fill("-12");
+  // More than one turn clockwise; the arc length stays positive (24 m).
   await expect(page.getByTestId("dtheta")).toContainText("-12.00 rad");
   await expect(page.getByTestId("definition")).toContainText("24.00 m2.00 m");
 });
@@ -242,9 +244,8 @@ test("concept a: the average approaches the instantaneous value, and vanishes ov
 test("the angle arrow turns through exactly Δθ, and the card stays on screen", async ({ page }) => {
   await open(page, "lens");
   const arrow = page.getByTestId("angle-arrow").first();
-  await seek(page, 2);
   await expect(arrow).toHaveAttribute("data-sweep", "2.000");
-  await seek(page, 9);
+  await slider(page, "角位移 Δθ（正為逆時針）").fill("9");
   await expect(arrow).toHaveAttribute("data-sweep", "9.000");
   await page.getByRole("button", { name: "解說", exact: true }).click();
   await expect(page.getByRole("status")).toBeVisible();

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type PointerEvent, type ReactNode } from "react";
-import { MoveUpRight, Radius as Radius_, RefreshCw, RotateCcw, RotateCw, Square, Target, Timer, type LucideIcon } from "lucide-react";
+import { RotateCcw, RotateCw, Square } from "lucide-react";
 import { CLOCK, cycles, interval } from "@/models/circular-motion-clock";
 import { TimeControls, type ClockApi } from "./clock";
 import { C, Definition, Fraction, Radius, Sweep, point } from "./concept-parts";
@@ -11,11 +11,13 @@ import { Slider, TAU, deg, fmt, fold } from "./shared";
 import { Q } from "./visual";
 
 type Concept = "rad" | "omega" | "period" | "speed" | "acc";
-const CONCEPTS: [Concept, string, LucideIcon][] = [["rad", "角位移與弧度", Radius_], ["omega", "角速度", RefreshCw], ["period", "週期與頻率", Timer], ["speed", "切線速率與速度", MoveUpRight], ["acc", "加速度", Target]];
+const CONCEPTS: [Concept, string][] = [["rad", "角位移與弧度"], ["omega", "角速度"], ["period", "週期與頻率"], ["speed", "切線速率與速度"], ["acc", "加速度"]];
 const ICON = 18;
 const OMEGA = { min: -3, max: 3 };
 /** Metres shown across a ruler: one full turn of the largest radius, whatever is selected. */
 const RULER_M = TAU * 3;
+/** Two turns either way. */
+const ANGLE_MAX = 12.56;
 
 interface Motion { radius: number; omega: number }
 
@@ -24,6 +26,7 @@ export default function Concepts({ clock }: { clock: ClockApi }) {
   const [concept, setConcept] = useState<Concept>("rad");
   const [motion, setMotion] = useState<Motion>({ radius: 2, omega: 1 });
   const [accel, setAccel] = useState({ radius: 2, omega: 1.5, dt: 1 });
+  const [swept, setSwept] = useState(2);
   const [period, setPeriod] = useState<{ T: number; turn: 1 | -1 | 0 }>({ T: 3, turn: 1 });
   const byPeriod = { radius: 2, omega: (period.turn * TAU) / period.T };
   const active = concept === "period" ? byPeriod : concept === "acc" ? accel : motion;
@@ -31,9 +34,9 @@ export default function Concepts({ clock }: { clock: ClockApi }) {
   return (
     <>
       <div className="ex-seg ex-concepts" role="group" aria-label="認識哪個物理量">
-        {CONCEPTS.map(([k, label, Icon]) => <button key={k} type="button" aria-pressed={concept === k} onClick={() => setConcept(k)}><Icon size={ICON} aria-hidden />{label}</button>)}
+        {CONCEPTS.map(([k, label]) => <button key={k} type="button" aria-pressed={concept === k} onClick={() => setConcept(k)}>{label}</button>)}
       </div>
-      {concept === "rad" && <Radian clock={clock} motion={motion} setMotion={setMotion} time={time} />}
+      {concept === "rad" && <Radian radius={motion.radius} setRadius={(radius) => setMotion({ ...motion, radius })} dtheta={swept} setDtheta={setSwept} />}
       {concept === "omega" && <AngularVelocity clock={clock} motion={motion} setMotion={setMotion} time={time} />}
       {concept === "period" && <Period clock={clock} period={period} setPeriod={setPeriod} time={time} />}
       {concept === "speed" && <Speed clock={clock} motion={motion} setMotion={setMotion} time={time} />}
@@ -67,38 +70,32 @@ function ArcRuler({ radius, path, label }: { radius: number; path: number; label
   );
 }
 
-function Radian({ clock, motion, setMotion, time }: { clock: ClockApi; motion: Motion; setMotion: (m: Motion) => void; time: ReactNode }) {
-  const { radius: R, omega: w } = motion;
-  const { t1, t2 } = clock;
-  const i = interval(w, R, t1, t2);
-  const from = w * t1;
-  const to = w * t2;
-  const size = Math.abs(i.dtheta);
+function Radian({ radius: R, setRadius, dtheta, setDtheta }: { radius: number; setRadius: (r: number) => void; dtheta: number; setDtheta: (a: number) => void }) {
+  const size = Math.abs(dtheta);
+  const path = R * size;
   const turns = Math.floor(size / TAU + 1e-9);
   const svg = useRef<SVGSVGElement>(null);
-  /** Dragging the end of the arc moves the end of the observation, by the angle dragged. */
+  /** Dragging the end of the arc turns it by the angle dragged, so whole turns accumulate. */
   const drag = (e: PointerEvent) => {
-    if (w === 0 || !svg.current || !(e.buttons & 1)) return;
+    if (!svg.current || !(e.buttons & 1)) return;
     const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.current.getScreenCTM()!.inverse());
-    const delta = Math.atan2(-p.y, p.x) - to;
-    const t = Math.max(t1, Math.min(CLOCK.max, t2 + (delta - TAU * Math.round(delta / TAU)) / w));
-    clock.scrub(t);
-    clock.end(t);
-    clock.setFollow(true);
+    const delta = Math.atan2(-p.y, p.x) - dtheta;
+    const next = dtheta + delta - TAU * Math.round(delta / TAU);
+    setDtheta(Math.round(Math.max(-ANGLE_MAX, Math.min(ANGLE_MAX, next)) * 100) / 100);
   };
-  const [hx, hy] = point(0, R, to);
-  const [mx, my] = point(0, R + 0.5, from + i.dtheta / 2);
+  const [hx, hy] = point(0, R, dtheta);
+  const [mx, my] = point(0, R + 0.5, dtheta / 2);
   return (
     <div className="ex-grid">
       <div className="ex-main">
         <div className="ex-stage ex-square ex-single">
           <svg ref={svg} viewBox="-4.2 -4.2 8.4 8.4" role="group" aria-label="半徑掃過的角與對應的弧">
             <circle cx={0} cy={0} r={R} fill="none" stroke={Q.guide} strokeWidth={0.04} strokeDasharray="0.18 0.14" />
-            <Sweep r={R} from={from} sweep={i.dtheta} />
-            <Radius r={R} angle={from} dash="0.14 0.1" />
-            <Radius r={R} angle={to} />
+            <Sweep r={R} from={0} sweep={dtheta} />
+            <Radius r={R} angle={0} dash="0.14 0.1" />
+            <Radius r={R} angle={dtheta} />
             {Array.from({ length: Math.min(6, Math.floor(size + 1e-9)) }, (_, k) => k + 1).map((k) => {
-              const a = from + Math.sign(i.dtheta) * k;
+              const a = Math.sign(dtheta) * k;
               const [x, y] = point(0, R, a);
               const [lx, ly] = point(0, R - 0.38, a);
               return <g key={k}><circle cx={x} cy={y} r={0.09} fill={Q.radius} /><text className="ex-svg-label" x={lx} y={ly + 0.12} fill={Q.radius} textAnchor="middle">{k}</text></g>;
@@ -108,23 +105,23 @@ function Radian({ clock, motion, setMotion, time }: { clock: ClockApi; motion: M
               <circle cx={hx} cy={hy} r={0.7} fill="transparent" />
               <circle cx={hx} cy={hy} r={0.22} fill={Q.radius} stroke="#081c2c" strokeWidth={0.06} />
             </g>
-            <Mark k="R" x={point(0, R * 0.55, to)[0]} y={point(0, R * 0.55, to)[1]} />
+            <Mark k="R" x={point(0, R * 0.55, dtheta)[0]} y={point(0, R * 0.55, dtheta)[1]} />
             <Mark k="dtheta" x={0.55} y={-0.55} />
             <Mark k="s" x={mx + 0.45} y={my - 0.3} />
           </svg>
         </div>
-        {time}
       </div>
       <aside className="ex-side">
         <Definition
           title={<><Term k="dtheta">角位移 <C q="angle">Δθ</C></Term>　<Term k="rad">弧度 rad</Term></>}
-          defs={<><C q="angle">Δθ</C> = <Fraction top={<C q="arc">s</C>} bottom={<C q="radius">R</C>} /> = <Fraction top={<C q="arc">{fmt(i.path)} m</C>} bottom={<C q="radius">{fmt(R)} m</C>} /> = <b><C q="angle">{fmt(size)} rad</C></b></>}
-          relations={<><C q="angle">Δθ</C> = ω <C q="time">Δt</C>，本次 <b data-testid="dtheta">{fmt(i.dtheta)} rad（{fmt(deg(i.dtheta), 0)}°）</b></>}>
+          defs={<><C q="angle">Δθ</C> = <Fraction top={<C q="arc">s</C>} bottom={<C q="radius">R</C>} /> = <Fraction top={<C q="arc">{fmt(path)} m</C>} bottom={<C q="radius">{fmt(R)} m</C>} /> = <b><C q="angle">{fmt(size)} rad</C></b></>}
+          >
+          <p className="ex-relation" data-testid="dtheta">{fmt(dtheta)} rad = {fmt(deg(dtheta), 0)}°</p>
           <p><Term k="s">弧長 <C q="arc">s</C></Term> 拉直，用<Term k="R">半徑 <C q="radius">R</C></Term> 一段一段量：</p>
-          <ArcRuler radius={R} path={i.path} />
-          <p className="ex-muted">{turns > 0 ? `已超過 ${turns} 整圈；角位移照實累加，角位置則回到相同方向。` : w < 0 ? "順時針：Δθ 為負；弧長仍為正。" : w === 0 ? "ω = 0：靜止，沒有角位移，也沒有弧長。" : "白色刻線每一格是一個半徑長。"}</p>
-          <Slider label="半徑 R" icon={<Radius_ size={16} aria-hidden />} value={R} min={0.5} max={3} stepBy={0.1} unit="m" onChange={(radius) => setMotion({ radius, omega: w })} />
-          <Slider label="角速度 ω（正為逆時針）" icon={<RefreshCw size={16} aria-hidden />} value={w} min={OMEGA.min} max={OMEGA.max} stepBy={0.1} unit="rad/s" onChange={(omega) => setMotion({ radius: R, omega })} />
+          <ArcRuler radius={R} path={path} />
+          <p className="ex-muted">{turns > 0 ? `已超過 ${turns} 整圈；角位移照實累加，位置則回到相同方向。` : dtheta < 0 ? "順時針：Δθ 為負；弧長仍為正。" : dtheta === 0 ? "沒有轉動：角位移與弧長都是零。" : "白色刻線每一格是一個半徑長。"}</p>
+          <Slider label="半徑 R" value={R} min={0.5} max={3} stepBy={0.1} unit="m" onChange={setRadius} />
+          <Slider label="角位移 Δθ（正為逆時針）" value={dtheta} min={-ANGLE_MAX} max={ANGLE_MAX} stepBy={0.01} unit="rad" onChange={setDtheta} />
         </Definition>
       </aside>
       <section className="ex-card ex-wide" aria-label="比較：同一角位移，不同半徑">
@@ -132,10 +129,10 @@ function Radian({ clock, motion, setMotion, time }: { clock: ClockApi; motion: M
         <div className="ex-compare-rad">
           <svg className="ex-mini-stage" viewBox="-3.4 -3.4 6.8 6.8" role="img" aria-label="三個同心圓弧掃過相同的角">
             {[[3, "0.08 0.1"], [2, "0.35 0.15"], [1, undefined]].map(([r, dash]) => (
-              <g key={r}><circle cx={0} cy={0} r={r as number} fill="none" stroke={Q.guide} strokeWidth={0.03} /><Sweep r={r as number} from={from} sweep={i.dtheta} angle={r === 3} dash={dash as string | undefined} /></g>
+              <g key={r}><circle cx={0} cy={0} r={r as number} fill="none" stroke={Q.guide} strokeWidth={0.03} /><Sweep r={r as number} from={0} sweep={dtheta} angle={r === 3} dash={dash as string | undefined} /></g>
             ))}
-            <Radius r={3} angle={from} dash="0.14 0.1" />
-            <Radius r={3} angle={to} />
+            <Radius r={3} angle={0} dash="0.14 0.1" />
+            <Radius r={3} angle={dtheta} />
           </svg>
           <div>
             {[1, 2, 3].map((r) => <ArcRuler key={r} radius={r} path={r * size} label={`R = ${r} m：s = ${fmt(r * size)} m`} />)}
@@ -197,7 +194,7 @@ function AngularVelocity({ clock, motion, setMotion, time }: { clock: ClockApi; 
           </div>
           {Math.abs(i.dtheta) >= TAU && <p className="ex-muted">Δθ 已超過一整圈，箭頭往外繞圈；轉過的總角度就是 |Δθ|。</p>}
           <p className="ex-muted">讓時間走：Δθ 和 Δt 一起變長，比值不變。改起點、終點也一樣。</p>
-          <Slider label="角速度 ω（正為逆時針）" icon={<RefreshCw size={16} aria-hidden />} value={w} min={OMEGA.min} max={OMEGA.max} stepBy={0.1} unit="rad/s" onChange={(omega) => setMotion({ radius: R, omega })} />
+          <Slider label="角速度 ω（正為逆時針）" value={w} min={OMEGA.min} max={OMEGA.max} stepBy={0.1} unit="rad/s" onChange={(omega) => setMotion({ radius: R, omega })} />
         </Definition>
       </aside>
       <section className="ex-card ex-wide" aria-label="比較：不同角速度">
@@ -280,7 +277,7 @@ function Period({ clock, period, setPeriod, time }: { clock: ClockApi; period: {
               : <> = <Fraction top={<>{fmt(N)} 週</>} bottom={<C q="time">{fmt(dt, 1)} s</C>} /> = <b data-testid="ratio">{fmt(N / dt, 3)} Hz</b></>}</p>
           </>}
           relations={<>f = 1 / T　T = 2π / |ω|{own !== null && <>，本次 ω = <b>{fmt((period.turn * TAU) / own)} rad/s</b></>}</>}>
-          <Slider label="週期 T" time icon={<Timer size={16} aria-hidden />} value={period.T} min={0.5} max={8} stepBy={0.5} unit="s" onChange={(T) => setPeriod({ T, turn: period.turn || 1 })} />
+          <Slider label="週期 T" time value={period.T} min={0.5} max={8} stepBy={0.5} unit="s" onChange={(T) => setPeriod({ T, turn: period.turn || 1 })} />
           <div className="ex-seg" role="group" aria-label="轉向">
             {([[1, "逆時針", RotateCcw], [-1, "順時針", RotateCw], [0, "靜止", Square]] as const).map(([turn, label, Icon]) => <button key={turn} type="button" aria-pressed={period.turn === turn} onClick={() => setPeriod({ T: period.T, turn })}><Icon size={ICON} aria-hidden />{label}</button>)}
           </div>

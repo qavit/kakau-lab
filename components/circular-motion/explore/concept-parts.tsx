@@ -55,14 +55,16 @@ export function Radius({ cx = 0, r, angle, dash }: { cx?: number; r: number; ang
   return <line x1={cx} y1={0} x2={x} y2={y} stroke={Q.radius} strokeWidth={0.06} strokeDasharray={dash} />;
 }
 /** Name, symbol, unit and definition; relations of this motion are listed apart from the definition. */
-export function Definition({ title, defs, relations, children }: { title: ReactNode; defs: ReactNode; relations: ReactNode; children?: ReactNode }) {
+export function Definition({ title, defs, relations, children }: { title: ReactNode; defs: ReactNode; relations?: ReactNode; children?: ReactNode }) {
   return (
     <section className="ex-card ex-def-card">
       <h2>{title}</h2>
       <p className="ex-kind">定義</p>
       <div className="ex-formula" data-testid="definition">{defs}</div>
-      <p className="ex-kind">等速圓周運動中的關係（不是定義）</p>
-      <div className="ex-relation">{relations}</div>
+      {relations && <>
+        <p className="ex-kind">等速圓周運動中的關係（不是定義）</p>
+        <div className="ex-relation">{relations}</div>
+      </>}
       {children}
     </section>
   );

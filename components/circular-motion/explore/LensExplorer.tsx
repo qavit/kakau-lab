@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
-import { CircleHelp, Diff, Hand, MoveUpRight, Radius, Ruler, StepForward, Target, Timer } from "lucide-react";
+import { CircleHelp, Hand, Ruler, StepForward } from "lucide-react";
 import { EXPLORE_LIMITS as L, applyLock, makeBody, resetBody, setOmega, setRadius, type Body, type Lock } from "@/models/circular-motion-explore";
 import { compareInstants, magnitude, ucmKinematics, ucmPeriod, type UcmKinematics, type Vec2 } from "@/lib/science/circularMotion";
 import Concepts from "./Concepts";
@@ -73,7 +73,7 @@ export default function LensExplorer() {
       <div className="ex-grid">
         <div className="ex-main">
           <div className="ex-seg ex-lenses" role="group" aria-label="想看什麼">
-            {LENSES.map((k) => <button key={k} type="button" aria-pressed={lens === k} onClick={() => setLens(k)}><LensIcon lens={k} />{WORDS.lenses[k]}</button>)}
+            {LENSES.map((k) => <button key={k} type="button" aria-pressed={lens === k} onClick={() => setLens(k)}>{WORDS.lenses[k]}</button>)}
           </div>
           {two && (
             <div className="ex-seg" role="group" aria-label="兩顆球的比較規則">
@@ -190,12 +190,6 @@ function Arrows({ lens, kin, cx, index }: { lens: Lens; kin: UcmKinematics; cx: 
       {index === 0 && lens === "a" && <Mark k="a" x={to(kin.acceleration, A_SCALE)[0] + (kin.velocity[0] / (kin.speed || 1)) * 0.7} y={-to(kin.acceleration, A_SCALE)[1] - (kin.velocity[1] / (kin.speed || 1)) * 0.7} />}
     </>
   );
-}
-
-const LENS_ICONS = { angle: Radius, lap: Timer, v: MoveUpRight, a: Target, dv: Diff } as const;
-function LensIcon({ lens }: { lens: Lens }) {
-  const Icon = LENS_ICONS[lens];
-  return <Icon size={18} aria-hidden />;
 }
 
 type Row = { key: string; label: ReactNode; unit: string; values: (number | null)[]; digits?: number; ratio?: boolean };
