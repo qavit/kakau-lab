@@ -43,9 +43,9 @@ const zh = {
   theory: {
     title: "等速圓周運動：模型與理論", close: "關閉", model: "模型版本", symbols: "符號與單位", symbol: "符號", name: "名稱", unit: "SI 單位",
     assumptionsTitle: "假設與適用範圍",
-    assumptions: ["質點在平面上繞固定圓心運動；半徑 R 與角速度 ω 皆為定值（沒有切向加速度）。", "這是純運動學：只描述運動，不討論是哪一種力提供向心加速度（張力、摩擦、法向力等屬後續模型）。", "ω 帶正負號：逆時針為正。畫面中的向量長度是示意比例，數值讀值才是準確值。", "教學範圍：0.5 m ≤ R ≤ 4 m，|ω| ≤ 6 rad/s；公式本身對任何有限值成立。"],
+    assumptions: ["質點在平面上繞固定圓心運動；半徑 R 與角速度 ω 皆為定值（沒有切向加速度）。", "這是純運動學：只描述運動，不討論是哪一種力提供向心加速度（張力、摩擦、法向力等屬後續模型）。", "ω 帶正負號：逆時針為正。位置空間中的向量長度是示意；速度空間的向量依比例繪製。數值讀值才是準確值。", "教學範圍：0.5 m ≤ R ≤ 4 m，|ω| ≤ 6 rad/s；公式本身對任何有限值成立。"],
     equationsTitle: "方程式", limitTitle: "有限差分與極限",
-    limitText: "Δv/Δt 是時間間隔內的平均加速度，方向對準 Δt 中點的加速度，大小為 a·sin(|ωΔt|/2)/(|ωΔt|/2)。Δt 越小越接近 a(t₁)，誤差約與 Δt 成正比。當 Δt 是週期的整數倍時 Δv = 0，這是取樣造成的假象，不是沒有加速度。",
+    limitText: "Δv/Δt 是時間間隔內的平均加速度，大小為 a·|sin(ωΔt/2)|/(|ωΔt|/2)；Δt 不到一個週期時，方向與 Δt 中點的加速度相同。Δt 越小越接近 a(t₁)，誤差約與 Δt 成正比。當 Δt 是週期的整數倍時 Δv = 0，這是取樣造成的假象，不是沒有加速度。",
     rows: [["r", "位置向量", "m"], ["v", "速度", "m/s"], ["a", "加速度", "m/s²"], ["R", "半徑", "m"], ["\\omega", "角速度（逆時針為正）", "rad/s"], ["T", "週期", "s"], ["\\theta", "角位置", "rad"]] as readonly (readonly [string, string, string])[],
   },
   warnings: { mathFailed: "數學排版元件載入失敗，公式暫以原始 LaTeX 呈現；重新整理可再試。" },
@@ -96,9 +96,9 @@ const en: Copy = {
   theory: {
     title: "Uniform circular motion: model and theory", close: "Close", model: "Model version", symbols: "Symbols and units", symbol: "Symbol", name: "Name", unit: "SI unit",
     assumptionsTitle: "Assumptions and range",
-    assumptions: ["A particle moves on a plane around a fixed centre; the radius R and angular velocity ω are constant (no tangential acceleration).", "This is pure kinematics: it describes the motion but not which force supplies the centripetal acceleration (tension, friction, normal force and so on belong to later models).", "ω is signed: counter-clockwise is positive. Vector lengths on screen are schematic; the readouts are the accurate values.", "Teaching range: 0.5 m ≤ R ≤ 4 m, |ω| ≤ 6 rad/s; the formulas themselves hold for any finite values."],
+    assumptions: ["A particle moves on a plane around a fixed centre; the radius R and angular velocity ω are constant (no tangential acceleration).", "This is pure kinematics: it describes the motion but not which force supplies the centripetal acceleration (tension, friction, normal force and so on belong to later models).", "ω is signed: counter-clockwise is positive. Arrow lengths in position space are schematic; velocity space is drawn to scale. The readouts are the accurate values.", "Teaching range: 0.5 m ≤ R ≤ 4 m, |ω| ≤ 6 rad/s; the formulas themselves hold for any finite values."],
     equationsTitle: "Equations", limitTitle: "Finite differences and the limit",
-    limitText: "Δv/Δt is the average acceleration over the interval. It points along the acceleration at the midpoint of Δt, and its magnitude is a·sin(|ωΔt|/2)/(|ωΔt|/2). As Δt shrinks it approaches a(t₁), with an error roughly proportional to Δt. When Δt is a whole number of periods, Δv = 0: that is a sampling artefact, not a lack of acceleration.",
+    limitText: "Δv/Δt is the average acceleration over the interval. Its magnitude is a·|sin(ωΔt/2)|/(|ωΔt|/2), and while Δt is shorter than one period it points along the acceleration at the midpoint of Δt. As Δt shrinks it approaches a(t₁), with an error roughly proportional to Δt. When Δt is a whole number of periods, Δv = 0: that is a sampling artefact, not a lack of acceleration.",
     rows: [["r", "Position vector", "m"], ["v", "Velocity", "m/s"], ["a", "Acceleration", "m/s²"], ["R", "Radius", "m"], ["\\omega", "Angular velocity (counter-clockwise positive)", "rad/s"], ["T", "Period", "s"], ["\\theta", "Angular position", "rad"]],
   },
   warnings: { mathFailed: "The math renderer failed to load; formulas are shown as plain LaTeX. Reload to try again." },

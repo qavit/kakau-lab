@@ -1,4 +1,4 @@
-/* UCM workspace candidates A/B/C. Prototype stylesheet, scoped to .ucm-ws.
+/* UCM workspace (side-by-side spaces + inspector; bottom sheets when narrow). Scoped to .ucm-ws.
  * Every size is rem or a clamp of rem/dvh so 200% text enlargement reflows instead of clipping. Tokens come from
  * lab-c2.css (--lc-*). The two science views keep their own dark surface in Light and Dark UI. */
 .ucm-ws { --ws-stage: #0d2b41; --ws-stage-2: #081c2c; --ws-ink: #e8f1f6; --ws-ink-muted: #b9cddb; --ws-line: #8fb3c9;
@@ -6,16 +6,12 @@
 .ucm-ws .ws-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .ucm-ws .ws-muted { color: var(--lc-muted); font-weight: 400; }
 
-.ucm-ws .ws-protobar { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; font-size: .75rem; color: var(--lc-muted); }
-.ucm-ws .ws-protobar a { display: inline-flex; align-items: center; min-height: 1.75rem; padding: 0 .5rem; border-radius: .375rem; color: var(--lc-body); text-decoration: none; border: 1px solid transparent; }
-.ucm-ws .ws-protobar a[aria-current="page"] { border-color: var(--lc-accent); background: var(--lc-accent-subtle); color: var(--lc-text); font-weight: 700; }
-
 .ucm-ws .ws-head { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; border-bottom: 1px solid var(--lc-border); padding-bottom: .375rem; }
 .ucm-ws .ws-brand { display: inline-grid; place-items: center; min-width: 2.75rem; min-height: 2.75rem; }
 .ucm-ws .ws-title { display: flex; flex-direction: column; min-width: 0; margin-right: auto; }
 .ucm-ws .ws-eyebrow { font-size: .75rem; color: var(--lc-muted); }
 .ucm-ws h1 { margin: 0; font-size: 1.25rem; line-height: 1.25; overflow-wrap: anywhere; }
-.ucm-ws .ws-actions { display: flex; align-items: center; gap: .375rem; }
+.ucm-ws .ws-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem; min-width: 0; }
 
 .ucm-ws .ws-btn, .ucm-ws .ws-icon, .ucm-ws .ws-seg button, .ucm-ws .ws-rate select {
   display: inline-flex; align-items: center; justify-content: center; gap: .25rem; min-height: 2.75rem; min-width: 2.75rem; padding: 0 .75rem;
@@ -37,25 +33,26 @@
 .ucm-ws .ws-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; align-items: start; flex: 1; }
 .ucm-ws .ws-main-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; min-width: 0; }
 .ucm-ws .ws-stagecard { position: relative; border-radius: .875rem; background: radial-gradient(circle at 50% 40%, var(--ws-stage), var(--ws-stage-2)); box-shadow: var(--lc-card-shadow); overflow: hidden;
-  height: min(calc(100vw - 1.5rem), 50dvh); min-height: min(17rem, calc(100vw - 1.5rem)); }
+  height: min(calc(100vw + 2rem), 54dvh); min-height: min(17rem, calc(100vw - 1.5rem)); }
 .ucm-ws .ws-stage { position: absolute; inset: 0; padding: .5rem; display: grid; place-items: center; }
 .ucm-ws .ws-split { display: flex; gap: .75rem; align-items: flex-start; justify-content: center; }
 .ucm-ws .ws-split figure { margin: 0; display: grid; gap: .25rem; }
-.ucm-ws figcaption { display: flex; flex-direction: column; color: var(--ws-ink); font-size: .8125rem; line-height: 1.3; max-width: 100%; }
-.ucm-ws figcaption span { color: var(--ws-ink-muted); font-size: .75rem; }
-.ucm-ws .ws-inset-wrap { position: relative; display: grid; place-items: center; }
+.ucm-ws figcaption { display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem; color: var(--ws-ink); font-size: .8125rem; line-height: 1.3; max-width: 100%; }
+.ucm-ws .ws-cap { display: flex; flex-direction: column; min-width: 0; }
+.ucm-ws .ws-cap span { color: var(--ws-ink-muted); font-size: .75rem; }
+.ucm-ws .ws-inset-wrap { position: relative; display: grid; place-content: start center; }
 .ucm-ws .ws-main { margin: 0; }
-.ucm-ws .ws-main-tag, .ucm-ws .ws-inset-tag { position: absolute; font-size: min(.75rem, 12px); color: var(--ws-ink-muted); pointer-events: none; }
+.ucm-ws .ws-main-tag, .ucm-ws .ws-inset-tag { position: absolute; font-size: min(.75rem, 20px); color: var(--ws-ink-muted); pointer-events: none; }
 .ucm-ws .ws-main-tag { left: .5rem; top: .25rem; }
 .ucm-ws .ws-inset { position: absolute; right: .25rem; bottom: .25rem; border: 1px solid var(--ws-line); border-radius: .5rem; background: var(--ws-stage-2); box-shadow: 0 .25rem 1rem #0008; }
 .ucm-ws .ws-inset .ws-pane { border-radius: .5rem; }
-.ucm-ws .ws-inset-tag { left: .375rem; bottom: .25rem; padding: 0 .25rem; border-radius: .25rem; background: #081c2ccc; }
-.ucm-ws .ws-swap { position: absolute; left: -14px; top: -14px; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--ws-line); border-radius: 50%; background: var(--ws-stage); color: var(--ws-ink); font-size: 18px; cursor: pointer; }
+.ucm-ws .ws-inset-tag { right: calc(100% + .375rem); bottom: .25rem; white-space: nowrap; padding: 0 .25rem; border-radius: .25rem; background: #081c2ccc; }
+.ucm-ws .ws-swap { position: absolute; left: -48px; top: 0; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--ws-line); border-radius: 50%; background: var(--ws-stage); color: var(--ws-ink); font-size: 18px; cursor: pointer; }
 .ucm-ws .ws-swap:hover { background: #173139; border-color: #9bd7dd; }
 
 .ucm-ws .ws-dock { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; padding: .5rem; border: 1px solid var(--lc-border); border-radius: .75rem; background: var(--lc-raised); }
 .ucm-ws .ws-dock-buttons { display: flex; flex-wrap: wrap; gap: .375rem; }
-.ucm-ws .ws-dock-time { display: flex; align-items: center; gap: .5rem; flex: 1 1 11rem; min-width: 0; font-size: .8125rem; }
+.ucm-ws .ws-dock-time { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; flex: 1 1 11rem; min-width: 0; font-size: .8125rem; }
 .ucm-ws .ws-dock-time input { flex: 1; min-width: 4rem; margin: 0; }
 .ucm-ws .ws-dock-time output { min-width: 3.5rem; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 .ucm-ws .ws-rate select { padding-right: .5rem; }
@@ -100,35 +97,78 @@
 .ucm-ws .ws-sheet-body { overflow: auto; padding: .5rem .75rem .75rem; display: grid; gap: .75rem; align-content: start; }
 .ucm-ws .ws-actionbar { flex-wrap: wrap; display: flex; gap: .375rem; padding: .375rem 0 .25rem; background: var(--lc-page); }
 .ucm-ws .ws-actionbar .ws-btn { flex: 1 1 6rem; }
-.ucm-ws .ws-drawer-buttons, .ucm-ws .ws-overlay-compare { display: none; }
-
 /* wide arrangement: chosen by the component (rem-based threshold, 56.25rem) so a larger text size narrows earlier */
-.ucm-ws:not(.is-narrow) .ws-stagecard { height: clamp(20rem, calc(100dvh - 13rem), 52rem); }
-  .ucm-ws:not(.is-narrow).ws-a .ws-body, .ucm-ws:not(.is-narrow).ws-c .ws-body { grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem); }
-  .ucm-ws:not(.is-narrow) .ws-inspector { max-height: calc(100dvh - 8rem); overflow: auto; }
-  .ucm-ws:not(.is-narrow) .ws-inspector input[type="range"] { height: 2.25rem; }
-  .ucm-ws:not(.is-narrow) .ws-inspector :is(.ws-btn, .ws-seg button) { min-height: 2.25rem; }
-  .ucm-ws:not(.is-narrow) .ws-inspector .ws-group { gap: .375rem; }
-  .ucm-ws:not(.is-narrow) .ws-sheet { position: absolute; left: auto; right: .5rem; top: 3.5rem; bottom: .5rem; width: min(21rem, calc(100% - 1rem)); max-height: none; border: 1px solid var(--lc-border-control); border-radius: .75rem; box-shadow: 0 .5rem 1.5rem #0006; }
-  .ucm-ws:not(.is-narrow).ws-b .ws-drawer-buttons { position: absolute; z-index: 5; top: .5rem; right: .5rem; display: flex; gap: .375rem; }
-  .ucm-ws:not(.is-narrow).ws-b .ws-overlay-compare { position: absolute; z-index: 4; left: .5rem; bottom: .5rem; display: block; width: min(22rem, calc(100% - 1rem)); padding: .5rem .625rem; border: 1px solid var(--ws-line); border-radius: .625rem; background: #0d2b41e6; color-scheme: dark;
-    --lc-raised: #12354f; --lc-text: #e8f1f6; --lc-muted: #c3d6e3; --lc-border: #8fb3c966; --lc-border-control: #8fb3c9; --lc-accent: #9bd7dd; --lc-accent-subtle: #173139; --lc-focus: #9bd7dd; color: var(--lc-text); }
-  .ucm-ws:not(.is-narrow).ws-b .ws-overlay-compare .ws-group { gap: .25rem; }
-  .ucm-ws:not(.is-narrow).ws-b .ws-overlay-compare input[type="range"] { height: 2rem; }
-  .ucm-ws:not(.is-narrow).ws-b .ws-overlay-compare .ws-btn { min-height: 2.25rem; }
-  .ucm-ws:not(.is-narrow) .ws-strip { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: .5rem 1.25rem; align-items: start; padding: .375rem .75rem .5rem; border: 1px solid var(--lc-border); border-radius: .75rem; background: var(--lc-raised); }
-  .ucm-ws:not(.is-narrow) .ws-strip .ws-group { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .25rem .875rem; }
-  .ucm-ws:not(.is-narrow) .ws-strip .ws-field { flex: 1 1 9rem; }
-  .ucm-ws:not(.is-narrow) .ws-strip .ws-seg { flex: 1 1 100%; flex-wrap: nowrap; }
-  .ucm-ws:not(.is-narrow) .ws-strip .ws-seg-label { flex-basis: auto; white-space: nowrap; }
-  .ucm-ws:not(.is-narrow) .ws-strip .ws-seg button { flex: 0 1 5.5rem; }
-  .ucm-ws:not(.is-narrow) .ws-strip .ws-chips { flex: 1 1 100%; }
-  .ucm-ws:not(.is-narrow) .ws-strip .ws-note { flex: 1 1 100%; }
-  .ucm-ws:not(.is-narrow) .ws-strip input[type="range"] { height: 2rem; }
-  .ucm-ws:not(.is-narrow) .ws-strip :is(.ws-btn, .ws-seg button) { min-height: 2.25rem; }
-  .ucm-ws:not(.is-narrow).ws-c .ws-stagecard { height: clamp(18rem, calc(100dvh - 22rem), 48rem); }
-  .ucm-ws:not(.is-narrow).ws-b .ws-stagecard { height: clamp(20rem, calc(100dvh - 15rem), 52rem); }
-  .ucm-ws:not(.is-narrow).ws-c .ws-inspector { max-height: calc(100dvh - 8rem); }
+.ucm-ws:not(.is-narrow) .ws-stagecard { height: clamp(20rem, calc(100dvh - 11rem), 52rem); }
+.ucm-ws:not(.is-narrow) .ws-body { grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem); }
+.ucm-ws:not(.is-narrow) .ws-inspector { max-height: calc(100dvh - 5.5rem); overflow: auto; }
+.ucm-ws:not(.is-narrow) .ws-inspector input[type="range"] { height: 2.25rem; }
+.ucm-ws:not(.is-narrow) .ws-inspector :is(.ws-btn, .ws-seg button) { min-height: 2.25rem; }
+.ucm-ws:not(.is-narrow) .ws-inspector .ws-group { gap: .375rem; }
 /* narrow arrangement */
- .ucm-ws.is-narrow h1 { font-size: 1.125rem; } .ucm-ws.is-narrow .ws-title { flex: 1 1 auto; } .ucm-ws.is-narrow .ws-strip { display: none; } .ucm-ws.is-narrow .ws-foot { display: none; } .ucm-ws.is-narrow .ws-eyebrow { display: none; }
+.ucm-ws.is-narrow h1 { font-size: 1.125rem; } .ucm-ws.is-narrow .ws-title { flex: 1 1 auto; } .ucm-ws.is-narrow .ws-eyebrow { display: none; }
+.ucm-ws.is-narrow .ws-modes { order: 3; flex: 1 1 100%; }
+/* an open sheet: the stage gives up its extra height so that at least 80 % of it stays visible above the sheet */
+.ucm-ws.is-narrow.has-sheet .ws-stagecard { height: min(calc(100vw - 1.5rem), 46dvh); }
+/* before the script has measured the window: let the media query arrange the page, so a phone never shows the desktop layout */
+@media (min-width: 56.25rem) {
+  .ucm-ws[data-layout="pending"] .ws-narrow-only { display: none; }
+}
+@media (max-width: 56.249rem) {
+  .ucm-ws[data-layout="pending"] .ws-wide-only { display: none; }
+  .ucm-ws[data-layout="pending"] .ws-body { grid-template-columns: minmax(0, 1fr); }
+  .ucm-ws[data-layout="pending"] .ws-stagecard { height: min(calc(100vw + 2rem), 54dvh); }
+  .ucm-ws[data-layout="pending"] .ws-eyebrow { display: none; }
+  .ucm-ws[data-layout="pending"] .ws-modes { order: 3; flex: 1 1 100%; }
+}
+
+/* stacked: narrow screen with enlarged text */
+.ucm-ws .ws-stagecard:has(.ws-stage.is-stacked) { height: auto; min-height: 0; }
+.ucm-ws .ws-stage.is-stacked { position: static; padding: 0; display: block; }
+.ucm-ws .ws-stack { display: grid; gap: .75rem; }
+.ucm-ws .ws-stack figure { margin: 0; display: grid; gap: .25rem; min-width: 0; }
+
+/* per-view enlargement: one view and the transport fill the window */
+.ucm-ws .ws-expanded { margin: 0; position: relative; }
+.ucm-ws .ws-expanded .ws-enlarge { position: absolute; right: .25rem; top: 1.75rem; z-index: 2; }
+.ucm-ws.is-expanded .ws-main-col { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; padding: .5rem; background: var(--lc-page); }
+.ucm-ws.is-expanded .ws-stagecard { flex: 1 1 0; height: auto !important; min-height: 0 !important; }
+.ucm-ws.is-expanded .ws-narrow-only { display: none; }
+.ucm-ws .ws-enlarge { display: inline-grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; padding: 0; border: 1px solid var(--ws-line); border-radius: .5rem; background: var(--ws-stage-2); color: var(--ws-ink); cursor: pointer; }
+.ucm-ws .ws-main-tools { position: absolute; right: .25rem; top: 1.75rem; }
+.ucm-ws .ws-main-tools .ws-enlarge { opacity: .92; }
+
+.ucm-ws .ws-modes { flex-wrap: wrap; min-width: 0; }
+.ucm-ws .ws-fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.ucm-ws .ws-toast, .ucm-ws .ws-leave { margin: 0; padding: .5rem .75rem; border: 1px solid var(--lc-accent); border-radius: .625rem; background: var(--lc-accent-subtle); color: var(--lc-text); font-size: .875rem; }
+.ucm-ws .ws-leave { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.ucm-ws .ws-leave p { flex: 1 1 16rem; margin: 0; }
+.ucm-ws .ws-guided { display: grid; gap: .5rem; }
+.ucm-ws .ws-guided h2 { margin: 0; font-size: .9375rem; }
+.ucm-ws .ws-steps { display: flex; flex-wrap: wrap; gap: .25rem; margin: 0; padding: 0; list-style: none; font-size: .75rem; color: var(--lc-muted); }
+.ucm-ws .ws-steps li { padding: .125rem .5rem; border: 1px solid var(--lc-border); border-radius: .5rem; }
+.ucm-ws .ws-steps li[aria-current] { border-color: var(--lc-accent); background: var(--lc-accent-subtle); color: var(--lc-text); font-weight: 700; }
+.ucm-ws .ws-question { margin: 0; font-size: .9375rem; font-weight: 700; line-height: 1.5; }
+.ucm-ws .ws-choices { display: grid; gap: .375rem; }
+.ucm-ws .ws-choices .ws-btn { justify-content: flex-start; text-align: left; padding: .25rem .75rem; }
+.ucm-ws .ws-choices .ws-btn[aria-checked="true"] { border-color: var(--lc-accent); background: var(--lc-accent-subtle); box-shadow: inset 0 0 0 1px var(--lc-accent); font-weight: 700; }
+.ucm-ws .ws-dt-now { align-self: center; font-size: .8125rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ucm-ws .ws-details > summary { min-height: 2.25rem; display: list-item; align-content: center; cursor: pointer; font-size: .875rem; font-weight: 700; }
+.ucm-ws .ws-layer-list { display: grid; }
+/* wide: three readouts a row, so all six comparison values show without scrolling the inspector */
+.ucm-ws:not(.is-narrow) .ws-inspector .ws-readouts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .125rem .5rem; }
+.ucm-ws:not(.is-narrow) .ws-inspector .ws-note { line-height: 1.35; }
+/* wide: the closed derivation stays visible at the foot of the inspector; open, it scrolls with the rest */
+.ucm-ws:not(.is-narrow) .ws-inspector .ws-derive-section:has(details:not([open])) { position: sticky; bottom: -.625rem; background: var(--lc-raised); padding-bottom: .25rem; }
+.ucm-ws .ws-layer-list label { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; }
+
 @media (prefers-reduced-motion: reduce) { .ucm-ws * { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
+/* short wide screens (1366×768, 1280×720): tighten the inspector so the comparison readouts stay on the first screen */
+@media (max-height: 50rem) {
+  .ucm-ws:not(.is-narrow) .ws-inspector { gap: .25rem; padding-block: .375rem; }
+  .ucm-ws:not(.is-narrow) .ws-inspector section + section { padding-top: .25rem; }
+  .ucm-ws:not(.is-narrow) .ws-inspector h2 { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .ucm-ws:not(.is-narrow) .ws-inspector .ws-guided h2 { position: static; width: auto; height: auto; margin: 0; clip-path: none; white-space: normal; }
+  .ucm-ws:not(.is-narrow) .ws-inspector input[type="range"] { height: 1.5rem; }
+  .ucm-ws:not(.is-narrow) .ws-inspector .ws-note:not(.ws-warn):not([role="status"]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ucm-ws:not(.is-narrow) .ws-inspector .ws-guided .ws-note { position: static; width: auto; height: auto; clip-path: none; }
+}

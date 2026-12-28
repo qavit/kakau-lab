@@ -2,7 +2,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { evidencePath } from "./evidence";
 
-const PATH = "/circular-motion";
+/** The previous layout, kept at its own route for comparison; the formal page is covered by the workspace specs. */
+const PATH = "/circular-motion/legacy";
 
 async function open(page: Page, path = PATH) {
   await page.goto(path);
@@ -102,7 +103,7 @@ test.describe("UCM — free exploration", () => {
     await page.getByRole("button", { name: "分享起始設定" }).click();
     await expect(page.getByRole("status").filter({ hasText: "已複製連結" })).toBeVisible();
     const url = await page.evaluate(() => navigator.clipboard.readText());
-    expect(url).toContain("/circular-motion?s=");
+    expect(url).toContain("/circular-motion/legacy?s=");
     expect(decodeURIComponent(url)).not.toMatch(/time|playing|prediction/);
     await open(page, new URL(url).pathname + new URL(url).search);
     await expect(readout(page, "R")).toHaveText("3.00 m");
@@ -116,7 +117,7 @@ test.describe("UCM — free exploration", () => {
     await open(page);
     await slider(page, "ucm-radius", 3);
     await page.getByRole("link", { name: "English" }).click();
-    await expect(page).toHaveURL(/\/en\/circular-motion\?s=/);
+    await expect(page).toHaveURL(/\/en\/circular-motion\/legacy\?s=/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Uniform Circular Motion");
     await expect(readout(page, "R")).toHaveText("3.00 m");
   });

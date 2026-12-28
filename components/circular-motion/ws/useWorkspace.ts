@@ -3,14 +3,16 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { compareInstants, dtForT2Angle, nearestTimeAtAngle, ucmKinematics, ucmPeriod } from "@/lib/science/circularMotion";
 import * as M from "@/models/circular-motion";
+import * as L from "@/models/circular-motion-learning";
+import { decodeUcmShare, type UcmShareInput } from "@/models/circular-motion-serialization";
 import type { Marker, PaneState } from "./Panes";
 
-export type WsLayers = { v: boolean; a: boolean; arc: boolean; r: boolean };
-
-/** One state for every candidate: the candidates differ in arrangement, never in physics or state. */
-export function useWorkspace() {
-  const [state, setState] = useState<M.UcmState>(() => M.initialUcmState());
-  const [layers, setLayers] = useState<WsLayers>({ v: true, a: true, arc: true, r: true });
+/** The one state behind every view: both spaces, the enlarged view, the phone inset and the guided task read it. */
+export function useWorkspace(share: UcmShareInput) {
+  const initial = useMemo(() => decodeUcmShare(share), [share]);
+  const [state, setState] = useState<M.UcmState>(initial.state);
+  const [layers, setLayers] = useState<M.UcmLayers>(initial.layers);
+  const [session, setSession] = useState<L.UcmSession | null>(null);
   // Selection shared by both panes: a marker hovered or focused in one space is emphasised in the other. Hover wins.
   const [sel, setSel] = useState<{ focus: Marker | null; hover: Marker | null }>({ focus: null, hover: null });
   const onSelect = useCallback((marker: Marker, kind: "focus" | "hover", on: boolean) => {
@@ -26,17 +28,28 @@ export function useWorkspace() {
     return () => cancelAnimationFrame(id);
   }, [state.playing]);
 
+  // Whatever changed Δt (button, slider, either handle, keyboard), the guided task records it while observing.
+  const [seenDt, setSeenDt] = useState(state.dt);
+  if (seenDt !== state.dt) { setSeenDt(state.dt); if (session) setSession(L.observeCompare(session, state.dt)); }
+
+  const evidence = L.evidencePolicy(session);
   const setup = M.setupOf(state);
   const comp = useMemo(() => compareInstants(setup, state.t1, state.dt), [setup.radius, setup.omega, setup.theta0, state.t1, state.dt]); // eslint-disable-line react-hooks/exhaustive-deps
   const period = ucmPeriod(setup);
   const kin = ucmKinematics(setup, state.time);
-  const sgn = state.omega < 0 ? -1 : 1;
-  const w = Math.abs(state.omega);
+
+  const startTask = useCallback(() => {
+    setSession(L.newSession());
+    setState(L.activityState());
+    setLayers({ ...M.DEFAULT_LAYERS });
+  }, []);
+  const leaveTask = useCallback(() => { setSession(null); setState((s) => M.resetExperiment(s)); }, []);
 
   const setDt = useCallback((dt: number) => patch((s) => M.setCompare(s, { dt })), [patch]);
   const pane: PaneState = {
     active: sel.hover ?? sel.focus, onSelect,
     setup, time: state.time, comp, layers,
+    showAcceleration: evidence.showAcceleration, showComparison: evidence.allowComparison,
     onDt: setDt,
     onT1: (t1) => patch((s) => M.setCompare(s, { t1 })),
     onTheta: (theta) => patch((s) => ({ ...s, theta0: theta - s.omega * s.time })),
@@ -51,7 +64,6 @@ export function useWorkspace() {
       return dt === null || p === null ? s : M.setCompare(s, { dt: M.foldIntoRange(dt, p, M.UCM_DT.min, M.UCM_DT.max) });
     }),
   };
-  void sgn; void w;
-  return { state, patch, layers, setLayers, setup, comp, period, kin, pane, setDt };
+  return { state, patch, layers, setLayers, session, setSession, evidence, startTask, leaveTask, shareError: initial.error, setup, comp, period, kin, pane, setDt };
 }
 export type Workspace = ReturnType<typeof useWorkspace>;

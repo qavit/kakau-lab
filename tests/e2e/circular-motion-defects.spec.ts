@@ -7,8 +7,8 @@ import { evidencePath } from "./evidence";
  * pane, which marker carries the selection, which text is shown). They do not accept visual quality: that needs
  * the screenshots and the Owner's eyes.
  */
-const open = async (page: Page, v = "a", lang = "") => {
-  await page.goto(`${lang}/circular-motion/workspace?v=${v}`);
+const open = async (page: Page, lang = "") => {
+  await page.goto(`${lang}/circular-motion`);
   await expect(page.locator("main")).toHaveAttribute("data-interactive", "true");
 };
 const t2 = (page: Page) => page.getByRole("slider", { name: /第二時刻/ });
@@ -55,13 +55,12 @@ test.describe("D1 · a·Δt tangent is never silently cropped by the velocity vi
 test.describe("D2 · Δv = 0 shows no direction", () => {
   test("Δt = T: label says Δv = 0, the gap readout is —, and the derivation says there is no direction", async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 768 });
-    await open(page, "c");
-    await page.getByRole("button", { name: "Δt = T", exact: true }).first().click();
+    await open(page);
+    await page.locator(".ws-derive-section summary").click();
+    await page.getByRole("button", { name: "Δt = T", exact: true }).click();
     await expect(page.getByTestId("dv-zero")).toHaveText("Δv = 0");
     await expect(page.locator(".ws-derive")).toContainText("沒有方向");
     await expect(page.locator(".ws-derive")).not.toContainText("sinc");
-    await open(page, "a");
-    await page.getByRole("button", { name: "Δt = T", exact: true }).click();
     await expect(page.locator(".ws-readouts div", { hasText: "方向差" }).locator("dd")).toHaveText("—");
     // Leaving the aliasing state removes the label again.
     await page.getByRole("button", { name: "Δt ÷ 2" }).click();
@@ -138,17 +137,18 @@ test.describe("D3 · schematic and quantitative vectors are named on the figure 
     await expect(page.getByRole("group", { name: "速度空間" })).toContainText("定量：長度依比例");
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page);
-    await page.getByRole("toolbar").getByRole("button").nth(2).click(); // readouts sheet; layers are not reachable in A on a phone
+    await page.getByRole("toolbar").getByRole("button").nth(2).click(); // a sheet opening and closing must not lose the tags
     await page.keyboard.press("Escape");
     await expect(page.getByRole("group", { name: "位置空間" })).toContainText("示意");
     await expect(page.getByRole("group", { name: "速度空間" })).toContainText("依比例");
     await page.getByRole("button", { name: /交換主畫面/ }).click();
     await expect(page.getByRole("group", { name: "位置空間" })).toContainText("示意");
     await expect(page.getByRole("group", { name: "速度空間" })).toContainText("依比例");
-    // English, and with the layers of B switched off.
-    await open(page, "b", "/en");
-    await page.getByRole("button", { name: "Layers" }).click();
-    for (const l of ["Velocity v", "Acceleration a", "Arc turned Δθ", "Radius r"]) await page.getByLabel(l).uncheck();
+    // English, with every layer switched off.
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await open(page, "/en");
+    await page.getByRole("button", { name: "View layers" }).click();
+    for (const l of ["Position r", "Velocity v", "Acceleration a", "Angles θ, Δθ", "Trail"]) await page.getByRole("checkbox", { name: l }).uncheck();
     await expect(page.getByRole("group", { name: "Position space" })).toContainText(/Schematic/);
     await expect(page.getByRole("group", { name: "Velocity space" })).toContainText(/To scale|scale/);
   });
@@ -162,7 +162,7 @@ test.describe("D5 · the velocity view says when it rescales", () => {
     await setRange(page, 'input[id$="-r"]', "3.5");
     await expect(page.getByTestId("rescale-note")).toContainText("縮放已改變：v 4.00 → 7.00 m/s");
     await expect(page.getByTestId("rescale-note")).toHaveCount(0, { timeout: 6000 });
-    await open(page, "a", "/en");
+    await open(page, "/en");
     await setRange(page, 'input[id$="-r"]', "3.5");
     await expect(page.getByTestId("rescale-note")).toContainText("Rescaled: v 4.00 → 7.00 m/s");
   });
@@ -192,9 +192,10 @@ test.describe("evidence screenshots (after the fixes; not a visual acceptance)",
     await page.locator(".ws-inset [role=slider]").nth(1).hover();
     await shot(page, "phone-swapped-hover-t2");
   });
-  test("English, dark, B with layers off", async ({ page }) => {
+  test("English, dark", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
     await page.setViewportSize({ width: 1366, height: 768 });
-    await open(page, "b", "/en");
-    await shot(page, "en-b-default");
+    await open(page, "/en");
+    await shot(page, "en-dark-default");
   });
 });

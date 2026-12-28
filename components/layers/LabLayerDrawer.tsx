@@ -8,6 +8,7 @@ interface LabLayerDrawerProps {
   readonly open: boolean;
   readonly id?: string;
   readonly title?: string;
+  readonly closeLabel?: string;
   readonly onClose: () => void;
   /** The model-owned trigger to restore after an Escape or close-button close. */
   readonly returnFocusRef?: RefObject<HTMLElement | null>;
@@ -17,7 +18,7 @@ interface LabLayerDrawerProps {
 }
 
 /** Shared presentation only: each lab keeps its layer names and state locally. */
-export function LabLayerDrawer({ open, id, title = "視圖圖層", onClose, returnFocusRef, className, children }: LabLayerDrawerProps) {
+export function LabLayerDrawer({ open, id, title = "視圖圖層", closeLabel = "關閉圖層", onClose, returnFocusRef, className, children }: LabLayerDrawerProps) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const wasOpenRef = useRef(false);
   useEffect(() => {
@@ -48,7 +49,7 @@ export function LabLayerDrawer({ open, id, title = "視圖圖層", onClose, retu
     <aside id={id} className={`layer-drawer ${open ? "open" : ""} ${className ?? ""}`} aria-hidden={!open} aria-label={title} role="dialog" inert={!open}>
       <header>
         <div><Layers3 size={18} aria-hidden="true" /><strong>{title}</strong></div>
-        <button ref={closeRef} type="button" onClick={onClose} aria-label="關閉圖層" title="關閉圖層"><X size={17} aria-hidden="true" /></button>
+        <button ref={closeRef} type="button" onClick={onClose} aria-label={closeLabel} title={closeLabel}><X size={17} aria-hidden="true" /></button>
       </header>
       <div className="drawer-scroll">{children}</div>
     </aside>

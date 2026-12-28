@@ -41,7 +41,7 @@ export function decodeUcmShare(encoded: UcmShareInput): UcmShare {
 export function encodeUcmShare(state: UcmState, layers: UcmLayers): string {
   const encoded = JSON.stringify({
     v: UCM_SHARE_FORMAT, model: UCM_MODEL_VERSION, mode: "free",
-    setup: { radius: state.radius, omega: state.omega, theta0: state.theta0 }, drive: state.driveMode,
+    setup: { radius: state.radius, omega: state.omega, theta0: Math.abs(state.theta0) <= Math.PI ? state.theta0 : Math.atan2(Math.sin(state.theta0), Math.cos(state.theta0)) }, drive: state.driveMode,
     compare: { t1: state.t1, dt: state.dt }, layers,
   });
   if (decodeUcmShare(encoded).error) throw new Error("ucm-share-invalid");

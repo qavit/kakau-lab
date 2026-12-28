@@ -20,7 +20,7 @@ import * as L from "@/models/circular-motion-learning";
 const fmt = (value: number, digits = 2) => (Object.is(value, -0) ? 0 : value).toFixed(digits);
 const DT_EXP = { min: Math.log10(M.UCM_DT.min), max: Math.log10(M.UCM_DT.max) };
 
-export default function CircularMotionLab({ share, locale }: { share: UcmShareInput; locale: Locale }) {
+export default function CircularMotionLab({ share, locale, basePath = "/circular-motion" }: { share: UcmShareInput; locale: Locale; basePath?: string }) {
   const copy = ucmCopy[locale];
   const initial = useMemo(() => decodeUcmShare(share), [share]);
   const [state, setState] = useState<M.UcmState>(initial.state);
@@ -80,7 +80,7 @@ export default function CircularMotionLab({ share, locale }: { share: UcmShareIn
   };
 
   const shareHref = (target: Locale) => {
-    const path = localizedPath(target, "/circular-motion");
+    const path = localizedPath(target, basePath);
     return `${path}?s=${encodeURIComponent(encodeUcmShare(state, layers))}`;
   };
   const copyShare = async () => {

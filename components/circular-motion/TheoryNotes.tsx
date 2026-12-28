@@ -21,7 +21,7 @@ export default function TheoryNotes({ copy }: { copy: UcmCopy }) {
         <TexBlock>{"\\vec r = R(\\cos\\theta,\\ \\sin\\theta),\\quad \\theta = \\theta_0 + \\omega t"}</TexBlock>
         <TexBlock>{"\\vec v = \\omega R(-\\sin\\theta,\\ \\cos\\theta),\\quad |\\vec v| = |\\omega| R"}</TexBlock>
         <TexBlock>{"\\vec a = -\\omega^2 \\vec r,\\quad |\\vec a| = \\omega^2 R = \\dfrac{v^2}{R},\\quad T = \\dfrac{2\\pi}{|\\omega|}"}</TexBlock>
-        <TexBlock>{"|\\Delta\\vec v| = 2v\\,\\sin\\dfrac{|\\omega\\,\\Delta t|}{2}"}</TexBlock>
+        <TexBlock>{"|\\Delta\\vec v| = 2v\\,\\left|\\sin\\dfrac{\\omega\\,\\Delta t}{2}\\right|"}</TexBlock>
       </MathErrorBoundary>
       <h3>{t.limitTitle}</h3>
       <p>{t.limitText}</p>

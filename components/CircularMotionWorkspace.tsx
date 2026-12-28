@@ -1,22 +1,31 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { BookOpen, Layers3, Share2 } from "lucide-react";
 import KakauLabMark from "@/components/KakauLabMark";
 import ThemeToggle from "@/components/ThemeToggle";
-import { Compare, Conditions, Derivation, Dock, Layers, Readouts, Stage, fmt } from "@/components/circular-motion/ws/Panels";
+import LabInfoDialog from "@/components/overlays/LabInfoDialog";
+import { LabLayerDrawer, LayerToggle } from "@/components/layers/LabLayerDrawer";
+import { MathProvider } from "@/components/math/MathJax";
+import TheoryNotes from "@/components/circular-motion/TheoryNotes";
+import { ucmCopy } from "@/components/circular-motion/copy";
+import { Compare, Conditions, Derivation, Dock, Guided, Readouts, Stage, fmt, type Space } from "@/components/circular-motion/ws/Panels";
 import { wsCopy, type WsCopy } from "@/components/circular-motion/ws/copy";
-import { useWorkspace } from "@/components/circular-motion/ws/useWorkspace";
+import { useWorkspace, type Workspace } from "@/components/circular-motion/ws/useWorkspace";
 import { localizedPath, type Locale } from "@/lib/i18n";
 import { magnitude } from "@/lib/science/circularMotion";
+import { DEFAULT_LAYERS, type UcmLayers } from "@/models/circular-motion";
+import { encodeUcmShare, type UcmShareInput } from "@/models/circular-motion-serialization";
 
-export type Variant = "a" | "b" | "c";
-const BASE = "/circular-motion/workspace";
+const BASE = "/circular-motion";
+type PanelKey = "task" | "conditions" | "compare" | "readouts";
 
-/** Same threshold as the stylesheet's `min-width: 56.25rem`: the breakpoint is in rem, so a larger browser text size
- *  switches to the narrow arrangement earlier instead of squeezing the wide one. */
+/** Same threshold as the stylesheet's `56.25rem`: the breakpoint is in rem, so a larger browser text size switches to
+ *  the narrow arrangement earlier instead of squeezing the wide one. Null until measured (server render, hydration):
+ *  the stylesheet's media query arranges the page meanwhile, so a phone does not flash the desktop layout. */
 function useNarrow() {
-  const [narrow, setNarrow] = useState(false);
+  const [narrow, setNarrow] = useState<boolean | null>(null);
   useEffect(() => {
     const on = () => setNarrow(window.innerWidth < 56.25 * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16));
     on(); window.addEventListener("resize", on);
@@ -25,106 +34,158 @@ function useNarrow() {
   return narrow;
 }
 
-/** A non-modal panel: bottom sheet on narrow screens (the stage stays visible and operable above it), a side
- *  drawer inside the stage card on wide screens. */
+/** A non-modal bottom sheet: the stage stays visible and operable above it. */
 function Sheet({ title, closeLabel, onClose, children }: { title: string; closeLabel: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => { ref.current?.querySelector<HTMLElement>("button")?.focus(); }, []);
   return (
     <div className="ws-sheet" role="dialog" aria-label={title} ref={ref} onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }}>
-      <div className="ws-sheet-head"><strong>{title}</strong><button className="ws-btn" onClick={onClose}>{closeLabel}</button></div>
+      <div className="ws-sheet-head"><strong>{title}</strong><button type="button" className="ws-btn" onClick={onClose}>{closeLabel}</button></div>
       <div className="ws-sheet-body">{children}</div>
     </div>
   );
 }
 
-function Chips({ ws, copy }: { ws: ReturnType<typeof useWorkspace>; copy: WsCopy }) {
-  const { kin, period, comp } = ws;
+function Chips({ ws, copy }: { ws: Workspace; copy: WsCopy }) {
+  const { kin, period, comp, evidence } = ws;
+  const cmp = (text: string) => (evidence.allowComparison ? text : "—");
   const items: [string, string][] = [
-    ["v", `${fmt(kin.speed)} m/s`], ["a", `${fmt(kin.centripetal)} m/s²`], ["T", period === null ? "—" : `${fmt(period)} s`],
-    ["Δθ", `${fmt((Math.abs(comp.turnAngle) * 180) / Math.PI, 1)}°`], ["|Δv|", `${fmt(magnitude(comp.dv))} m/s`], ["|Δv/Δt|", `${fmt(magnitude(comp.averageAcceleration))} m/s²`],
+    ["v", `${fmt(kin.speed)} m/s`], ["a", evidence.showAcceleration ? `${fmt(kin.centripetal)} m/s²` : "—"], ["T", period === null ? "—" : `${fmt(period)} s`],
+    ["Δθ", cmp(`${fmt((Math.abs(comp.turnAngle) * 180) / Math.PI, 1)}°`)], ["|Δv|", cmp(`${fmt(magnitude(comp.dv))} m/s`)], ["|Δv/Δt|", cmp(`${fmt(magnitude(comp.averageAcceleration))} m/s²`)],
   ];
   return <dl className="ws-chipline" aria-label={copy.chips}>{items.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
 }
 
-export default function CircularMotionWorkspace({ locale, variant }: { locale: Locale; variant: Variant }) {
+export default function CircularMotionWorkspace({ locale, share }: { locale: Locale; share?: UcmShareInput }) {
   const copy = wsCopy[locale];
-  const ws = useWorkspace();
+  const ucm = ucmCopy[locale];
+  const ws = useWorkspace(share);
   const narrow = useNarrow();
   const shellRef = useRef<HTMLElement>(null);
+  const layerButtonRef = useRef<HTMLButtonElement>(null);
   const [swapped, setSwapped] = useState(false);
-  const [openRaw, setOpen] = useState<null | "conditions" | "compare" | "readouts" | "layers">(null);
+  const [openRaw, setOpen] = useState<PanelKey | null>(null);
+  const [layersOpen, setLayersOpen] = useState(false);
+  const [theoryOpen, setTheoryOpen] = useState(false);
+  const [leaveConfirm, setLeaveConfirm] = useState(false);
+  const [expanded, setExpanded] = useState<Space | null>(null);
+  const [toast, setToast] = useState<string | null>(ws.shareError ? ucm.shareErrors[ws.shareError] : null);
   useEffect(() => { shellRef.current?.setAttribute("data-interactive", "true"); }, []);
-  // Panels open on demand only where this candidate has no permanent home for them.
-  const open = narrow || variant === "b" ? openRaw : null;
+  useEffect(() => { if (!toast) return; const id = window.setTimeout(() => setToast(null), 6000); return () => window.clearTimeout(id); }, [toast]);
 
-  const mode: "split" | "inset" = variant === "b" || narrow ? "inset" : "split";
-  const path = (v: Variant) => `${localizedPath(locale, BASE)}?v=${v}`;
+  const closeExpanded = useCallback((space: Space | null) => {
+    setExpanded(space);
+    if (space === null && expanded) requestAnimationFrame(() => shellRef.current?.querySelector<HTMLElement>(`[data-enlarge="${expanded}"]`)?.focus());
+  }, [expanded]);
+  useEffect(() => {
+    if (!expanded) return;
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") closeExpanded(null); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [expanded, closeExpanded]);
+
+  const session = ws.session;
+  const open = narrow ? (openRaw === "task" && !session ? null : openRaw === "conditions" && session ? null : openRaw) : null;
+  const startTask = () => { ws.startTask(); setOpen("task"); };
+  const leaveTask = () => { ws.leaveTask(); setLeaveConfirm(false); setOpen(null); };
+  const requestLeave = () => { if (session && session.phase !== "predict") setLeaveConfirm(true); else leaveTask(); };
+
+  const shareHref = (target: Locale) => `${localizedPath(target, BASE)}?s=${encodeURIComponent(encodeUcmShare(ws.state, ws.layers))}`;
+  const copyShare = async () => {
+    try {
+      await navigator.clipboard.writeText(new URL(shareHref(locale), window.location.origin).toString());
+      setToast(ucm.actions.copied);
+    } catch { setToast(ucm.actions.shareFailed); }
+  };
   const other = locale === "en" ? "zh-TW" : "en";
-  const close = () => setOpen(null);
-  const sheetBody = (key: NonNullable<typeof open>) => key === "conditions" ? <Conditions ws={ws} copy={copy} ids="s" />
-    : key === "compare" ? <Compare ws={ws} copy={copy} ids="sm" /> : key === "layers" ? <Layers ws={ws} copy={copy} />
-    : variant === "c" ? <><Readouts ws={ws} copy={copy} /><Derivation ws={ws} copy={copy} /></> : <Readouts ws={ws} copy={copy} />;
-  const sheetTitle = (key: NonNullable<typeof open>) => key === "conditions" ? (variant === "b" ? copy.panels.params : copy.panels.conditions) : key === "compare" ? copy.panels.compare : key === "layers" ? copy.panels.layers : copy.panels.readouts;
+  const otherLang = other === "en" ? "en" : "zh-Hant";
 
-  // Which panels live permanently on screen for this candidate and width, which open on demand.
-  const barKeys: NonNullable<typeof open>[] = narrow ? ["conditions", "compare", variant === "b" ? "layers" : "readouts"] : variant === "b" ? ["conditions", "layers"] : [];
+  const summary = ws.state.playing || !ws.evidence.showAcceleration ? ""
+    : ucm.readout.summary(fmt(ws.state.time), fmt(((ws.kin.theta * 180) / Math.PI % 360 + 360) % 360, 0), fmt(ws.kin.speed), fmt(ws.kin.centripetal));
+
+  const derivation = (
+    <details className="ws-details">
+      <summary>{copy.derive.title}</summary>
+      <Derivation ws={ws} copy={copy} />
+    </details>
+  );
+  const compare = ws.evidence.allowComparison ? <Compare ws={ws} copy={copy} /> : <p className="ws-note">{copy.compare.locked}</p>;
+  const panelTitle: Record<PanelKey, string> = { task: copy.task, conditions: copy.panels.conditions, compare: copy.panels.compare, readouts: copy.panels.readouts };
+  const barKeys: PanelKey[] = session ? ["task", "compare", "readouts"] : ["conditions", "compare", "readouts"];
 
   return (
-    <main ref={shellRef} className={`lab-shell lab-c2 ucm-ws ws-${variant}${narrow ? " is-narrow" : ""}`} lang={locale === "en" ? "en" : "zh-Hant"}>
-      <nav className="ws-protobar" aria-label={copy.proto}>
-        <span>{copy.proto}</span>
-        {(["a", "b", "c"] as const).map((v) => <Link key={v} href={path(v)} aria-current={v === variant ? "page" : undefined}>{copy.variants[v]}</Link>)}
-      </nav>
-      <header className="ws-head">
-        <Link className="ws-brand" href="/" aria-label="Kakau Lab"><KakauLabMark /></Link>
-        <div className="ws-title"><span className="ws-eyebrow">{copy.eyebrow}</span><h1>{copy.title}</h1></div>
-        <div className="ws-actions">
-          <Link className="ws-btn" href={`${localizedPath(other, BASE)}?v=${variant}`} hrefLang={other} aria-label={copy.lang}>{other === "en" ? "EN" : "中"}</Link>
-          <ThemeToggle locale={locale} />
-        </div>
-      </header>
+    <MathProvider>
+      <main ref={shellRef} className={`lab-shell lab-c2 ucm-ws${narrow ? " is-narrow" : ""}${expanded ? " is-expanded" : ""}${open ? " has-sheet" : ""}`} data-layout={narrow === null ? "pending" : "ready"} lang={locale === "en" ? "en" : "zh-Hant"}>
+        <header className="ws-head" inert={Boolean(expanded)}>
+          <Link className="ws-brand" href={localizedPath(locale, "/")} aria-label={ucm.catalog}><KakauLabMark /></Link>
+          <div className="ws-title"><span className="ws-eyebrow">{copy.eyebrow}</span><h1>{copy.title}</h1></div>
+          <div className="ws-modes ws-seg" role="group" aria-label={ucm.modes.nav}>
+            <button type="button" aria-pressed={!session} onClick={() => { if (session) requestLeave(); }}>{ucm.modes.free}</button>
+            <button type="button" aria-pressed={Boolean(session)} onClick={() => { if (!session) startTask(); }}>{ucm.modes.tasks}</button>
+          </div>
+          <div className="ws-actions">
+            <button type="button" className="ws-icon" aria-label={ucm.actions.theory} title={ucm.actions.theory} aria-haspopup="dialog" onClick={() => setTheoryOpen(true)}><BookOpen size={18} aria-hidden /></button>
+            <button type="button" className="ws-icon" ref={layerButtonRef} aria-label={copy.layers.title} title={copy.layers.title} aria-expanded={layersOpen} aria-controls="ucm-layer-drawer" onClick={() => setLayersOpen((v) => !v)}><Layers3 size={18} aria-hidden /></button>
+            <button type="button" className="ws-icon" aria-label={ws.evidence.allowShare ? ucm.actions.share : ucm.actions.shareLocked} title={ws.evidence.allowShare ? ucm.actions.share : ucm.actions.shareLocked} disabled={!ws.evidence.allowShare} onClick={copyShare}><Share2 size={18} aria-hidden /></button>
+            <Link className="ws-btn" href={shareHref(other)} hrefLang={otherLang} lang={otherLang} aria-label={ucm.languages[other]}>{other === "en" ? "EN" : "中"}</Link>
+            <ThemeToggle locale={locale} />
+          </div>
+        </header>
 
-      {variant === "c" && !narrow && (
-        <section className="ws-strip" aria-label={copy.conditions.title}>
-          <Conditions ws={ws} copy={copy} ids="k" />
-          <Compare ws={ws} copy={copy} ids="kc" showT1={false} quick="core" />
-        </section>
-      )}
+        {toast && <p className="ws-toast" role="status">{toast}</p>}
+        {leaveConfirm && (
+          <div className="ws-leave" role="alertdialog" aria-label={ucm.guided.leaveTitle} aria-describedby="ws-leave-text" onKeyDown={(e) => { if (e.key === "Escape") setLeaveConfirm(false); }}>
+            <p id="ws-leave-text">{ucm.guided.leaveText}</p>
+            <button type="button" className="ws-btn" autoFocus onClick={() => setLeaveConfirm(false)}>{ucm.guided.keepGoing}</button>
+            <button type="button" className="ws-btn" onClick={leaveTask}>{ucm.guided.leave}</button>
+          </div>
+        )}
 
-      <div className="ws-body">
-        <div className="ws-main-col">
-          <section className="ws-stagecard">
-            <Stage ws={ws} copy={copy} mode={mode} swapped={swapped} onSwap={() => setSwapped((s) => !s)}
-              overlay={variant === "b" && !narrow ? <div className="ws-overlay-compare"><Compare ws={ws} copy={copy} ids="oc" showT1={false} quick="core" /></div> : null} />
-            {barKeys.length > 0 && !narrow && (
-              <div className="ws-drawer-buttons">{barKeys.map((k) => <button key={k} className="ws-btn" aria-pressed={open === k} onClick={() => setOpen(open === k ? null : k)}>{sheetTitle(k)}</button>)}</div>
+        <div className="ws-body">
+          <div className="ws-main-col">
+            <section className="ws-stagecard">
+              <Stage ws={ws} copy={copy} mode={narrow ? "inset" : "split"} swapped={swapped} onSwap={() => setSwapped((s) => !s)} expanded={expanded} onExpand={closeExpanded} />
+            </section>
+            {narrow !== false && <div className="ws-narrow-only" inert={Boolean(expanded)}><Chips ws={ws} copy={copy} /></div>}
+            <Dock ws={ws} copy={copy} />
+            {narrow !== false && (
+              <div className="ws-actionbar ws-narrow-only" role="toolbar" aria-label={copy.panels.params} inert={Boolean(expanded)}>
+                {barKeys.map((k) => <button key={k} type="button" className="ws-btn" aria-pressed={open === k} onClick={() => setOpen(open === k ? null : k)}>{panelTitle[k]}</button>)}
+              </div>
             )}
-            {open && <Sheet title={sheetTitle(open)} closeLabel={copy.panels.close} onClose={close}>{sheetBody(open)}</Sheet>}
-          </section>
-          {(narrow || variant === "b") && <Chips ws={ws} copy={copy} />}
-          <Dock ws={ws} copy={copy} />
-          {narrow && (
-            <div className="ws-actionbar" role="toolbar" aria-label={copy.panels.params}>
-              {barKeys.map((k) => <button key={k} className="ws-btn" aria-pressed={open === k} onClick={() => setOpen(open === k ? null : k)}>{sheetTitle(k)}</button>)}
-            </div>
+          </div>
+
+          {narrow !== true && (
+            <aside className="ws-inspector ws-wide-only" aria-label={copy.panels.params} inert={Boolean(expanded)}>
+              {session && <section><Guided ws={ws} ucm={ucm} onLeave={leaveTask} /></section>}
+              {!session && <section><h2>{copy.conditions.title}</h2><Conditions ws={ws} copy={copy} /></section>}
+              <section><h2>{copy.compare.title}</h2>{ws.evidence.allowComparison ? <Compare ws={ws} copy={copy} showT1={false} quick="core" /> : compare}</section>
+              <section><h2>{copy.read.title}</h2><Readouts ws={ws} copy={copy} core /></section>
+              <section className="ws-derive-section">{derivation}</section>
+            </aside>
           )}
         </div>
+        <p className="ws-sr" aria-live="polite">{summary}</p>
 
-        {!narrow && variant === "a" && (
-          <aside className="ws-inspector" aria-label={copy.panels.params}>
-            <section><h2>{copy.conditions.title}</h2><Conditions ws={ws} copy={copy} /></section>
-            <section><h2>{copy.compare.title}</h2><Compare ws={ws} copy={copy} showT1={false} quick="core" /></section>
-            <section><h2>{copy.read.title}</h2><Readouts ws={ws} copy={copy} core /></section>
-          </aside>
+        {open && !expanded && (
+          <Sheet key={open} title={panelTitle[open]} closeLabel={copy.panels.close} onClose={() => setOpen(null)}>
+            {open === "task" ? <Guided ws={ws} ucm={ucm} onLeave={leaveTask} />
+              : open === "conditions" ? <Conditions ws={ws} copy={copy} ids="s" />
+              : open === "compare" ? compare
+              : <><Readouts ws={ws} copy={copy} />{derivation}</>}
+          </Sheet>
         )}
-        {!narrow && variant === "c" && (
-          <aside className="ws-inspector" aria-label={copy.derive.title}>
-            <section><h2>{copy.derive.title}</h2><Derivation ws={ws} copy={copy} /></section>
-          </aside>
-        )}
-      </div>
-      <p className="ws-foot">{copy.notBuilt}</p>
-    </main>
+
+        <LabLayerDrawer open={layersOpen} id="ucm-layer-drawer" title={copy.layers.title} closeLabel={copy.layers.close} onClose={() => setLayersOpen(false)} returnFocusRef={layerButtonRef}>
+          <div className="layer-list ws-layer-list">
+            {(Object.keys(DEFAULT_LAYERS) as (keyof UcmLayers)[]).map((key) => {
+              const locked = key === "acceleration" && !ws.evidence.showAcceleration;
+              return <LayerToggle key={key} label={copy.layers[key]} checked={ws.layers[key] && !locked} disabled={locked} onChange={() => ws.setLayers((l) => ({ ...l, [key]: !l[key] }))} />;
+            })}
+          </div>
+        </LabLayerDrawer>
+        {theoryOpen && <LabInfoDialog title={ucm.theory.title} onClose={() => setTheoryOpen(false)} closeLabel={ucm.theory.close}><TheoryNotes copy={ucm} /></LabInfoDialog>}
+      </main>
+    </MathProvider>
   );
 }

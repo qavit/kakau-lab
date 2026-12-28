@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { socialMetadata } from "@/lib/site-metadata";
-import CircularMotionLab from "@/components/CircularMotionLab";
+import CircularMotionWorkspace from "@/components/CircularMotionWorkspace";
 import "../lab-c2.css";
-import "../circular-motion-c2.css";
+import "../circular-motion-ws.css";
 
 export const metadata: Metadata = {
   title: "等速圓周運動｜Kakau Lab",
@@ -18,5 +18,5 @@ export const metadata: Metadata = {
 
 export default async function CircularMotionPage({ searchParams }: { searchParams: Promise<{ s?: string | string[] }> }) {
   const params = await searchParams;
-  return <CircularMotionLab share={params.s} locale="zh-TW" />;
+  return <CircularMotionWorkspace share={params.s} locale="zh-TW" />;
 }

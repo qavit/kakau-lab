@@ -1,15 +1,6 @@
-import type { Metadata } from "next";
-import CircularMotionWorkspace, { type Variant } from "@/components/CircularMotionWorkspace";
-import "../../../lab-c2.css";
-import "../../../circular-motion-ws.css";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Uniform Circular Motion | workspace candidates | Kakau Lab",
-  robots: { index: false, follow: false },
-};
-
-export default async function Page({ searchParams }: { searchParams: Promise<{ v?: string }> }) {
-  const { v } = await searchParams;
-  const variant: Variant = v === "b" || v === "c" ? v : "a";
-  return <CircularMotionWorkspace locale="en" variant={variant} />;
+/** The workspace candidate URL now lives at the model's main route. */
+export default function Page() {
+  redirect("/en/circular-motion");
 }
