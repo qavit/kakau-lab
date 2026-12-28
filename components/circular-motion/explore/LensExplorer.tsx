@@ -5,6 +5,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { CircleHelp, Hand, Ruler, StepForward } from "lucide-react";
 import { EXPLORE_LIMITS as L, applyLock, makeBody, resetBody, setOmega, setRadius, type Body, type Lock } from "@/models/circular-motion-explore";
 import type { Coach } from "./shared";
+import { point } from "./concept-parts";
 import { compareInstants, magnitude, ucmKinematics, ucmPeriod, type UcmKinematics, type Vec2 } from "@/lib/science/circularMotion";
 import Concepts from "./Concepts";
 import { useClock } from "./clock";
@@ -145,6 +146,21 @@ export default function LensExplorer() {
 interface View { b: Body; setup: { radius: number; omega: number; theta0: number }; kin: UcmKinematics; T: number | null; angle: number }
 
 /** What the chosen lens draws on a circle, under the body. */
+/** This lap so far: from the mark where timing (re)started round to the particle. */
+function LapArc({ body, cx, dash, marks }: { body: Body; cx: number; dash?: string; marks: boolean }) {
+  const { radius: R, theta, omega, lap } = body;
+  const from = theta - Math.sign(omega) * lap.angle;
+  const [x1, y1] = point(cx, R - 0.3, from);
+  const [x2, y2] = point(cx, R + 0.3, from);
+  return (
+    <g>
+      <line data-testid="lap-start" x1={x1} y1={y1} x2={x2} y2={y2} stroke={Q.time} strokeWidth={0.1} />
+      {lap.angle > 0.01 && <path data-testid="lap-arc" d={arcPath(cx, 0.8, omega < 0 ? theta : from, lap.angle)} fill="none" stroke={Q.time} strokeWidth={0.3} strokeDasharray={dash} />}
+      {marks && <Mark k="T" x={cx - 0.9} y={0.8} />}
+    </g>
+  );
+}
+
 function OverlayView({ lens, view, cx, dash, dt, marks }: { lens: Lens; view: View; cx: number; dash?: string; dt: number; marks: boolean }) {
   const { b, kin, angle } = view;
   const R = b.radius;
@@ -170,13 +186,7 @@ function OverlayView({ lens, view, cx, dash, dt, marks }: { lens: Lens; view: Vi
           {marks && <><Mark k="theta" x={cx - 0.55} y={0.55} /><Mark k="s" x={cx + R * 0.75} y={-R * 0.95} /></>}
         </g>
       )}
-      {lens === "lap" && (
-        <g>
-          <line x1={cx + R - 0.3} y1={0} x2={cx + R + 0.3} y2={0} stroke={Q.radius} strokeWidth={0.1} />
-          {b.lap.angle > 0.01 && <path d={arcPath(cx, 0.8, 0, b.lap.angle)} fill="none" stroke={Q.time} strokeWidth={0.3} strokeDasharray={dash} />}
-          {marks && <Mark k="T" x={cx - 0.9} y={0.8} />}
-        </g>
-      )}
+      {lens === "lap" && <LapArc body={b} cx={cx} dash={dash} marks={marks} />}
       {lens === "dv" && (
         <g data-testid="before">
           <circle cx={cx + R * Math.cos(before)} cy={-R * Math.sin(before)} r={0.2} fill="none" stroke={Q.velocity} strokeWidth={0.07} strokeDasharray="0.12 0.08" />

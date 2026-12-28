@@ -391,3 +391,15 @@ test("the angle unit is chosen in settings and applies to angle readouts, not to
   await expect(page.getByTestId("own-dial")).toContainText("每秒 57°");
   await expect(page.getByTestId("ratio")).toContainText("rad/s");
 });
+
+test("the lap arc runs from where timing started to the particle", async ({ page }) => {
+  await openFree(page);
+  await page.getByRole("button", { name: "週期與頻率" }).last().click();
+  // Moving the particle restarts timing there: the start mark follows it and no arc is left behind.
+  await page.getByTestId("body-0").focus();
+  for (let i = 0; i < 18; i++) await page.keyboard.press("ArrowLeft");
+  await expect(page.getByTestId("lap-arc")).toHaveCount(0);
+  await expect(page.getByTestId("lap-start")).toHaveAttribute("x1", /^-?0(\.0+)?$/);
+  await page.getByRole("button", { name: "逐步 0.1 s" }).click();
+  await expect(page.getByTestId("lap-arc")).toBeVisible();
+});

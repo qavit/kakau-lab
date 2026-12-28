@@ -48,7 +48,8 @@ export function moveTo(b: Body, phi: number): Body {
   return { ...b, theta: b.theta + d, turned: b.turned + Math.abs(d), path: b.path + Math.abs(d) * b.radius, lap: noLap };
 }
 
-const withMotion = (b: Body, radius: number, omega: number): Body => ({ ...b, radius, omega, lap: noLap });
+/** The period depends on ω alone, so the lap stopwatch restarts only when ω changes. */
+const withMotion = (b: Body, radius: number, omega: number): Body => ({ ...b, radius, omega, lap: omega === b.omega ? b.lap : noLap });
 const speed = (b: Body) => Math.abs(b.omega) * b.radius;
 const sign = (w: number) => (w < 0 ? -1 : 1);
 

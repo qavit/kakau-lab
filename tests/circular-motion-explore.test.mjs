@@ -44,3 +44,10 @@ test("one body: a radius change keeps ω, or keeps v when asked", () => {
   near(setRadius([makeBody(1, 2)], 0, 2, "free")[0].omega, 2);
   near(setRadius([makeBody(1, 2)], 0, 2, "free", true)[0].omega, 1);
 });
+
+test("a radius change that keeps ω keeps the lap stopwatch; one that changes ω restarts it", () => {
+  const running = step(makeBody(2, 1), 1);
+  assert.equal(setRadius([running], 0, 3, "free")[0].lap.angle, 1);
+  assert.equal(setRadius([running], 0, 3, "free", true)[0].lap.angle, 0);
+  assert.equal(setOmega([running], 0, 2, "free")[0].lap.angle, 0);
+});
