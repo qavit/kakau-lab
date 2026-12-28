@@ -101,6 +101,12 @@ export function Term({ k, children }: { k: TermKey; children: ReactNode }) {
   return <button type="button" className="ex-term" {...handlers}>{children}</button>;
 }
 
+/** Explanatory prose: shown only in Explanation Mode. */
+export function Note({ children }: { children: ReactNode }) {
+  const { on } = useContext(Ctx);
+  return on ? <p className="ex-muted">{children}</p> : null;
+}
+
 /** The same mark inside a figure: a small "?" next to the element it explains. */
 export function Mark({ k, x, y }: { k: TermKey; x: number; y: number }) {
   const { on } = useContext(Ctx);

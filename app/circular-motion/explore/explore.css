@@ -142,3 +142,24 @@ html[data-mode="dark"] .ex { --q-angle: #ffb454; --q-arc: #4ade9f; --q-time: #c3
 @font-face { font-family: "Kakau Math"; font-style: normal; font-weight: 400 800; font-display: swap; src: url("/fonts/ucm/noto-sans-math-upright.woff2") format("woff2"); }
 .ex var.ex-sym, .ex tspan.ex-sym { font-family: "Kakau Math", sans-serif; font-style: italic; }
 .ex var.ex-sym.up, .ex tspan.ex-sym.up { font-style: normal; }
+.ex-modes .ex-settings { position: relative; flex: none; }
+.ex-settings-panel { position: absolute; right: 0; top: calc(100% + .25rem); z-index: 45; width: 13rem; margin: 0; padding: .625rem .75rem; border-radius: .75rem; border: 1px solid var(--lc-border-control); background: var(--lc-raised); color: var(--lc-text); box-shadow: 0 .5rem 2rem #0006; }
+.ex-settings-panel p { margin: 0 0 .25rem; font-size: .8125rem; color: var(--lc-muted); }
+.ex-settings-panel label { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; cursor: pointer; }
+/* Camera controls over a figure. */
+.ex-viewer { position: relative; }
+.ex-viewer > svg { cursor: grab; } .ex-viewer > svg:active { cursor: grabbing; }
+.ex-view-top { position: absolute; top: .5rem; right: .5rem; }
+.ex-view-tools { position: absolute; right: .5rem; bottom: .5rem; display: grid; gap: .5rem; }
+.ex-view-zoom { display: grid; gap: 1px; }
+.ex-view-btn { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: .625rem; border: 1px solid #ffffff2e; background: #0d2b41cc; color: #e8f1f6; cursor: pointer; }
+.ex-view-btn:hover, .ex-view-btn:focus-visible { border-color: #9fd8df; outline: none; }
+.ex-view-zoom .ex-view-btn:first-child { border-radius: .625rem .625rem 0 0; } .ex-view-zoom .ex-view-btn:last-child { border-radius: 0 0 .625rem .625rem; }
+.ex .ex-viewer.is-full { position: fixed; inset: 0; z-index: 50; margin: 0; border-radius: 0; }
+.ex .ex-viewer.is-full > svg { width: 100%; height: 100dvh; max-height: none; aspect-ratio: auto; }
+.ex-view-bar { position: absolute; left: .5rem; right: 4rem; bottom: .5rem; display: flex; align-items: center; gap: .5rem; color: #e8f1f6; }
+.ex-view-bar input[type="range"] { flex: 1; min-width: 0; }
+.ex-view-bar .ex-transport .ex-btn { background: #0d2b41cc; }
+.ex .ex-viewer.is-full .ex-view-bar b { font-variant-numeric: tabular-nums; }
+.ex .ex-explain { z-index: 60; } .ex .ex-toast { z-index: 70; }
+.ex .ex-view-bar input[type="range"] { accent-color: #c3a6ff; }

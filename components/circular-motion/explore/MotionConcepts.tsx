@@ -5,7 +5,8 @@ import { interval } from "@/models/circular-motion-clock";
 import { compareInstants, magnitude, ucmKinematics, type Vec2 } from "@/lib/science/circularMotion";
 import type { ClockApi } from "./clock";
 import { C, Definition, Fraction, Radius, Sweep } from "./concept-parts";
-import { Mark, Term } from "./explain";
+import { Mark, Note, Term } from "./explain";
+import Viewer, { ClockBar } from "./viewer";
 import { Slider, Vector, fmt } from "./shared";
 import { Q } from "./visual";
 import { typed } from "./typeset";
@@ -31,8 +32,7 @@ function SpeedView({ clock, motion, setMotion, time }: { clock: ClockApi; motion
   return (
     <div className="ex-grid">
       <div className="ex-main">
-        <div className="ex-stage ex-square ex-single">
-          <svg viewBox="-4.8 -4.8 9.6 9.6" role="group" aria-label="走過的弧與此刻的速度向量">
+        <Viewer className="ex-stage ex-square ex-single" box={[-4.8, -4.8, 9.6, 9.6]} label="走過的弧與此刻的速度向量" bar={<ClockBar clock={clock} />}>
             <Ring r={R} />
             <Sweep r={R} from={w * t1} sweep={i.dtheta} />
             <Radius r={R} angle={w * t} />
@@ -40,8 +40,7 @@ function SpeedView({ clock, motion, setMotion, time }: { clock: ClockApi; motion
             <Vector testId="velocity" from={now.position} to={head} color={Q.velocity} label="v" />
             <Mark k="vel" x={head[0] + 0.5} y={-head[1] - 0.4} />
             <Mark k="path" x={-R * 0.75} y={R * 0.75} />
-          </svg>
-        </div>
+        </Viewer>
         {time}
       </div>
       <aside className="ex-side">
@@ -54,7 +53,7 @@ function SpeedView({ clock, motion, setMotion, time }: { clock: ClockApi; motion
             <p>速度：量值 = <C q="velocity">v</C>，方向沿切線。</p>
           </>}
           relations={<><C q="velocity">v</C> = <C q="radius">R</C> |ω| = {fmt(R)} × {fmt(Math.abs(w))} = <b>{fmt(now.speed)} m/s</b></>}>
-          <p className="ex-muted">{w === 0 ? "靜止：速度是零向量，沒有方向。" : "藍色箭頭的長度是速率，方向是此刻的運動方向。速率固定，箭頭方向一直在變。"}</p>
+          <Note>{w === 0 ? "靜止：速度是零向量，沒有方向。" : "藍色箭頭的長度是速率，方向是此刻的運動方向。速率固定，箭頭方向一直在變。"}</Note>
           <Slider label="半徑 R" value={R} min={0.5} max={3} stepBy={0.1} unit="m" onChange={(radius) => setMotion({ radius, omega: w })} />
           <Slider label="角速度 ω（正為逆時針）" value={w} min={-3} max={3} stepBy={0.1} unit="rad/s" onChange={(omega) => setMotion({ radius: R, omega })} />
         </Definition>
@@ -77,7 +76,7 @@ function SpeedView({ clock, motion, setMotion, time }: { clock: ClockApi; motion
             );
           })}
         </div>
-        <p className="ex-muted">綠弧與綠條是最近 1 s 走過的路程，三格同一比例。</p>
+        <Note>綠弧與綠條是最近 1 s 走過的路程，三格同一比例。</Note>
       </section>
       <section className="ex-card ex-wide" aria-label="比較：同一角速度，不同半徑">
         <h2>同一角速度（ω = {fmt(w, 1)} rad/s），不同半徑</h2>
@@ -93,7 +92,7 @@ function SpeedView({ clock, motion, setMotion, time }: { clock: ClockApi; motion
             {[1, 2, 3].map((r) => <div key={r}><dt>R = {r} m</dt><dd data-testid={`radius-${r}`}>v = {fmt(r * Math.abs(w))} m/s</dd></div>)}
           </dl>
         </div>
-        <p className="ex-muted">三點始終在同一條半徑上；離圓心越遠，同一時間走得越長。</p>
+        <Note>三點始終在同一條半徑上；離圓心越遠，同一時間走得越長。</Note>
       </section>
     </div>
   );
@@ -114,8 +113,7 @@ function AccelerationView({ clock, state, setState, time }: { clock: ClockApi; s
   return (
     <div className="ex-grid">
       <div className="ex-main">
-        <div className="ex-stage ex-square ex-single">
-          <svg viewBox="-4.8 -4.8 9.6 9.6" role="group" aria-label="兩個時刻的位置、速度與此刻的加速度">
+        <Viewer className="ex-stage ex-square ex-single" box={[-4.8, -4.8, 9.6, 9.6]} label="兩個時刻的位置、速度與此刻的加速度" bar={<ClockBar clock={clock} />}>
             <Ring r={R} />
             <Sweep r={R} from={w * t} sweep={w * dt} />
             <Radius r={R} angle={w * t} />
@@ -126,8 +124,7 @@ function AccelerationView({ clock, state, setState, time }: { clock: ClockApi; s
             <Vector from={k2.position} to={tip(k2.position, k2.velocity, V)} color={Q.velocity} dash="0.22 0.12" label="v₂" />
             <Vector testId="a-now" from={k1.position} to={tip(k1.position, k1.acceleration, AD)} color={Q.acceleration} label="a" />
             <Mark k="a" x={-0.5} y={0.5} />
-          </svg>
-        </div>
+        </Viewer>
         {time}
         <div className="ex-pair">
           <figure className="ex-hodo-figure">
@@ -197,7 +194,7 @@ function AccelerationSizesView({ t, title, note, id, omega }: { t: number; title
           );
         })}
       </div>
-      <p className="ex-muted">{note}</p>
+      <Note>{note}</Note>
     </section>
   );
 }

@@ -5,7 +5,10 @@ import { RotateCcw, RotateCw, Square } from "lucide-react";
 import { CLOCK, cycles, interval } from "@/models/circular-motion-clock";
 import { TimeControls, type ClockApi } from "./clock";
 import { C, Definition, Fraction, Radius, Sweep, point } from "./concept-parts";
-import { Mark, Term } from "./explain";
+import { Mark, Note, Term } from "./explain";
+import { OmegaDisc } from "./omega-disc";
+import { useOmegaView } from "./settings";
+import Viewer, { ClockBar } from "./viewer";
 import { Acceleration, Speed } from "./MotionConcepts";
 import { Slider, TAU, arcPath, deg, fmt, fold } from "./shared";
 import { Q } from "./visual";
@@ -89,8 +92,7 @@ function RadianView({ radius: R, setRadius, dtheta, setDtheta }: { radius: numbe
   return (
     <div className="ex-grid">
       <div className="ex-main">
-        <div className="ex-stage ex-square ex-single">
-          <svg ref={svg} viewBox="-4.2 -4.2 8.4 8.4" role="group" aria-label="半徑掃過的角與對應的弧">
+        <Viewer className="ex-stage ex-square ex-single" box={[-4.2, -4.2, 8.4, 8.4]} label="半徑掃過的角與對應的弧" svgRef={svg}>
             <circle cx={0} cy={0} r={R} fill="none" stroke={Q.guide} strokeWidth={0.04} strokeDasharray="0.18 0.14" />
             <Sweep r={R} from={0} sweep={dtheta} />
             <Radius r={R} angle={0} dash="0.14 0.1" />
@@ -109,8 +111,7 @@ function RadianView({ radius: R, setRadius, dtheta, setDtheta }: { radius: numbe
             <Mark k="R" x={point(0, R * 0.55, dtheta)[0]} y={point(0, R * 0.55, dtheta)[1]} />
             <Mark k="dtheta" x={0.55} y={-0.55} />
             <Mark k="s" x={mx + 0.45} y={my - 0.3} />
-          </svg>
-        </div>
+        </Viewer>
       </div>
       <aside className="ex-side">
         <Definition
@@ -120,7 +121,7 @@ function RadianView({ radius: R, setRadius, dtheta, setDtheta }: { radius: numbe
           <p className="ex-relation" data-testid="dtheta">{fmt(dtheta)} rad = {fmt(deg(dtheta), 0)}°</p>
           <p><Term k="s">弧長 <C q="arc">s</C></Term> 拉直，用<Term k="R">半徑 <C q="radius">R</C></Term> 一段一段量：</p>
           <ArcRuler radius={R} path={path} />
-          <p className="ex-muted">{turns > 0 ? `已超過 ${turns} 整圈；角位移照實累加，位置則回到相同方向。` : dtheta < 0 ? "順時針：Δθ 為負；弧長仍為正。" : dtheta === 0 ? "沒有轉動：角位移與弧長都是零。" : "白色刻線每一格是一個半徑長。"}</p>
+          <Note>{turns > 0 ? `已超過 ${turns} 整圈；角位移照實累加，位置則回到相同方向。` : dtheta < 0 ? "順時針：Δθ 為負；弧長仍為正。" : dtheta === 0 ? "沒有轉動：角位移與弧長都是零。" : "白色刻線每一格是一個半徑長。"}</Note>
           <Slider label="半徑 R" value={R} min={0.5} max={3} stepBy={0.1} unit="m" onChange={setRadius} />
           <Slider label="角位移 Δθ（正為逆時針）" value={dtheta} min={-ANGLE_MAX} max={ANGLE_MAX} stepBy={0.01} unit="rad" onChange={setDtheta} />
         </Definition>
@@ -137,7 +138,7 @@ function RadianView({ radius: R, setRadius, dtheta, setDtheta }: { radius: numbe
           </svg>
           <div>
             {[1, 2, 3].map((r) => <ArcRuler key={r} radius={r} path={r * size} label={`R = ${r} m：s = ${fmt(r * size)} m`} />)}
-            <p className="ex-muted">三條尺用同一個公尺比例。弧長不同，格數相同。</p>
+            <Note>三條尺用同一個公尺比例。弧長不同，格數相同。</Note>
           </div>
         </div>
       </section>
@@ -146,16 +147,19 @@ function RadianView({ radius: R, setRadius, dtheta, setDtheta }: { radius: numbe
 }
 
 function DialView({ omega, t, label, detail, testId }: { omega: number; t: number; label: string; detail: string; testId?: string }) {
+  const omegaView = useOmegaView();
   const window = Math.min(1, t);
   const angle = omega * t;
   const [x, y] = point(0, 2, angle);
   return (
     <figure className="ex-dial" data-testid={testId}>
       <svg className="ex-mini-stage" viewBox="-2.4 -2.4 4.8 4.8" role="img" aria-label={`${label}，${detail}`}>
-        <circle cx={0} cy={0} r={2} fill="none" stroke={Q.guide} strokeWidth={0.04} />
-        <Sweep r={2} from={angle - omega * window} sweep={omega * window} rim={false} />
-        <Radius r={2} angle={angle} />
-        <circle cx={x} cy={y} r={0.2} fill={Q.radius} />
+        {omegaView === "disc" ? <OmegaDisc omega={omega} t={t} r={2.2} /> : <>
+          <circle cx={0} cy={0} r={2} fill="none" stroke={Q.guide} strokeWidth={0.04} />
+          <Sweep r={2} from={angle - omega * window} sweep={omega * window} rim={false} />
+          <Radius r={2} angle={angle} />
+          <circle cx={x} cy={y} r={0.2} fill={Q.radius} />
+        </>}
       </svg>
       <figcaption><b>{label}</b><span>{detail}</span></figcaption>
     </figure>
@@ -229,21 +233,25 @@ function AngularVelocityView({ clock, motion, setMotion, time }: { clock: ClockA
   const { radius: R, omega: w } = motion;
   const { t, t1, t2 } = clock;
   const i = interval(w, R, t1, t2);
+  const omegaView = useOmegaView();
   return (
     <div className="ex-grid">
       <div className="ex-main">
-        <div className="ex-stage ex-square ex-single">
-          <svg viewBox="-3.6 -3.6 7.2 7.2" role="group" aria-label="時間間隔內掃過的角">
+        <Viewer className="ex-stage ex-square ex-single" box={[-3.6, -3.6, 7.2, 7.2]} label="時間間隔內掃過的角" bar={<ClockBar clock={clock} />}>
+            {omegaView === "disc" ? <>
+            <OmegaDisc omega={w} t={t} r={3} />
+            <Mark k="omega" x={-1} y={1} />
+          </> : <>
             <circle cx={0} cy={0} r={3} fill="none" stroke={Q.guide} strokeWidth={0.04} strokeDasharray="0.18 0.14" />
-            <Sweep r={3} from={w * t1} sweep={i.dtheta} rim={false} />
-            <SecondSlices omega={w} t={t} />
-            <Radius r={3} angle={w * t1} dash="0.14 0.1" />
-            <Radius r={3} angle={w * t2} />
-            <circle cx={point(0, 3, w * t)[0]} cy={point(0, 3, w * t)[1]} r={0.2} fill={Q.radius} />
-            <Mark k="dtheta" x={0.55} y={-0.55} />
-            <Mark k="omega" x={-0.7} y={0.5} />
-          </svg>
-        </div>
+              <Sweep r={3} from={w * t1} sweep={i.dtheta} rim={false} />
+              <SecondSlices omega={w} t={t} />
+              <Radius r={3} angle={w * t1} dash="0.14 0.1" />
+              <Radius r={3} angle={w * t2} />
+              <circle cx={point(0, 3, w * t)[0]} cy={point(0, 3, w * t)[1]} r={0.2} fill={Q.radius} />
+              <Mark k="dtheta" x={0.55} y={-0.55} />
+              <Mark k="omega" x={-0.7} y={0.5} />
+          </>}
+        </Viewer>
         {time}
       </div>
       <aside className="ex-side">
@@ -255,12 +263,13 @@ function AngularVelocityView({ clock, motion, setMotion, time }: { clock: ClockA
           relations={<>θ(t) = ωt　ω = ±2π / T</>}>
           <AngleGraph omega={w} t={t} t1={t1} t2={t2} />
           {Math.abs(i.dtheta) >= TAU && <p className="ex-muted">Δθ 已超過一整圈，箭頭往外繞圈；轉過的總角度就是 |Δθ|。</p>}
-          <p className="ex-muted">圓上每一紫格是 1 s 轉過的角：ω 越大格子越寬。圖中斜率就是 ω，取任何區間都一樣。</p>
+          <Note>{omegaView === "disc" ? "橘色箭頭轉過的角，就是每 1 s 轉過的角。圖中斜率就是 ω，取任何區間都一樣。" : "圓上每一紫格是 1 s 轉過的角：ω 越大格子越寬。圖中斜率就是 ω，取任何區間都一樣。"}</Note>
           <Slider label="角速度 ω（正為逆時針）" value={w} min={OMEGA.min} max={OMEGA.max} stepBy={0.1} unit="rad/s" onChange={(omega) => setMotion({ radius: R, omega })} />
         </Definition>
       </aside>
       <section className="ex-card ex-wide" aria-label="比較：不同角速度">
-        <h2>角速度的大小：扇形是最近 {fmt(Math.min(1, t), 1)} s 掃過的角</h2>
+        <h2>角速度的大小比較</h2>
+        <Note>{omegaView === "disc" ? "每個轉盤的箭頭角度，是它每 1 s 轉過的角。" : "扇形是最近 1 s 掃過的角。"}</Note>
         <div className="ex-dials">
           {[0.5, 1.5, 3].map((k) => <Dial key={k} omega={k} t={t} label={`ω = ${k} rad/s`} detail={`每秒 ${fmt(deg(k), 0)}°`} />)}
           <Dial omega={w} t={t} label={`目前 ω = ${fmt(w, 1)}`} detail={w === 0 ? "靜止" : `${w < 0 ? "順時針" : "逆時針"}，每秒 ${fmt(deg(Math.abs(w)), 0)}°`} testId="own-dial" />
@@ -325,7 +334,7 @@ function PeriodView({ clock, period, setPeriod, time }: { clock: ClockApi; perio
               </div>
             );
           })}
-          <p className="ex-muted">橫軸 0–12 s，四列同一比例。每格是一個週期，紫色是已經過的部分，黃框是觀察區間。</p>
+          <Note>橫軸 0–12 s，四列同一比例。每格是一個週期，紫色是已經過的部分，黃框是觀察區間。</Note>
         </section>
         {time}
       </div>

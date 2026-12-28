@@ -8,7 +8,9 @@ import { compareInstants, magnitude, ucmKinematics, ucmPeriod, type UcmKinematic
 import Concepts from "./Concepts";
 import { useClock } from "./clock";
 import { Sweep } from "./concept-parts";
-import { ExplainRoot, Mark, Term } from "./explain";
+import { ExplainRoot, Mark, Note, Term } from "./explain";
+import { SettingsMenu } from "./settings";
+import Viewer from "./viewer";
 import { Q } from "./visual";
 import { WORDS } from "./words";
 import { A_SCALE, Orbit, Shell, Slider, TAU, Transport, V_SCALE, Vector, arcPath, deg, fmt, fold, useBodies } from "./shared";
@@ -68,9 +70,10 @@ export default function LensExplorer() {
           <button type="button" aria-pressed={mode === "free"} onClick={() => setMode("free")}><Hand size={18} aria-hidden />自由探索</button>
         </div>
         <button type="button" className="ex-btn" aria-pressed={explain} onClick={() => setExplain(!explain)}><CircleHelp size={18} aria-hidden />解說</button>
+        <SettingsMenu />
       </div>
       {mode === "concepts" ? <Concepts clock={clock} /> : typeset(<>
-      <p className="ex-lead">{WORDS.lead}</p>
+      <Note>{WORDS.lead}</Note>
       <div className="ex-grid">
         <div className="ex-main">
           <div className="ex-seg ex-lenses" role="group" aria-label="想看什麼">
@@ -81,8 +84,8 @@ export default function LensExplorer() {
               {LOCKS.map((k) => <button key={k} type="button" aria-pressed={lock === k} onClick={() => chooseLock(k)}>{WORDS.locks[k]}</button>)}
             </div>
           )}
-          <div className={two ? "ex-stage" : "ex-stage ex-square"}>
-            <svg ref={svg} viewBox={two ? "-6.8 -3.9 13.6 7.8" : "-4.2 -4.2 8.4 8.4"} role="group" aria-label={two ? "兩個做等速圓周運動的球" : "做等速圓周運動的球"}>
+          <Viewer className={two ? "ex-stage" : "ex-stage ex-square"} box={two ? [-6.8, -3.9, 13.6, 7.8] : [-4.2, -4.2, 8.4, 8.4]} label={two ? "兩個做等速圓周運動的球" : "做等速圓周運動的球"} svgRef={svg}
+            bar={<Transport playing={playing} setPlaying={setPlaying} reset={reset} resetLabel={WORDS.reset} />}>
               {views.map((view, i) => (
                 <Orbit key={i} svg={svg} index={i} body={view.b} cx={cx[i]} color={Q.radius} shape={SHAPES[i]} name={names[i]} heldRef={heldRef}
                   onBody={(next) => setBodies((list) => list.map((x, j) => (j === i ? next(x) : x)))} onRadius={(r) => radius(i, r)} onOmega={(w) => omega(i, w)}
@@ -91,8 +94,7 @@ export default function LensExplorer() {
                 </Orbit>
               ))}
               {two && cx.map((x, i) => <text key={i} x={x} y={-3.4} textAnchor="middle" className="ex-svg-label" fill={Q.radius}>{GLYPH[i]} {names[i]}</text>)}
-            </svg>
-          </div>
+          </Viewer>
           <div className="ex-transport">
             <Transport playing={playing} setPlaying={setPlaying} reset={reset} resetLabel={WORDS.reset} />
             <button type="button" className="ex-btn ex-timectl" onClick={stepOnce}><StepForward size={18} aria-hidden />逐步 0.1 s</button>
@@ -232,7 +234,7 @@ function AngleLensView({ views, unit, toggle }: { views: View[]; unit: "rad" | "
           {[1, 2, 3, 4, 5, 6].map((k) => <u key={k} style={{ left: `${(k / TAU) * 100}%` }}>{k}</u>)}
         </div>
       ))}
-      <p>以<Term k="R">半徑</Term>為單位量弧長，量得的數值就是以<Term k="rad">弧度（rad）</Term>表示的角。</p>
+      <Note>以<Term k="R">半徑</Term>為單位量弧長，量得的數值就是以<Term k="rad">弧度（rad）</Term>表示的角。</Note>
       {two && (
         <Table rows={[
           radiusRow(views),
@@ -242,7 +244,7 @@ function AngleLensView({ views, unit, toggle }: { views: View[]; unit: "rad" | "
         ]} />
       )}
       <p data-testid="theta">{two ? "" : <><Term k="theta">角位置</Term> θ = {theta(first)}　</>}<button type="button" className="ex-btn" onClick={toggle}>改用{unit === "rad" ? "度" : "弧度"}</button></p>
-      <p className="ex-muted">{two ? "兩條尺的刻度都以各自的半徑為一格。" : "同一角度下，半徑越大弧越長；弧長是幾個半徑則不變。"}</p>
+      <Note>{two ? "兩條尺的刻度都以各自的半徑為一格。" : "同一角度下，半徑越大弧越長；弧長是幾個半徑則不變。"}</Note>
     </>
   );
 }
@@ -275,7 +277,7 @@ function LapLensView({ views }: { views: View[] }) {
         </dl>
       )}
       <p className="ex-eq">T = 2π / ω　f = 1 / T</p>
-      <p className="ex-muted">週期只由角速度決定：T = 2π / |ω|。</p>
+      <Note>週期只由角速度決定：T = 2π / |ω|。</Note>
     </>
   );
 }
@@ -289,7 +291,7 @@ function SpeedLensView({ views }: { views: View[] }) {
         ? <Table rows={[radiusRow(views), omegaRow(views), speedRow(views)]} />
         : <p className="ex-eq" data-testid="eq">v = R ω　<b>{fmt(kin.speed)} m/s = {fmt(b.radius)} m × {fmt(Math.abs(b.omega))} rad/s</b></p>}
       {views.length > 1 && <p className="ex-eq">v = R ω</p>}
-      <p>速度沿圓周切線方向；量值為切線速率，方向持續改變。</p>
+      <Note>速度沿圓周切線方向；量值為切線速率，方向持續改變。</Note>
     </>
   );
 }
@@ -299,18 +301,18 @@ function AccelerationLensView({ views }: { views: View[] }) {
   return (
     <>
       <h2><Term k="a">向心加速度</Term></h2>
-      <p>加速度指向圓心。速率不變，但速度方向改變，所以加速度不為零。</p>
+      <Note>加速度指向圓心。速率不變，但速度方向改變，所以加速度不為零。</Note>
       {views.length > 1 ? (
         <>
           <Table rows={[radiusRow(views), omegaRow(views), speedRow(views), { key: "a", label: <Term k="a">向心加速度 a</Term>, unit: "m/s²", values: views.map((v) => v.kin.centripetal) }]} />
           <p className="ex-eq">a = R ω² = v² / R</p>
-          <p>等角速度時 a = Rω²，半徑大者較大；等速率時 a = v²/R，半徑大者較小。</p>
+          <Note>等角速度時 a = Rω²，半徑大者較大；等速率時 a = v²/R，半徑大者較小。</Note>
         </>
       ) : (
         <>
           <p className="ex-eq" data-testid="eq">a = R ω²　<b>{fmt(kin.centripetal)} m/s² = {fmt(b.radius)} m × ({fmt(Math.abs(b.omega))} rad/s)²</b></p>
           <p className="ex-eq">同一個值：a = v² / R = {fmt(kin.speed)}² / {fmt(b.radius)}</p>
-          <p className="ex-muted">半徑固定時，加速度大小與角速度的平方成正比。</p>
+          <Note>半徑固定時，加速度大小與角速度的平方成正比。</Note>
         </>
       )}
     </>
@@ -327,7 +329,7 @@ function ChangeLensView({ views, dt, setDt }: { views: View[]; dt: number; setDt
       <div className={two ? "ex-hodos" : undefined}>
         {changes.map((c, i) => <Hodograph key={i} change={c} speed={views[i].kin.speed} name={two ? ["甲", "乙"][i] : null} index={i} />)}
       </div>
-      <p className="ex-muted">{two ? "虛線＝之前，實線＝現在，黃＝Δv。" : ""}所有速率都用同一比例畫。</p>
+      <Note>{two ? "虛線＝之前，實線＝現在，黃＝Δv。" : ""}所有速率都用同一比例畫。</Note>
       <Slider label="相隔多久 Δt" value={dt} min={0.05} max={3} stepBy={0.05} unit="s" onChange={setDt} />
       {two ? (
         <Table rows={[
@@ -342,7 +344,7 @@ function ChangeLensView({ views, dt, setDt }: { views: View[]; dt: number; setDt
           <div><dt>瞬時加速度 a</dt><dd>{fmt(magnitude(changes[0].accelerationAtT1))} m/s²</dd></div>
         </dl>
       )}
-      <p>Δt 越小，平均加速度越接近瞬時加速度。{changes.some((c) => c.fullTurnOrMore) ? "（現在 Δt 超過一整圈，平均值已經不能代表任何一刻。）" : "Δv 指向這段時間「正中間」那一刻的圓心方向。"}</p>
+      <Note>Δt 越小，平均加速度越接近瞬時加速度。{changes.some((c) => c.fullTurnOrMore) ? "（現在 Δt 超過一整圈，平均值已經不能代表任何一刻。）" : "Δv 指向這段時間「正中間」那一刻的圓心方向。"}</Note>
       <Link className="ex-btn" href="/circular-motion">深入：兩個空間與完整推導</Link>
     </>
   );

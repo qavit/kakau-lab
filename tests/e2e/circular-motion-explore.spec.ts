@@ -260,6 +260,9 @@ test("the angle arrow turns through exactly Δθ, and the card stays on screen",
 test("concept ω is drawn: one slice per second, and the graph is there", async ({ page }) => {
   await open(page, "lens");
   await page.getByRole("button", { name: "角速度", exact: true }).click();
+  await page.getByRole("button", { name: "設定" }).click();
+  await page.getByRole("radio", { name: "每秒色帶" }).check();
+  await page.keyboard.press("Escape");
   await slider(page, "角速度 ω（正為逆時針）").fill("1");
   await seek(page, 4);
   await expect(page.getByTestId("second-slice")).toHaveCount(4);
@@ -297,4 +300,55 @@ test("quantity symbols use the math face, units do not, and figure labels stay d
     await expect(page.locator("svg var")).toHaveCount(0);
     await expect(page.locator(".ex-stage svg text", { hasText: /^R$/ })).toHaveCount(1);
   }
+});
+
+test("concept ω as a disc: the arrow is one second of turning, and the choice of view is kept", async ({ page }) => {
+  await open(page, "lens");
+  await page.getByRole("button", { name: "角速度", exact: true }).click();
+  const arrow = page.locator(".ex-stage").getByTestId("omega-arrow");
+  await slider(page, "角速度 ω（正為逆時針）").fill("2.5");
+  await expect(arrow).toHaveAttribute("data-sweep", "2.50");
+  await slider(page, "角速度 ω（正為逆時針）").fill("-0.5");
+  await expect(arrow).toHaveAttribute("data-sweep", "-0.50");
+  await slider(page, "角速度 ω（正為逆時針）").fill("0");
+  await expect(arrow).toHaveCount(0);
+  await expect(page.getByTestId("second-slice")).toHaveCount(0);
+  await page.getByRole("button", { name: "設定" }).click();
+  await page.getByRole("radio", { name: "每秒色帶" }).check();
+  await expect(page.getByTestId("disc-gap")).toHaveCount(0);
+  await page.reload();
+  await page.locator("main[data-interactive]").waitFor();
+  await page.getByRole("button", { name: "設定" }).click();
+  await expect(page.getByRole("radio", { name: "每秒色帶" })).toBeChecked();
+});
+
+test("a figure zooms, pans, returns home and fills the screen", async ({ page }) => {
+  await open(page, "lens");
+  const svg = page.locator(".ex-viewer > svg");
+  const home = "-4.2 -4.2 8.4 8.4";
+  await expect(svg).toHaveAttribute("viewBox", home);
+  await page.getByRole("button", { name: "放大" }).click();
+  await expect(svg).toHaveAttribute("viewBox", "-3 -3 6 6");
+  const box = (await svg.boundingBox())!;
+  await page.mouse.move(box.x + 30, box.y + 30);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 90, box.y + 30, { steps: 5 });
+  await page.mouse.up();
+  await expect(svg).not.toHaveAttribute("viewBox", "-3 -3 6 6");
+  await page.getByRole("button", { name: "回預設視角" }).click();
+  await expect(svg).toHaveAttribute("viewBox", home);
+  await page.getByRole("button", { name: "全螢幕", exact: true }).click();
+  const full = (await page.locator(".ex-viewer").boundingBox())!;
+  expect(full.width).toBeGreaterThanOrEqual(page.viewportSize()!.width - 1);
+  await page.getByRole("button", { name: "離開全螢幕" }).click();
+  await expect(page.locator(".ex-viewer.is-full")).toHaveCount(0);
+});
+
+test("explanatory sentences appear only in Explanation Mode", async ({ page }) => {
+  await open(page, "lens");
+  await page.getByRole("button", { name: "角速度", exact: true }).click();
+  const sentence = page.getByText("圖中斜率就是");
+  await expect(sentence).toHaveCount(0);
+  await page.getByRole("button", { name: "解說", exact: true }).click();
+  await expect(sentence).toBeVisible();
 });
