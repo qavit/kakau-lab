@@ -9,6 +9,7 @@ import { Mark, Term } from "./explain";
 import { Acceleration, Speed } from "./MotionConcepts";
 import { Slider, TAU, arcPath, deg, fmt, fold } from "./shared";
 import { Q } from "./visual";
+import { typed } from "./typeset";
 
 type Concept = "rad" | "omega" | "period" | "speed" | "acc";
 const CONCEPTS: [Concept, string][] = [["rad", "角位移與弧度"], ["omega", "角速度"], ["period", "週期與頻率"], ["speed", "切線速率與速度"], ["acc", "加速度"]];
@@ -46,7 +47,7 @@ export default function Concepts({ clock }: { clock: ClockApi }) {
 }
 
 /** An arc laid straight and measured with its own radius, on the common metre scale. */
-function ArcRuler({ radius, path, label }: { radius: number; path: number; label?: string }) {
+function ArcRulerView({ radius, path, label }: { radius: number; path: number; label?: string }) {
   const rows = Math.max(1, Math.min(3, Math.ceil(path / RULER_M - 1e-9)));
   return (
     <div className="ex-arc-ruler">
@@ -70,7 +71,7 @@ function ArcRuler({ radius, path, label }: { radius: number; path: number; label
   );
 }
 
-function Radian({ radius: R, setRadius, dtheta, setDtheta }: { radius: number; setRadius: (r: number) => void; dtheta: number; setDtheta: (a: number) => void }) {
+function RadianView({ radius: R, setRadius, dtheta, setDtheta }: { radius: number; setRadius: (r: number) => void; dtheta: number; setDtheta: (a: number) => void }) {
   const size = Math.abs(dtheta);
   const path = R * size;
   const turns = Math.floor(size / TAU + 1e-9);
@@ -144,7 +145,7 @@ function Radian({ radius: R, setRadius, dtheta, setDtheta }: { radius: number; s
   );
 }
 
-function Dial({ omega, t, label, detail, testId }: { omega: number; t: number; label: string; detail: string; testId?: string }) {
+function DialView({ omega, t, label, detail, testId }: { omega: number; t: number; label: string; detail: string; testId?: string }) {
   const window = Math.min(1, t);
   const angle = omega * t;
   const [x, y] = point(0, 2, angle);
@@ -189,7 +190,7 @@ const GRAPH = { x: 34, w: 276, top: 24, h: 170, angle: 36 };
 
 /** θ against t: the slope is ω. The scale never changes; only the side of zero follows the sense of rotation. The
  *  triangle is the chosen interval. */
-function AngleGraph({ omega, t, t1, t2 }: { omega: number; t: number; t1: number; t2: number }) {
+function AngleGraphView({ omega, t, t1, t2 }: { omega: number; t: number; t1: number; t2: number }) {
   const x = (time: number) => GRAPH.x + (time / CLOCK.max) * GRAPH.w;
   const sense = omega < 0 ? -1 : 1;
   const zero = sense > 0 ? GRAPH.top + GRAPH.h : GRAPH.top;
@@ -224,7 +225,7 @@ function AngleGraph({ omega, t, t1, t2 }: { omega: number; t: number; t1: number
   );
 }
 
-function AngularVelocity({ clock, motion, setMotion, time }: { clock: ClockApi; motion: Motion; setMotion: (m: Motion) => void; time: ReactNode }) {
+function AngularVelocityView({ clock, motion, setMotion, time }: { clock: ClockApi; motion: Motion; setMotion: (m: Motion) => void; time: ReactNode }) {
   const { radius: R, omega: w } = motion;
   const { t, t1, t2 } = clock;
   const i = interval(w, R, t1, t2);
@@ -291,7 +292,7 @@ function CycleLine({ T, t, t1, t2 }: { T: number | null; t: number; t1: number; 
   );
 }
 
-function Period({ clock, period, setPeriod, time }: { clock: ClockApi; period: { T: number; turn: 1 | -1 | 0 }; setPeriod: (p: { T: number; turn: 1 | -1 | 0 }) => void; time: ReactNode }) {
+function PeriodView({ clock, period, setPeriod, time }: { clock: ClockApi; period: { T: number; turn: 1 | -1 | 0 }; setPeriod: (p: { T: number; turn: 1 | -1 | 0 }) => void; time: ReactNode }) {
   const { t, t1, t2 } = clock;
   const dt = t2 - t1;
   const own = period.turn === 0 ? null : period.T;
@@ -347,3 +348,15 @@ function Period({ clock, period, setPeriod, time }: { clock: ClockApi; period: {
     </div>
   );
 }
+
+const Radian = typed(RadianView);
+
+const AngularVelocity = typed(AngularVelocityView);
+
+const Period = typed(PeriodView);
+
+const Dial = typed(DialView);
+
+const ArcRuler = typed(ArcRulerView);
+
+const AngleGraph = typed(AngleGraphView);

@@ -280,3 +280,21 @@ test("every view loads without console errors", async ({ page }) => {
   await open(page, "race");
   expect(errors).toEqual([]);
 });
+
+test("quantity symbols use the math face, units do not, and figure labels stay drawn", async ({ page }) => {
+  await open(page, "lens");
+  const inDefinition = page.locator(".ex-def-card var.ex-sym");
+  await expect(inDefinition.filter({ hasText: "θ" }).first()).toHaveCSS("font-style", "italic");
+  await expect(inDefinition.filter({ hasText: "Δ" }).first()).toHaveCSS("font-style", "normal");
+  await expect(inDefinition.filter({ hasText: /^m$/ })).toHaveCount(0);
+  for (const name of ["角速度", "週期與頻率", "切線速率與速度", "加速度"]) {
+    await page.getByRole("button", { name, exact: true }).click();
+    await expect(page.locator("svg var")).toHaveCount(0);
+  }
+  await openFree(page);
+  for (const name of ["角位移與弧長", "週期與頻率", "角速度與切線速率", "向心加速度", "速度變化量"]) {
+    await page.getByRole("button", { name }).click();
+    await expect(page.locator("svg var")).toHaveCount(0);
+    await expect(page.locator(".ex-stage svg text", { hasText: /^R$/ })).toHaveCount(1);
+  }
+});

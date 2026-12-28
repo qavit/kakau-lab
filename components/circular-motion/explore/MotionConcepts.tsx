@@ -8,6 +8,7 @@ import { C, Definition, Fraction, Radius, Sweep } from "./concept-parts";
 import { Mark, Term } from "./explain";
 import { Slider, Vector, fmt } from "./shared";
 import { Q } from "./visual";
+import { typed } from "./typeset";
 
 /* Every arrow of one kind is drawn with one fixed number of stage units per unit of the quantity, chosen so the
  * largest reachable value still fits. Nothing rescales while the reader changes a value. */
@@ -21,7 +22,7 @@ const Ring = ({ r }: { r: number }) => <circle cx={0} cy={0} r={r} fill="none" s
 
 interface Motion { radius: number; omega: number }
 
-export function Speed({ clock, motion, setMotion, time }: { clock: ClockApi; motion: Motion; setMotion: (m: Motion) => void; time: ReactNode }) {
+function SpeedView({ clock, motion, setMotion, time }: { clock: ClockApi; motion: Motion; setMotion: (m: Motion) => void; time: ReactNode }) {
   const { radius: R, omega: w } = motion;
   const { t, t1, t2 } = clock;
   const i = interval(w, R, t1, t2);
@@ -100,7 +101,7 @@ export function Speed({ clock, motion, setMotion, time }: { clock: ClockApi; mot
 
 interface AccState extends Motion { dt: number }
 
-export function Acceleration({ clock, state, setState, time }: { clock: ClockApi; state: AccState; setState: (s: AccState) => void; time: ReactNode }) {
+function AccelerationView({ clock, state, setState, time }: { clock: ClockApi; state: AccState; setState: (s: AccState) => void; time: ReactNode }) {
   const { radius: R, omega: w, dt } = state;
   const { t } = clock;
   const setup = { radius: R, omega: w, theta0: 0 };
@@ -176,7 +177,7 @@ export function Acceleration({ clock, state, setState, time }: { clock: ClockApi
   );
 }
 
-function AccelerationSizes({ t, title, note, id, omega }: { t: number; title: string; note: string; id: string; omega: (r: number) => number }) {
+function AccelerationSizesView({ t, title, note, id, omega }: { t: number; title: string; note: string; id: string; omega: (r: number) => number }) {
   return (
     <section className="ex-card ex-wide" aria-label={title}>
       <h2>{title}，不同半徑</h2>
@@ -200,3 +201,9 @@ function AccelerationSizes({ t, title, note, id, omega }: { t: number; title: st
     </section>
   );
 }
+
+export const Speed = typed(SpeedView);
+
+export const Acceleration = typed(AccelerationView);
+
+const AccelerationSizes = typed(AccelerationSizesView);

@@ -27,7 +27,7 @@
 .ex-card summary { cursor: pointer; min-height: 2rem; font-weight: 700; }
 .ex-card ul { margin: .5rem 0 0; padding-left: 1.25rem; }
 .ex-slider { display: grid; gap: .125rem; clear: both; }
-.ex-slider span { display: flex; justify-content: space-between; gap: .5rem; font-size: .875rem; }
+.ex-slider > span { display: flex; justify-content: space-between; gap: .5rem; font-size: .875rem; }
 .ex-slider input { width: 100%; min-height: 2.25rem; accent-color: var(--lc-accent); }
 .ex-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; background: var(--lc-raised); border-radius: .75rem; box-shadow: var(--lc-card-shadow); }
 .ex-table th, .ex-table td { padding: .375rem .5rem; text-align: right; border-bottom: 1px solid var(--lc-border); font-size: .9375rem; }
@@ -137,3 +137,8 @@ html[data-mode="dark"] .ex { --q-angle: #ffb454; --q-arc: #4ade9f; --q-time: #c3
 .ex .ex-timectl summary svg { color: var(--q-time); }
 .ex-toast { position: fixed; z-index: 40; left: 50%; bottom: 1.25rem; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 2rem); margin: 0; padding: .625rem 1rem; border-radius: 2rem; background: var(--lc-text); color: var(--lc-raised); font-size: .875rem; pointer-events: none; box-shadow: 0 .5rem 1.5rem #0006; }
 @media (max-width: 36rem) { .ex .ex-mode button { gap: .25rem; } }
+/* Symbols of physical quantities: a sans-serif face with true italics and Greek (subset of Noto Sans, OFL). */
+@font-face { font-family: "Kakau Math"; font-style: italic; font-weight: 400 800; font-display: swap; src: url("/fonts/ucm/noto-sans-math-italic.woff2") format("woff2"); }
+@font-face { font-family: "Kakau Math"; font-style: normal; font-weight: 400 800; font-display: swap; src: url("/fonts/ucm/noto-sans-math-upright.woff2") format("woff2"); }
+.ex var.ex-sym, .ex tspan.ex-sym { font-family: "Kakau Math", sans-serif; font-style: italic; }
+.ex var.ex-sym.up, .ex tspan.ex-sym.up { font-style: normal; }

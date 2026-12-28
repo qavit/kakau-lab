@@ -12,6 +12,7 @@ import { ExplainRoot, Mark, Term } from "./explain";
 import { Q } from "./visual";
 import { WORDS } from "./words";
 import { A_SCALE, Orbit, Shell, Slider, TAU, Transport, V_SCALE, Vector, arcPath, deg, fmt, fold, useBodies } from "./shared";
+import { typed, typeset } from "./typeset";
 
 type Lens = "angle" | "lap" | "v" | "a" | "dv";
 const LENSES: Lens[] = ["angle", "lap", "v", "a", "dv"];
@@ -68,7 +69,7 @@ export default function LensExplorer() {
         </div>
         <button type="button" className="ex-btn" aria-pressed={explain} onClick={() => setExplain(!explain)}><CircleHelp size={18} aria-hidden />解說</button>
       </div>
-      {mode === "concepts" ? <Concepts clock={clock} /> : <>
+      {mode === "concepts" ? <Concepts clock={clock} /> : typeset(<>
       <p className="ex-lead">{WORDS.lead}</p>
       <div className="ex-grid">
         <div className="ex-main">
@@ -127,7 +128,7 @@ export default function LensExplorer() {
           </section>
         </aside>
       </div>
-      </>}
+      </>)}
     </ExplainRoot>
     </Shell>
   );
@@ -136,7 +137,7 @@ export default function LensExplorer() {
 interface View { b: Body; setup: { radius: number; omega: number; theta0: number }; kin: UcmKinematics; T: number | null; angle: number }
 
 /** What the chosen lens draws on a circle, under the body. */
-function Overlay({ lens, view, cx, dash, dt, marks }: { lens: Lens; view: View; cx: number; dash?: string; dt: number; marks: boolean }) {
+function OverlayView({ lens, view, cx, dash, dt, marks }: { lens: Lens; view: View; cx: number; dash?: string; dt: number; marks: boolean }) {
   const { b, kin, angle } = view;
   const R = b.radius;
   const before = b.theta - b.omega * dt;
@@ -178,7 +179,7 @@ function Overlay({ lens, view, cx, dash, dt, marks }: { lens: Lens; view: View; 
   );
 }
 
-function Arrows({ lens, kin, cx, index }: { lens: Lens; kin: UcmKinematics; cx: number; index: number }) {
+function ArrowsView({ lens, kin, cx, index }: { lens: Lens; kin: UcmKinematics; cx: number; index: number }) {
   if (lens === "angle" || lens === "lap") return null;
   const from: [number, number] = [cx + kin.position[0], kin.position[1]];
   const to = (v: Vec2, s: number): [number, number] => [from[0] + v[0] * s, from[1] + v[1] * s];
@@ -195,7 +196,7 @@ function Arrows({ lens, kin, cx, index }: { lens: Lens; kin: UcmKinematics; cx: 
 type Row = { key: string; label: ReactNode; unit: string; values: (number | null)[]; digits?: number; ratio?: boolean };
 
 /** The same quantities for both bodies, with the second expressed as a multiple of the first. */
-function Table({ rows }: { rows: Row[] }) {
+function TableView({ rows }: { rows: Row[] }) {
   return (
     <table className="ex-table ex-compare">
       <caption className="ex-sr">甲乙各量與比值</caption>
@@ -203,7 +204,7 @@ function Table({ rows }: { rows: Row[] }) {
       <tbody>
         {rows.map(({ key, label, unit, values: [a, b], digits, ratio = true }) => (
           <tr key={key} data-testid={`row-${key}`}>
-            <th scope="row">{label}<small>{unit}</small></th>
+            <th scope="row">{label}<small className="ex-unit">{unit}</small></th>
             <td>{a === null ? "—" : fmt(a, digits)}</td><td>{b === null ? "—" : fmt(b, digits)}</td>
             <td className="ex-ratio">{!ratio || a === null || b === null || Math.abs(a) < 1e-9 ? "—" : `${fmt(b / a)} 倍`}</td>
           </tr>
@@ -217,7 +218,7 @@ const radiusRow = (views: View[]): Row => ({ key: "R", label: <Term k="R">半徑
 const omegaRow = (views: View[]): Row => ({ key: "w", label: <Term k="omega">角速度 ω</Term>, unit: "rad/s", values: views.map((v) => Math.abs(v.b.omega)) });
 const speedRow = (views: View[]): Row => ({ key: "v", label: <Term k="v">切線速率 v</Term>, unit: "m/s", values: views.map((v) => v.kin.speed) });
 
-function AngleLens({ views, unit, toggle }: { views: View[]; unit: "rad" | "deg"; toggle: () => void }) {
+function AngleLensView({ views, unit, toggle }: { views: View[]; unit: "rad" | "deg"; toggle: () => void }) {
   const two = views.length > 1;
   const theta = (v: View) => (unit === "rad" ? `${fmt(v.angle)} rad` : `${fmt(deg(v.angle), 0)}°`);
   const [first] = views;
@@ -246,7 +247,7 @@ function AngleLens({ views, unit, toggle }: { views: View[]; unit: "rad" | "deg"
   );
 }
 
-function LapLens({ views }: { views: View[] }) {
+function LapLensView({ views }: { views: View[] }) {
   const two = views.length > 1;
   const [{ b, T }] = views;
   const lapText = (v: View) => (v.b.lap.last === null ? "跑完一圈才有" : `${fmt(v.b.lap.last)} s`);
@@ -279,7 +280,7 @@ function LapLens({ views }: { views: View[] }) {
   );
 }
 
-function SpeedLens({ views }: { views: View[] }) {
+function SpeedLensView({ views }: { views: View[] }) {
   const [{ b, kin }] = views;
   return (
     <>
@@ -293,7 +294,7 @@ function SpeedLens({ views }: { views: View[] }) {
   );
 }
 
-function AccelerationLens({ views }: { views: View[] }) {
+function AccelerationLensView({ views }: { views: View[] }) {
   const [{ b, kin }] = views;
   return (
     <>
@@ -317,7 +318,7 @@ function AccelerationLens({ views }: { views: View[] }) {
 }
 
 /** The advanced lens: velocity arrows brought to one origin, over the interval that ends now. */
-function ChangeLens({ views, dt, setDt }: { views: View[]; dt: number; setDt: (v: number) => void }) {
+function ChangeLensView({ views, dt, setDt }: { views: View[]; dt: number; setDt: (v: number) => void }) {
   const two = views.length > 1;
   const changes = views.map((v) => compareInstants(v.setup, -dt, dt));
   return (
@@ -347,7 +348,7 @@ function ChangeLens({ views, dt, setDt }: { views: View[]; dt: number; setDt: (v
   );
 }
 
-function Hodograph({ change: c, speed, name, index }: { change: ReturnType<typeof compareInstants>; speed: number; name: string | null; index: number }) {
+function HodographView({ change: c, speed, name, index }: { change: ReturnType<typeof compareInstants>; speed: number; name: string | null; index: number }) {
   const p = (v: Vec2): [number, number] => [v[0] * HODO_SCALE, v[1] * HODO_SCALE];
   const [from, to] = [p(c.v1), p(c.v2)];
   return (
@@ -366,3 +367,21 @@ function Hodograph({ change: c, speed, name, index }: { change: ReturnType<typeo
     </figure>
   );
 }
+
+const Overlay = typed(OverlayView);
+
+const Arrows = typed(ArrowsView);
+
+const Table = typed(TableView);
+
+const AngleLens = typed(AngleLensView);
+
+const LapLens = typed(LapLensView);
+
+const SpeedLens = typed(SpeedLensView);
+
+const AccelerationLens = typed(AccelerationLensView);
+
+const ChangeLens = typed(ChangeLensView);
+
+const Hodograph = typed(HodographView);

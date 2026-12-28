@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type SyntheticEvent } from "react";
 import { X } from "lucide-react";
 import { GLOSSARY, type Entry, type TermKey } from "./glossary";
+import { typeset } from "./typeset";
 
 interface Open { key: TermKey; anchor: Element; pinned: boolean }
 const Ctx = createContext<{ on: boolean; open: (key: TermKey, el: Element, pinned: boolean) => void; leave: () => void }>({ on: false, open: () => {}, leave: () => {} });
@@ -66,7 +67,7 @@ export function ExplainRoot({ on, children }: { on: boolean; children: ReactNode
     <Ctx.Provider value={value}>
       {on && <Hint />}
       {children}
-      {shown && entry && (
+      {shown && entry && typeset(
         <div ref={card} className="ex-explain" role="dialog" aria-label={`${entry.name}的說明`}>
           <div className="ex-explain-head">
             <strong>{entry.name}{entry.symbol && <span>　{entry.symbol}</span>}{entry.unit && <span className="ex-muted">　單位 {entry.unit}</span>}</strong>
