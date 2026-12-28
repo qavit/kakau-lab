@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
 import { CircleHelp, Hand, Ruler, StepForward } from "lucide-react";
 import { EXPLORE_LIMITS as L, applyLock, makeBody, resetBody, setOmega, setRadius, type Body, type Lock } from "@/models/circular-motion-explore";
+import type { Coach } from "./shared";
 import { compareInstants, magnitude, ucmKinematics, ucmPeriod, type UcmKinematics, type Vec2 } from "@/lib/science/circularMotion";
 import Concepts from "./Concepts";
 import { useClock } from "./clock";
@@ -41,9 +42,15 @@ export default function LensExplorer() {
   const [explain, setExplain] = useState(false);
   const [mode, setMode] = useState<"concepts" | "free">("concepts");
   const svg = useRef<SVGSVGElement>(null);
+  const [learned, setLearned] = useState({ body: false, ring: false });
   const two = bodies.length > 1;
   const names = two ? ["甲", "乙"] : [WORDS.body];
   const cx = two ? [-3.3, 3.3] : [0];
+  const coach: Coach = {
+    show: { body: explain || !learned.body, ring: explain || !learned.ring },
+    learned: (kind) => setLearned((k) => (k[kind] ? k : { ...k, [kind]: true })),
+    bounds: two ? [-6.7, 6.7] : [-4.1, 4.1],
+  };
   const rule = two ? lock : "free";
 
   const radius = (i: number, r: number) => setBodies((list) => setRadius(list, i, r, rule, rule === "free" && keepSpeed));
@@ -73,7 +80,6 @@ export default function LensExplorer() {
         <SettingsMenu />
       </div>
       {mode === "concepts" ? <Concepts clock={clock} /> : typeset(<>
-      <Note>{WORDS.lead}</Note>
       <div className="ex-grid">
         <div className="ex-main">
           <div className="ex-seg ex-lenses" role="group" aria-label="想看什麼">
@@ -87,7 +93,7 @@ export default function LensExplorer() {
           <Viewer className={two ? "ex-stage" : "ex-stage ex-square"} box={two ? [-6.8, -3.9, 13.6, 7.8] : [-4.2, -4.2, 8.4, 8.4]} label={two ? "兩個做等速圓周運動的球" : "做等速圓周運動的球"} svgRef={svg}
             bar={<Transport playing={playing} setPlaying={setPlaying} reset={reset} resetLabel={WORDS.reset} />}>
               {views.map((view, i) => (
-                <Orbit key={i} svg={svg} index={i} body={view.b} cx={cx[i]} color={Q.radius} shape={SHAPES[i]} name={names[i]} heldRef={heldRef}
+                <Orbit key={i} svg={svg} index={i} body={view.b} cx={cx[i]} color={Q.radius} shape={SHAPES[i]} coach={coach} name={names[i]} heldRef={heldRef}
                   onBody={(next) => setBodies((list) => list.map((x, j) => (j === i ? next(x) : x)))} onRadius={(r) => radius(i, r)} onOmega={(w) => omega(i, w)}
                   over={<Arrows lens={lens} kin={view.kin} cx={cx[i]} index={i} />}>
                   <Overlay lens={lens} view={view} cx={cx[i]} dash={DASH[i]} dt={dt} marks={i === 0} />
@@ -147,8 +153,8 @@ function OverlayView({ lens, view, cx, dash, dt, marks }: { lens: Lens; view: Vi
   return (
     <>
       <line x1={cx} y1={0} x2={cx + kin.position[0]} y2={-kin.position[1]} stroke={Q.radius} strokeWidth={0.05} />
-      <text className="ex-svg-label" x={mid[0] + (kin.position[1] / R) * 0.32} y={mid[1] + (kin.position[0] / R) * 0.32 + 0.12} fill={Q.radius} textAnchor="middle">R</text>
-      {marks && <Mark k="R" x={mid[0] - (kin.position[1] / R) * 0.55} y={mid[1] - (kin.position[0] / R) * 0.55} />}
+      <text className="ex-svg-label" x={mid[0] - (kin.position[1] / R) * 0.32} y={mid[1] - (kin.position[0] / R) * 0.32 + 0.12} fill={Q.radius} textAnchor="middle">R</text>
+      {marks && <Mark k="R" x={mid[0] - (kin.position[1] / R) * 0.85} y={mid[1] - (kin.position[0] / R) * 0.85} />}
       {lens === "angle" && (
         <g data-testid="arc">
           <line x1={cx} y1={0} x2={cx + R} y2={0} stroke={Q.radius} strokeWidth={0.03} strokeDasharray="0.1 0.08" />

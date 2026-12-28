@@ -95,19 +95,38 @@ export function arcPath(cx: number, r: number, a: number, sweep: number) {
  * One circle: the ring is dragged to change the radius, the body to change where it is, and a flick of the body to
  * change how fast it turns. Both also work from the keyboard.
  */
-export function Orbit({ svg, index, body, cx, color, shape = "circle", name, heldRef, onBody, onRadius, onOmega, children, over }: {
+type Handle = "body" | "ring";
+/** Gesture help shown beside the thing being pointed at; `learned` is called once the gesture has been made. */
+export interface Coach { show: Record<Handle, boolean>; learned: (kind: Handle) => void; bounds: [number, number] }
+
+function Bubble({ x, y, text, bounds }: { x: number; y: number; text: string; bounds: [number, number] }) {
+  const width = text.length * 0.32 + 0.4;
+  const left = Math.max(bounds[0], Math.min(bounds[1] - width, x - width / 2));
+  const top = y - 1.15 < -3.7 ? y + 0.6 : y - 1.15;
+  return (
+    <g pointerEvents="none" data-testid="coach">
+      <rect x={snap(left)} y={snap(top)} width={snap(width)} height={0.56} rx={0.28} fill="#e8f1f6" />
+      <text x={snap(left + width / 2)} y={snap(top + 0.39)} textAnchor="middle" fontSize={0.32} fontWeight={700} fill="#081c2c">{text}</text>
+    </g>
+  );
+}
+
+export function Orbit({ svg, index, body, cx, color, shape = "circle", name, heldRef, onBody, onRadius, onOmega, children, over, coach }: {
+  coach?: Coach;
   svg: React.RefObject<SVGSVGElement | null>; index: number; body: Body; cx: number; color: string; shape?: "circle" | "square"; name: string;
   heldRef: React.RefObject<number | null>; onBody: (next: (b: Body) => Body) => void; onRadius: (r: number) => void; onOmega: (w: number) => void; children?: ReactNode;
   /** Drawn above the body (vectors), without catching the pointer. */
   over?: ReactNode;
 }) {
   const drag = useRef<{ kind: "body" | "ring"; samples: { t: number; theta: number }[]; travel: number; theta: number } | null>(null);
+  const [pointed, setPointed] = useState<{ kind: Handle; keyboard: boolean } | null>(null);
   const R = body.radius;
   const [x, y] = [cx + R * Math.cos(body.theta), -R * Math.sin(body.theta)];
   const start = (kind: "body" | "ring", e: PointerEvent) => {
     e.preventDefault();
     (e.target as Element).setPointerCapture(e.pointerId);
     drag.current = { kind, samples: [], travel: 0, theta: body.theta };
+    setPointed({ kind, keyboard: false });
     if (kind === "body") heldRef.current = index;
     move(e);
   };
@@ -115,17 +134,23 @@ export function Orbit({ svg, index, body, cx, color, shape = "circle", name, hel
     const d = drag.current;
     if (!d || !svg.current) return;
     const [wx, wy] = worldPoint(svg.current, e);
-    if (d.kind === "ring") return onRadius(Math.round(Math.hypot(wx - cx, wy) * 20) / 20);
+    if (d.kind === "ring") {
+      const next = Math.round(Math.hypot(wx - cx, wy) * 20) / 20;
+      if (Math.abs(next - R) > 0.2) coach?.learned("ring");
+      return onRadius(next);
+    }
     const phi = Math.atan2(wy, wx - cx);
     const delta = phi - d.theta - TAU * Math.round((phi - d.theta) / TAU);
     d.theta += delta;
     d.travel += Math.abs(delta);
+    if (d.travel > 0.3) coach?.learned("body");
     d.samples = [...d.samples.filter((s) => e.timeStamp - s.t < 90), { t: e.timeStamp, theta: d.theta }];
     onBody((b) => moveTo(b, phi));
   };
   const end = (e: PointerEvent) => {
     const d = drag.current;
     drag.current = null;
+    if (e.pointerType !== "mouse") setPointed(null);
     if (!d || d.kind !== "body") return;
     heldRef.current = null;
     // A flick sets a new angular velocity; a tap, or placing the body and holding still, keeps the old one.
@@ -136,6 +161,14 @@ export function Orbit({ svg, index, body, cx, color, shape = "circle", name, hel
     if (Math.abs(w) > 0.4) onOmega(Math.round(w * 10) / 10);
   };
   const handlers = { onPointerMove: move, onPointerUp: end, onPointerCancel: end };
+  const pointing = (kind: Handle) => ({
+    onPointerEnter: (e: PointerEvent) => { if (e.pointerType === "mouse") setPointed({ kind, keyboard: false }); },
+    onPointerLeave: () => { if (!drag.current) setPointed(null); },
+  });
+  const focusing = (kind: Handle) => ({
+    onFocus: (e: React.FocusEvent) => { if (e.currentTarget.matches(":focus-visible")) setPointed({ kind, keyboard: true }); },
+    onBlur: () => setPointed(null),
+  });
   const bodyKey = (e: KeyboardEvent) => {
     const turn = { ArrowLeft: 1, ArrowRight: -1 }[e.key];
     const spin = { ArrowUp: 0.25, ArrowDown: -0.25 }[e.key];
@@ -156,19 +189,22 @@ export function Orbit({ svg, index, body, cx, color, shape = "circle", name, hel
     <g>
       <circle cx={cx} cy={0} r={0.07} fill="#8fb3c9" />
       <circle cx={cx} cy={0} r={R} fill="none" stroke="#8fb3c9" strokeWidth={0.05} strokeDasharray="0.18 0.14" />
-      <circle cx={cx} cy={0} r={R} fill="none" stroke="transparent" strokeWidth={0.7} className="ex-grab" onPointerDown={(e) => start("ring", e)} {...handlers} />
+      <circle cx={cx} cy={0} r={R} fill="none" stroke="transparent" strokeWidth={0.7} className="ex-grab" onPointerDown={(e) => start("ring", e)} {...handlers} {...pointing("ring")} />
       {children}
-      <g className="ex-grab ex-focusable" tabIndex={0} role="slider" aria-label={`${name}的半徑`} aria-valuemin={EXPLORE_LIMITS.radius.min} aria-valuemax={EXPLORE_LIMITS.radius.max} aria-valuenow={R} aria-valuetext={`${fmt(R)} 公尺`} onKeyDown={ringKey} onPointerDown={(e) => start("ring", e)} {...handlers} data-testid={`ring-${index}`}>
+      <g className="ex-grab ex-focusable" tabIndex={0} role="slider" aria-label={`${name}的半徑`} aria-valuemin={EXPLORE_LIMITS.radius.min} aria-valuemax={EXPLORE_LIMITS.radius.max} aria-valuenow={R} aria-valuetext={`${fmt(R)} 公尺`} onKeyDown={ringKey} onPointerDown={(e) => start("ring", e)} {...handlers} {...pointing("ring")} {...focusing("ring")} data-testid={`ring-${index}`}>
         <circle cx={hx} cy={hy} r={0.55} fill="transparent" />
         <rect x={hx - 0.17} y={hy - 0.17} width={0.34} height={0.34} fill="#081c2c" stroke={color} strokeWidth={0.08} transform={`rotate(45 ${hx} ${hy})`} />
       </g>
-      <g className="ex-grab ex-focusable" tabIndex={0} role="slider" aria-label={`${name}的位置（左右鍵移動，上下鍵改轉速）`} aria-valuemin={0} aria-valuemax={360} aria-valuenow={Math.round(deg(fold(body.theta)))} aria-valuetext={`${Math.round(deg(fold(body.theta)))} 度，角速度 ${fmt(body.omega)} 弧度每秒`} onKeyDown={bodyKey} onPointerDown={(e) => start("body", e)} {...handlers} data-testid={`body-${index}`}>
+      <g className="ex-grab ex-focusable" tabIndex={0} role="slider" aria-label={`${name}的位置（左右鍵移動，上下鍵改轉速）`} aria-valuemin={0} aria-valuemax={360} aria-valuenow={Math.round(deg(fold(body.theta)))} aria-valuetext={`${Math.round(deg(fold(body.theta)))} 度，角速度 ${fmt(body.omega)} 弧度每秒`} onKeyDown={bodyKey} onPointerDown={(e) => start("body", e)} {...handlers} {...pointing("body")} {...focusing("body")} data-testid={`body-${index}`}>
         <circle cx={x} cy={y} r={0.8} fill="transparent" />
         {shape === "square"
           ? <rect x={x - 0.2} y={y - 0.2} width={0.4} height={0.4} fill={color} stroke="#081c2c" strokeWidth={0.07} />
           : <circle cx={x} cy={y} r={0.22} fill={color} stroke="#fff" strokeWidth={0.07} />}
       </g>
       <g pointerEvents="none">{over}</g>
+      {coach && pointed && coach.show[pointed.kind] && (pointed.kind === "body"
+        ? <Bubble x={x} y={y} bounds={coach.bounds} text={pointed.keyboard ? "←→ 移動　↑↓ 角速度" : "拖曳移動　快撥改角速度"} />
+        : <Bubble x={hx} y={hy} bounds={coach.bounds} text={pointed.keyboard ? "↑↓ 改半徑" : "拖曳改半徑"} />)}
     </g>
   );
 }

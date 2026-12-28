@@ -352,3 +352,23 @@ test("explanatory sentences appear only in Explanation Mode", async ({ page }) =
   await page.getByRole("button", { name: "解說", exact: true }).click();
   await expect(sentence).toBeVisible();
 });
+
+test("gesture help appears beside what is pointed at, until the gesture has been made", async ({ page }) => {
+  await openFree(page);
+  await expect(page.getByText("拖曳質點改變角位置")).toHaveCount(0);
+  await expect(page.getByTestId("coach")).toHaveCount(0);
+  const body = () => page.getByTestId("body-0").locator("circle").last();
+  await body().hover();
+  await expect(page.getByTestId("coach")).toHaveText("拖曳移動　快撥改角速度");
+  const box = (await body().boundingBox())!;
+  await page.mouse.down();
+  await page.mouse.move(box.x - 60, box.y - 120, { steps: 8 });
+  await page.waitForTimeout(150);
+  await page.mouse.up();
+  await body().hover();
+  await expect(page.getByTestId("coach")).toHaveCount(0);
+  // Explanation Mode brings it back.
+  await page.getByRole("button", { name: "解說", exact: true }).click();
+  await body().hover();
+  await expect(page.getByTestId("coach")).toBeVisible();
+});
