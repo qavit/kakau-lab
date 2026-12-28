@@ -48,6 +48,7 @@ export default function LensExplorer() {
   const names = two ? ["甲", "乙"] : [WORDS.body];
   const cx = two ? [-3.3, 3.3] : [0];
   const coach: Coach = {
+    explain,
     show: { body: explain || !learned.body, ring: explain || !learned.ring },
     learned: (kind) => setLearned((k) => (k[kind] ? k : { ...k, [kind]: true })),
     bounds: two ? [-6.7, 6.7] : [-4.1, 4.1],

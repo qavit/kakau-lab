@@ -98,7 +98,7 @@ export function arcPath(cx: number, r: number, a: number, sweep: number) {
  */
 type Handle = "body" | "ring";
 /** Gesture help shown beside the thing being pointed at; `learned` is called once the gesture has been made. */
-export interface Coach { show: Record<Handle, boolean>; learned: (kind: Handle) => void; bounds: [number, number] }
+export interface Coach { explain: boolean; show: Record<Handle, boolean>; learned: (kind: Handle) => void; bounds: [number, number] }
 
 function Bubble({ x, y, text, bounds }: { x: number; y: number; text: string; bounds: [number, number] }) {
   const width = text.length * 0.32 + 0.4;
@@ -185,6 +185,8 @@ export function Orbit({ svg, index, body, cx, color, shape = "circle", name, hel
     onRadius(Math.round((R + d) * 10) / 10);
   };
   const h = Math.PI * 1.25;
+  // The radius handle only appears when the orbit is pointed at or focused; Explanation Mode keeps it on show.
+  const handle = pointed?.kind === "ring" || coach?.explain === true;
   const [hx, hy] = [cx + R * Math.cos(h), -R * Math.sin(h)];
   return (
     <g>
@@ -194,7 +196,7 @@ export function Orbit({ svg, index, body, cx, color, shape = "circle", name, hel
       {children}
       <g className="ex-grab ex-focusable" tabIndex={0} role="slider" aria-label={`${name}的半徑`} aria-valuemin={EXPLORE_LIMITS.radius.min} aria-valuemax={EXPLORE_LIMITS.radius.max} aria-valuenow={R} aria-valuetext={`${fmt(R)} 公尺`} onKeyDown={ringKey} onPointerDown={(e) => start("ring", e)} {...handlers} {...pointing("ring")} {...focusing("ring")} data-testid={`ring-${index}`}>
         <circle cx={hx} cy={hy} r={0.55} fill="transparent" />
-        <rect x={hx - 0.17} y={hy - 0.17} width={0.34} height={0.34} fill="#081c2c" stroke={color} strokeWidth={0.08} transform={`rotate(45 ${hx} ${hy})`} />
+        <rect data-testid={`handle-${index}`} opacity={handle ? 1 : 0} x={hx - 0.17} y={hy - 0.17} width={0.34} height={0.34} fill="#081c2c" stroke={color} strokeWidth={0.08} transform={`rotate(45 ${hx} ${hy})`} />
       </g>
       <g className="ex-grab ex-focusable" tabIndex={0} role="slider" aria-label={`${name}的位置（左右鍵移動，上下鍵改轉速）`} aria-valuemin={0} aria-valuemax={360} aria-valuenow={Math.round(deg(fold(body.theta)))} aria-valuetext={`${Math.round(deg(fold(body.theta)))} 度，角速度 ${fmt(body.omega)} 弧度每秒`} onKeyDown={bodyKey} onPointerDown={(e) => start("body", e)} {...handlers} {...pointing("body")} {...focusing("body")} data-testid={`body-${index}`}>
         <circle cx={x} cy={y} r={0.8} fill="transparent" />

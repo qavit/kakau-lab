@@ -420,3 +420,19 @@ test("degrees apply everywhere angles are written: sliders, ratios, graph and co
   await page.getByRole("button", { name: "自由探索" }).click();
   await expect(slider(page, "角速度（正為逆時針）")).toHaveAttribute("aria-valuetext", /°\/s$/);
 });
+
+test("the radius handle appears only while the orbit is pointed at, focused, or explained", async ({ page }) => {
+  await openFree(page);
+  const handle = page.getByTestId("handle-0");
+  await expect(handle).toHaveAttribute("opacity", "0");
+  await handle.hover({ force: true });
+  await expect(handle).toHaveAttribute("opacity", "1");
+  await page.mouse.move(2, 2);
+  await expect(handle).toHaveAttribute("opacity", "0");
+  await page.getByTestId("body-0").focus();
+  await page.keyboard.press("Shift+Tab");
+  await expect(page.getByTestId("ring-0")).toBeFocused();
+  await expect(handle).toHaveAttribute("opacity", "1");
+  await page.getByRole("button", { name: "解說", exact: true }).click();
+  await expect(handle).toHaveAttribute("opacity", "1");
+});
