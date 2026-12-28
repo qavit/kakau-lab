@@ -3,13 +3,13 @@ import test from "node:test";
 import { amplitude, stateAfter } from "../lib/science/springOscillator.ts";
 import {
   HISTORY, advance, amplitudeNow, clearTrace, createExperiment, drag, flickVelocity, grab, positionAt, read, release,
-  setPlaying, setRate, setSystem, stepForward, tick,
+  setPlaying, setRate, setSystem, stepForward, tick, addOscillator, applyInitial, removeOscillator, restartAll, stateAt, jumpTimes,
 } from "../models/spring-oscillator.ts";
 
 const near = (a, b, tol = 1e-12) => assert.ok(Math.abs(a - b) <= tol, `${a} vs ${b}`);
 const only = (e) => e.oscillators[0];
 
-test("opens paused at rest with one displaced oscillator", () => {
+test("opens paused with two displaced oscillators", () => {
   const e = createExperiment();
   assert.equal(e.playing, false);
   assert.deepEqual(read(only(e), 0), { x: 0.16, v: 0 });
@@ -84,4 +84,42 @@ test("SP-07 and SP-08 flick velocity is the hand speed divided by the playback r
   near(flickVelocity(samples, 70, 0.25), 2, 1e-9);
   assert.equal(flickVelocity(samples, 500, 1), 0);
   assert.equal(flickVelocity(samples.slice(0, 1), 10, 1), 0);
+});
+
+test("one to three oscillators; a new one rests at 0.08 m and takes the free identity", () => {
+  let e = addOscillator(advance(createExperiment(true), 1));
+  assert.deepEqual(e.oscillators.map((o) => o.id), [0, 1, 2]);
+  assert.equal(addOscillator(e), e);
+  assert.equal(stateAt(e.oscillators[2], 0.5), null);
+  assert.deepEqual(e.oscillators[2].start, { x: 0.08, v: 0 });
+  e = addOscillator(removeOscillator(e, 1));
+  assert.deepEqual(e.oscillators.map((o) => o.id), [0, 1, 2]);
+  const one = removeOscillator(removeOscillator(e, 0), 1);
+  assert.equal(removeOscillator(one, 2), one);
+});
+
+test("restart puts every oscillator, held or not, back on its starting condition at one instant", () => {
+  let e = advance(createExperiment(true), 0.4);
+  e = restartAll(grab(e, 1, 0.1));
+  for (const o of e.oscillators) assert.equal(o.pieces.at(-1).t0, e.t);
+  near(read(e.oscillators[0], e.t).x, 0.16);
+  near(read(e.oscillators[1], e.t).x, -0.06);
+});
+
+test("typed initial conditions are applied or refused, never adjusted", () => {
+  const e = createExperiment();
+  assert.equal(applyInitial(e, 0, 0.19, 1), e);
+  assert.equal(applyInitial(e, 0, Number.NaN, 0), e);
+  const next = applyInitial(e, 0, 0.1, 0.5);
+  assert.deepEqual(only(next).start, { x: 0.1, v: 0.5 });
+});
+
+test("SP-09 a move while time stands still is a jump; a release or retune is not", () => {
+  let e = advance(createExperiment(true), 1);
+  e = release(grab(e, 0, read(only(e), e.t).x), 0, 0.2);
+  e = setSystem(advance(e, 0.3), 0, { k: 20 });
+  assert.deepEqual(jumpTimes(only(e)), []);
+  e = advance(e, 0.3);
+  e = release(drag(grab(setPlaying(e, false), 0, read(only(e), e.t).x), 0, 0.12), 0, 0);
+  assert.deepEqual(jumpTimes(only(e)), [e.t]);
 });

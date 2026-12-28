@@ -1,0 +1,98 @@
+/* Spring oscillator. Colour names a quantity, never a body; bodies differ by shape and line style. */
+.spring-lab { max-width: 1040px; --q-velocity: #0b6fb3; --q-acceleration: #b0246a; --q-time: #6b3fb5; }
+@media (prefers-color-scheme: dark) { html:not([data-mode]) .spring-lab { --q-velocity: #5cc2ff; --q-acceleration: #ff8fc4; --q-time: #c3a6ff; } }
+html[data-mode="dark"] .spring-lab { --q-velocity: #5cc2ff; --q-acceleration: #ff8fc4; --q-time: #c3a6ff; }
+.spring-identity { display: flex; align-items: center; gap: 14px; }
+.spring-lab button, .spring-lab select, .spring-lab input[type="number"] { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; min-width: 44px; padding: 8px 12px; border: 1px solid var(--lc-border-control); border-radius: 10px; background: var(--lc-raised); color: var(--lc-text); font: inherit; font-size: 14px; cursor: pointer; }
+.spring-lab select { width: auto; }
+.spring-lab button:disabled { opacity: .45; cursor: default; }
+.spring-lab button[aria-pressed="true"], .spring-lab button.spring-play { border-color: var(--lc-accent); background: var(--lc-accent-subtle); }
+.spring-lab summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+.spring-card { padding: 8px 12px; border-radius: 14px; background: var(--lc-raised); box-shadow: var(--lc-card-shadow); }
+.spring-stage, .spring-chart, .spring-graphs { display: block; user-select: none; -webkit-user-select: none; overflow: visible; max-width: 100%; }
+.spring-chart { border-top: 1px solid var(--lc-border); overflow: hidden; }
+.measuring { cursor: row-resize; touch-action: none; }
+.spring-graphs.measuring { cursor: col-resize; }
+.spring-floor { stroke: var(--lc-border-control); stroke-width: 1; }
+.spring-wall { fill: var(--lc-border-control); }
+.spring-grid { stroke: var(--lc-border); stroke-width: 1; }
+.spring-equilibrium { stroke: var(--lc-muted); stroke-width: 1; stroke-dasharray: 3 4; }
+.spring-equilibrium.flash { stroke: var(--lc-text); stroke-width: 5; stroke-dasharray: none; }
+.spring-tick { fill: var(--lc-muted); font-size: 12px; }
+.spring-tick.time { fill: var(--q-time); }
+.spring-coil { fill: none; stroke: var(--lc-muted); stroke-width: 2; stroke-linejoin: round; }
+.spring-block { cursor: grab; touch-action: none; outline: none; }
+.spring-block.held { cursor: grabbing; }
+.spring-block rect { fill: var(--lc-sunken); stroke: var(--lc-text); stroke-width: 2; }
+.spring-block:focus-visible rect { stroke: var(--lc-focus); stroke-width: 4; }
+.spring-glyph { fill: var(--lc-text); pointer-events: none; }
+.spring-trace, .spring-graph { fill: none; stroke: var(--lc-text); stroke-width: 2; stroke-linejoin: round; }
+.spring-graph.v { stroke: var(--q-velocity); }
+.spring-graph.a { stroke: var(--q-acceleration); }
+.spring-graph.hand { stroke: var(--lc-muted); stroke-width: 1; opacity: .7; stroke-dasharray: 4 3; }
+.spring-segment { stroke: var(--lc-muted); stroke-width: 2; }
+.spring-mark line, .spring-mark-line { stroke: var(--q-time); stroke-width: 2; }
+.spring-mark text { fill: var(--q-time); font-size: 12px; }
+.spring-clipped { fill: var(--lc-text); font-size: 12px; font-weight: 700; }
+.spring-vector { pointer-events: none; }
+.spring-vector line, .spring-vector path { fill: none; stroke: var(--lc-text); stroke-width: 2; }
+.spring-vector text { fill: var(--lc-text); font-size: 12px; font-style: italic; }
+.spring-vector.velocity :is(line, path) { stroke: var(--q-velocity); }
+.spring-vector.velocity text { fill: var(--q-velocity); }
+.spring-vector.acceleration :is(line, path) { stroke: var(--q-acceleration); }
+.spring-vector.acceleration line { stroke-dasharray: 6 3; }
+.spring-vector.acceleration text { fill: var(--q-acceleration); }
+.spring-vector.force line { stroke-width: 5; opacity: .75; }
+.spring-circle ellipse, .spring-circle line { fill: none; stroke: var(--lc-muted); stroke-width: 1; stroke-dasharray: 2 3; pointer-events: none; }
+.spring-circle circle { fill: var(--lc-muted); pointer-events: none; }
+.spring-controls { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 0; }
+.spring-status { min-height: 1.5em; margin: 6px 0; color: var(--lc-body); font-size: 14px; }
+.spring-measure p { font-size: 14px; }
+.spring-measure p span { color: var(--lc-muted); }
+.spring-measure label { display: grid; font-size: 13px; }
+.spring-bodies { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.spring-table-wrap { overflow-x: auto; }
+.spring-table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.spring-table caption { text-align: left; padding-bottom: 4px; }
+.spring-time { color: var(--q-time); font-weight: 600; }
+.spring-table th, .spring-table td { padding: 6px 8px; border-bottom: 1px solid var(--lc-border); text-align: right; white-space: nowrap; }
+.spring-table th:first-child { text-align: left; }
+.spring-table th svg { display: inline-block; vertical-align: -3px; margin-right: 4px; }
+.spring-bodies-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 12px 0; }
+.spring-bodies-grid fieldset { border: 1px solid var(--lc-border); border-radius: 12px; padding: 8px 12px; min-width: 0; }
+.spring-bodies-grid label > span { display: flex; justify-content: space-between; font-size: 14px; }
+.spring-bodies-grid input[type="range"], .spring-measure input { width: 100%; }
+.spring-initial form { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.spring-initial label { display: grid; font-size: 13px; }
+.spring-initial input { width: 9em; }
+.spring-initial p { font-size: 13px; }
+.spring-refused { font-weight: 700; }
+.spring-energy div { display: grid; grid-template-columns: 1fr 2fr 5em; gap: 8px; align-items: center; font-size: 13px; }
+.spring-energy dd { margin: 0; }
+.spring-energy dd span { display: block; height: 10px; border: 1px solid var(--lc-text); box-sizing: border-box; }
+.spring-energy dd span.K { background: var(--lc-text); }
+.spring-energy dd span.U { background: repeating-linear-gradient(45deg, var(--lc-text) 0 2px, transparent 2px 5px); }
+.spring-section { border-top: 1px solid var(--lc-border); }
+.spring-section p { font-size: 14px; line-height: 1.7; }
+.spring-layers, .spring-scales { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.spring-layers label, .spring-scales label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; }
+.spring-layers input { width: 20px; height: 20px; accent-color: var(--lc-accent); }
+.spring-lab button.spring-term { border: 0; border-radius: 0; background: none; padding: 0; min-width: 0; font-weight: inherit; text-decoration: underline dashed; text-underline-offset: 4px; }
+.spring-glossary { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 12px 0; }
+.spring-lab .spring-glossary button.spring-term { min-height: 44px; }
+.spring-card-term { position: fixed; z-index: 30; right: 16px; bottom: 16px; left: 16px; max-width: 420px; margin-left: auto; padding: 14px 16px; border: 1px solid var(--lc-border-control); border-radius: 14px; background: var(--lc-raised); color: var(--lc-text); box-shadow: var(--lc-card-shadow); }
+.spring-card-term h2 { margin: 0 0 6px; font-size: 18px; }
+.spring-card-term p { margin: 4px 0; font-size: 14px; line-height: 1.6; }
+.spring-card-term .eq { font-size: 16px; }
+.spring-note { color: var(--lc-muted); font-size: 13px; line-height: 1.7; }
+@media (max-width: 660px) {
+  .spring-lab.lab-shell { padding-top: 8px; }
+  .spring-lab .topbar { gap: 6px; margin-bottom: 6px; flex-direction: row; flex-wrap: wrap; }
+  .spring-lab .eyebrow { display: none; }
+  .spring-lab h1 { font-size: 1.2rem; }
+  .spring-lab .header-actions button { font-size: 0; }
+  .spring-card { padding: 4px 6px; }
+  .spring-controls { gap: 4px; flex-wrap: nowrap; }
+  .spring-controls :is(button, select) { padding: 6px; }
+  .spring-controls button > span { display: none; }
+}

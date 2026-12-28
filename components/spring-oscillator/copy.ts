@@ -1,0 +1,51 @@
+import type { Locale } from "@/lib/i18n";
+
+export const springCopy = {
+  "zh-TW": {
+    title: "水平彈簧振子", eyebrow: "彈簧振子 · 預覽版", catalog: "Kakau Lab 模型目錄",
+    play: "播放", pause: "暫停", step: "前進 0.1 秒", rate: "播放速率", clear: "清除紀錄", reset: "重設",
+    stage: "彈簧與滑塊", chart: "位移紀錄（走紙）", names: ["甲", "乙", "丙"], body: "振子",
+    add: "新增振子", remove: "移除", restart: "全部回到各自起點", restarted: "所有振子已回到各自起點。",
+    hint: "抓住滑塊拉開再放手；帶著速度放手就是甩出去。鍵盤：左右鍵移動、空白鍵放手。",
+    paused: "目前暫停中：放手後按播放。", limited: "已達振幅上限 0.200 m。", held: "手持", still: "未在振動",
+    measure: "量測 Δt", lineA: "時間線甲", lineB: "時間線乙", measureHint: "在紙或時間圖上拖動兩條時間線。播放時自動清除。",
+    sound: "節拍聲", share: "分享", shared: "已複製分享連結。", copyFailed: "無法複製，請手動複製網址列。",
+    badShare: "分享連結的內容無法使用，已載入預設狀態。", explain: "？解說", close: "關閉",
+    graphs: "時間圖", vScale: "v 刻度", aScale: "a 刻度", clipped: "超出刻度",
+    layers: "圖層", velocity: "速度向量", acceleration: "加速度向量", force: "彈力向量", energy: "能量條", circle: "參考圓（斜看）",
+    vectorScale: "向量比例尺", oblique: "斜看的參考圓，輔助用，不是軌跡",
+    initial: "初始條件", x0: "初位移 x₀ (cm)", v0: "初速度 v₀ (m/s)", apply: "套用",
+    refused: "超出範圍：此模型要求振幅 A ≤ 20 cm。", start: "本段起點",
+    mass: "質量", stiffness: "彈簧常數", time: "時間",
+    theory: "模型與理論",
+    theoryText: [
+      "理想虎克彈簧：F = −kx。運動方程 m ẍ = −kx，ω = √(k/m)，T = 2π/ω。",
+      "適用前提：水平面無摩擦與阻尼、彈簧質量可忽略、滑塊視為一維質點、|x| ≤ 0.2 m。超過彈性限度、併圈或彈簧質量不可忽略時不適用。",
+      "甩出的初速度由指標軌跡估計，不是量測值。改變 m 或 k 是換成另一個振幅相同的系統，不是真實的瞬間換質量過程。畫面上的週期是模型值。",
+    ],
+  },
+  en: {
+    title: "Horizontal spring oscillator", eyebrow: "Spring oscillator · preview", catalog: "Kakau Lab model catalog",
+    play: "Play", pause: "Pause", step: "Forward 0.1 s", rate: "Playback rate", clear: "Clear trace", reset: "Reset",
+    stage: "Springs and blocks", chart: "Displacement record (paper strip)", names: ["A", "B", "C"], body: "oscillator",
+    add: "Add oscillator", remove: "Remove", restart: "Restart all from their starts", restarted: "All oscillators are back at their starting conditions.",
+    hint: "Grab a block, pull and let go; let go while moving to throw it. Keyboard: arrow keys move, Space releases.",
+    paused: "Paused: press play after releasing.", limited: "Amplitude limit of 0.200 m reached.", held: "held", still: "not oscillating",
+    measure: "Measure Δt", lineA: "Time line 1", lineB: "Time line 2", measureHint: "Drag the two time lines on the strip or the graphs. Playing clears them.",
+    sound: "Beat sound", share: "Share", shared: "Share link copied.", copyFailed: "Could not copy; copy the address bar instead.",
+    badShare: "That share link could not be used, so the defaults were loaded.", explain: "? Explain", close: "Close",
+    graphs: "Time graphs", vScale: "v scale", aScale: "a scale", clipped: "off scale",
+    layers: "Layers", velocity: "Velocity vector", acceleration: "Acceleration vector", force: "Restoring force vector", energy: "Energy bars", circle: "Reference circle (oblique)",
+    vectorScale: "Vector scale", oblique: "Reference circle seen obliquely: an aid, not the path",
+    initial: "Initial conditions", x0: "Initial displacement x₀ (cm)", v0: "Initial velocity v₀ (m/s)", apply: "Apply",
+    refused: "Out of range: this model needs amplitude A ≤ 20 cm.", start: "segment start",
+    mass: "Mass", stiffness: "Spring constant", time: "Time",
+    theory: "Model and theory",
+    theoryText: [
+      "Ideal Hooke spring: F = −kx. Equation of motion m ẍ = −kx, ω = √(k/m), T = 2π/ω.",
+      "Assumes no friction or damping, a massless spring, a one-dimensional point mass and |x| ≤ 0.2 m. It does not apply past the elastic limit, with coils touching or when the spring's mass matters.",
+      "The throwing velocity is estimated from the pointer path, not measured. Changing m or k switches to another system with the same amplitude; it is not a real instantaneous mass change. The period shown is the model's value.",
+    ],
+  },
+} as const satisfies Record<Locale, unknown>;
+export type SpringCopy = (typeof springCopy)[Locale];

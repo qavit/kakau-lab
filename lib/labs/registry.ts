@@ -279,7 +279,7 @@ export const labRegistry: readonly LabManifest[] = [
     description: "拉一拉、甩一下彈簧上的滑塊，看它自己畫出位移紀錄。",
     topics: ["簡諧運動", "週期", "振幅"],
     level: ["high-school"],
-    implementation: { app: "kakau-lab", route: "/spring" },
+    implementation: { app: "kakau-lab", route: "/spring-oscillator" },
     status: "published",
     maturity: "prototype",
     visibility: "unlisted",

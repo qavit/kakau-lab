@@ -49,8 +49,36 @@ function makeOscillator(id: number, t: number, x: number, sys: SpringSystem = { 
   return { id, ...sys, start: { x, v: 0 }, pieces: [{ kind: "free", t0: t, x, v: 0, ...sys }], limited: false };
 }
 
+export const DEFAULT_X = [0.16, -0.06] as const;
+export const ADDED_X = 0.08;
+
 export const createExperiment = (playing = false): Experiment =>
-  ({ t: 0, playing, rate: 1, oscillators: [makeOscillator(0, 0, 0.16)] });
+  ({ t: 0, playing, rate: 1, oscillators: DEFAULT_X.map((x, id) => makeOscillator(id, 0, x)) });
+
+export interface InitialCondition { m: number; k: number; x0: number; v0: number }
+
+export const isAllowed = (sys: SpringSystem, x: number, v: number) =>
+  Number.isFinite(x) && Number.isFinite(v) && amplitude(sys, { x, v }) <= AMPLITUDE_MAX * (1 + 1e-9);
+
+/** A paused experiment at t = 0 from starting conditions that have already been validated. */
+export function experimentFrom(list: readonly InitialCondition[]): Experiment {
+  return {
+    t: 0, playing: false, rate: 1,
+    oscillators: list.map(({ m, k, x0, v0 }, id) => ({
+      id, m, k, start: { x: x0, v: v0 }, limited: false, pieces: [{ kind: "free", t0: 0, x: x0, v: v0, m, k }],
+    })),
+  };
+}
+
+/** The new oscillator takes the lowest free id, which fixes its shape and line style. */
+export function addOscillator(e: Experiment): Experiment {
+  const id = [0, 1, 2].slice(0, MAX_OSCILLATORS).find((n) => !e.oscillators.some((o) => o.id === n));
+  if (id === undefined) return e;
+  return { ...e, oscillators: [...e.oscillators, makeOscillator(id, e.t, ADDED_X)].sort((a, b) => a.id - b.id) };
+}
+
+export const removeOscillator = (e: Experiment, id: number): Experiment =>
+  e.oscillators.length < 2 ? e : { ...e, oscillators: e.oscillators.filter((o) => o.id !== id) };
 
 const last = (o: Oscillator) => o.pieces[o.pieces.length - 1];
 export const isHeld = (o: Oscillator) => last(o).kind === "held";
@@ -63,17 +91,47 @@ export function read(o: Oscillator, t: number): { x: number; v: number | null } 
   return { x: s.x, v: s.v };
 }
 
-/** Position at a past instant, or null before the oscillator's history. */
-export function positionAt(o: Oscillator, t: number): number | null {
+/** Position and velocity at a past instant; null before the history, v null while held. */
+export function stateAt(o: Oscillator, t: number): { x: number; v: number | null; a: number | null } | null {
   for (let i = o.pieces.length - 1; i >= 0; i -= 1) {
     const piece = o.pieces[i];
     if (piece.t0 > t) continue;
-    if (piece.kind === "free") return stateAfter(piece, piece, t - piece.t0).x;
+    if (piece.kind === "free") {
+      const s = stateAfter(piece, piece, t - piece.t0);
+      return { x: s.x, v: s.v, a: s.a };
+    }
     let x = piece.points[0].x;
     for (const p of piece.points) { if (p.t > t) break; x = p.x; }
-    return x;
+    return { x, v: null, a: null };
   }
   return null;
+}
+export const positionAt = (o: Oscillator, t: number): number | null => stateAt(o, t)?.x ?? null;
+
+/** Instants where the position is discontinuous (moved while time stood still): no line may join across them. */
+export function jumpTimes(o: Oscillator): number[] {
+  const at = (piece: Piece, t: number) =>
+    piece.kind === "free" ? stateAfter(piece, piece, t - piece.t0).x : piece.points[piece.points.length - 1].x;
+  return o.pieces.slice(1).filter((piece, i) => {
+    const before = at(o.pieces[i], piece.t0);
+    const after = piece.kind === "free" ? piece.x : piece.points[0].x;
+    return Math.abs(after - before) > 1e-6;
+  }).map((piece) => piece.t0);
+}
+
+/** Every oscillator starts again from its own starting condition at the same instant. */
+export const restartAll = (e: Experiment): Experiment => ({
+  ...e,
+  oscillators: e.oscillators.map((o) =>
+    ({ ...o, limited: false, pieces: [...o.pieces, { kind: "free", t0: e.t, ...o.start, m: o.m, k: o.k }] })),
+});
+
+/** Starting condition typed by hand: refused (unchanged) when it exceeds the amplitude limit. */
+export function applyInitial(e: Experiment, id: number, x: number, v: number): Experiment {
+  const target = e.oscillators.find((o) => o.id === id);
+  if (!target || !isAllowed(target, x, v)) return e;
+  return update(e, id, (o) =>
+    ({ ...o, limited: false, start: { x, v }, pieces: [...o.pieces, { kind: "free", t0: e.t, x, v, m: o.m, k: o.k }] }));
 }
 
 const update = (e: Experiment, id: number, change: (o: Oscillator) => Oscillator): Experiment =>
