@@ -5,7 +5,7 @@
  */
 export const Q = {
   radius: "#e8f1f6",
-  angle: "#b7c6e6",
+  angle: "#9bd7dd",
   omega: "#ffd60a",
   arc: "#4ade9f",
   time: "#c3a6ff",
