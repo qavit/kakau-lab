@@ -30,19 +30,22 @@ export function useBodies(initial: () => Body[]) {
   const reduced = useSyncExternalStore(subscribeMotion, () => window.matchMedia(REDUCED).matches, () => true);
   const playing = choice ?? !reduced;
   const heldRef = useRef<number | null>(null);
+  const [rate, setRate] = useState(1);
   useEffect(() => {
     if (!playing) return;
     let last: number | null = null;
     let id = requestAnimationFrame(function tick(now) {
       const dt = last === null ? 0 : Math.min(0.05, (now - last) / 1000);
       last = now;
-      setBodies((list) => list.map((b, i) => (heldRef.current === i ? b : step(b, dt))));
+      setBodies((list) => list.map((b, i) => (heldRef.current === i ? b : step(b, dt * rate))));
       id = requestAnimationFrame(tick);
     });
     return () => cancelAnimationFrame(id);
-  }, [playing]);
+  }, [playing, rate]);
   const reset = () => setBodies((list) => list.map(resetBody));
-  return { bodies, setBodies, playing, setPlaying, heldRef, reset };
+  /** Advance every body by the same simulated time. */
+  const stepOnce = () => { setPlaying(false); setBodies((list) => list.map((b) => step(b, 0.1))); };
+  return { bodies, setBodies, playing, setPlaying, heldRef, reset, rate, setRate, stepOnce };
 }
 
 export function Transport({ playing, setPlaying, reset, resetLabel = "重新起跑" }: { playing: boolean; setPlaying: (next: boolean) => void; reset: () => void; resetLabel?: string }) {
@@ -87,8 +90,8 @@ export function arcPath(cx: number, r: number, a: number, sweep: number) {
  * One circle: the ring is dragged to change the radius, the body to change where it is, and a flick of the body to
  * change how fast it turns. Both also work from the keyboard.
  */
-export function Orbit({ svg, index, body, cx, color, name, heldRef, onBody, onRadius, onOmega, children, over }: {
-  svg: React.RefObject<SVGSVGElement | null>; index: number; body: Body; cx: number; color: string; name: string;
+export function Orbit({ svg, index, body, cx, color, shape = "circle", name, heldRef, onBody, onRadius, onOmega, children, over }: {
+  svg: React.RefObject<SVGSVGElement | null>; index: number; body: Body; cx: number; color: string; shape?: "circle" | "square"; name: string;
   heldRef: React.RefObject<number | null>; onBody: (next: (b: Body) => Body) => void; onRadius: (r: number) => void; onOmega: (w: number) => void; children?: ReactNode;
   /** Drawn above the body (vectors), without catching the pointer. */
   over?: ReactNode;
@@ -156,7 +159,9 @@ export function Orbit({ svg, index, body, cx, color, name, heldRef, onBody, onRa
       </g>
       <g className="ex-grab ex-focusable" tabIndex={0} role="slider" aria-label={`${name}的位置（左右鍵移動，上下鍵改轉速）`} aria-valuemin={0} aria-valuemax={360} aria-valuenow={Math.round(deg(fold(body.theta)))} aria-valuetext={`${Math.round(deg(fold(body.theta)))} 度，角速度 ${fmt(body.omega)} 弧度每秒`} onKeyDown={bodyKey} onPointerDown={(e) => start("body", e)} {...handlers} data-testid={`body-${index}`}>
         <circle cx={x} cy={y} r={0.8} fill="transparent" />
-        <circle cx={x} cy={y} r={0.22} fill={color} stroke="#fff" strokeWidth={0.07} />
+        {shape === "square"
+          ? <rect x={x - 0.2} y={y - 0.2} width={0.4} height={0.4} fill={color} stroke="#081c2c" strokeWidth={0.07} />
+          : <circle cx={x} cy={y} r={0.22} fill={color} stroke="#fff" strokeWidth={0.07} />}
       </g>
       <g pointerEvents="none">{over}</g>
     </g>
