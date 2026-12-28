@@ -16,7 +16,7 @@
 .ex-main, .ex-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: .625rem; min-width: 0; }
 @media (min-width: 62rem) { .ex-grid { grid-template-columns: minmax(0, 1fr) 24rem; } }
 .ex-stage { border-radius: .875rem; background: radial-gradient(circle at 50% 40%, #0d2b41, #081c2c); touch-action: none; user-select: none; }
-.ex-stage svg { display: block; width: 100%; height: auto; max-height: 68dvh; }
+.ex-stage svg { display: block; width: 100%; height: auto; max-height: 58dvh; }
 .ex-square svg { max-height: 62dvh; aspect-ratio: 1; margin: 0 auto; }
 .ex-grab { cursor: grab; touch-action: none; }
 .ex-focusable:focus { outline: none; }
@@ -49,4 +49,11 @@
 .ex-ruler i { position: absolute; left: 0; top: .25rem; height: .75rem; background: #ffd36b; }
 .ex-ruler u { position: absolute; top: 0; height: 100%; border-left: 2px solid #fff; padding-left: .2rem; color: #fff; text-decoration: none; font-size: .75rem; line-height: 3.25rem; }
 .ex-hodo { display: block; width: 100%; max-height: 16rem; border-radius: .5rem; background: #081c2c; }
+.ex-hodos { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.ex-hodo-figure { margin: 0; min-width: 0; }
+.ex-hodo-figure figcaption { text-align: center; font-weight: 700; margin-bottom: .25rem; }
+.ex-hodos .ex-svg-label { font-size: .6px; }
+.ex-readout .ex-compare { box-shadow: none; margin: .25rem 0; }
+.ex-readout .ex-compare :is(th, td) { padding: .3rem .25rem; }
+.ex-ruler + .ex-ruler { margin-top: .25rem; }
 .ex-cards { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); margin-top: .75rem; }

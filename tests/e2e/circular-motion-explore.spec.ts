@@ -90,3 +90,46 @@ test("phone: no sideways scroll, and the stage is first", async ({ page }) => {
     expect(stage.y).toBeLessThan(260);
   }
 });
+
+test("B: a second body joins on request, and every lens compares the two", async ({ page }) => {
+  await open(page, "lens");
+  await expect(page.getByTestId("body-1")).toHaveCount(0);
+  await page.getByRole("button", { name: "再放一顆球" }).click();
+  await expect(page.getByTestId("body-1")).toHaveCount(1);
+  // First body R = 2, ω = 1; the newcomer takes half the radius at the same ω.
+  await page.getByRole("button", { name: "多快" }).click();
+  await expect(cells(page, "v")).toHaveText(["2.00", "1.00", "0.50 倍"]);
+  await page.getByRole("button", { name: "往哪加速" }).click();
+  await expect(cells(page, "a")).toHaveText(["2.00", "1.00", "0.50 倍"]);
+  await page.getByRole("button", { name: "跑得一樣快" }).click();
+  await expect(cells(page, "v")).toHaveText(["2.00", "2.00", "1.00 倍"]);
+  await expect(cells(page, "a")).toHaveText(["2.00", "4.00", "2.00 倍"]);
+  await page.getByRole("button", { name: "一圈多久" }).click();
+  await expect(cells(page, "T")).toHaveText(["6.28", "3.14", "0.50 倍"]);
+  await page.getByRole("button", { name: "速度怎麼變" }).click();
+  // Over 1 s: |Δv| = 2 v sin(ω/2), v = 2: 4 sin 0.5 = 1.92 and 4 sin 1 = 3.37.
+  await expect(cells(page, "dv").nth(0)).toHaveText("1.92");
+  await expect(cells(page, "dv").nth(1)).toHaveText("3.37");
+  await page.getByRole("button", { name: "收起第二顆" }).click();
+  await expect(page.getByTestId("body-1")).toHaveCount(0);
+  await expect(page.getByTestId("abar")).toHaveText("1.92 m/s²");
+});
+
+test("B: the velocity diagram keeps one scale, so a faster body draws a longer arrow", async ({ page }) => {
+  await open(page, "lens");
+  await page.getByRole("button", { name: "速度怎麼變" }).click();
+  const radius = () => page.getByTestId("hodo-0").locator("circle").getAttribute("r").then(Number);
+  const before = await radius();
+  await page.getByLabel("角速度（正為逆時針）").fill("2");
+  expect((await radius()) / before).toBeCloseTo(2, 6);
+});
+
+test("B: two bodies fit on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "lens");
+  await page.getByRole("button", { name: "再放一顆球" }).click();
+  for (const name of ["轉到哪", "一圈多久", "多快", "往哪加速", "速度怎麼變"]) {
+    await page.getByRole("button", { name }).click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  }
+});
