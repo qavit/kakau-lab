@@ -36,6 +36,9 @@ const angleUnit = setting<AngleUnit>("kakau-ucm-angle-unit", ["rad", "deg"]);
 export const useOmegaView = omegaView.use;
 export const useAngleUnit = angleUnit.use;
 
+/** An angular velocity held in rad/s, written in the chosen unit. */
+export const rateText = (radps: number, unit: AngleUnit) => (unit === "rad" ? `${fmt(radps)} rad/s` : `${fmt(deg(radps), 1)}°/s`);
+
 /** An angle held in radians, written in the chosen unit. */
 export const angleText = (rad: number, unit: AngleUnit) => (unit === "rad" ? `${fmt(rad)} rad` : `${fmt(deg(rad), 0)}°`);
 

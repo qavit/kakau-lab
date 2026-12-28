@@ -7,7 +7,7 @@ import { TimeControls, type ClockApi } from "./clock";
 import { C, Definition, Fraction, Radius, Sweep, point } from "./concept-parts";
 import { Mark, Note, Term } from "./explain";
 import { OmegaArrow } from "./omega-arrow";
-import { angleText, useAngleUnit, useOmegaView } from "./settings";
+import { angleText, rateText, useAngleUnit, useOmegaView } from "./settings";
 import Viewer, { ClockBar } from "./viewer";
 import { Acceleration, Speed } from "./MotionConcepts";
 import { Slider, TAU, arcPath, deg, fmt, fold } from "./shared";
@@ -75,6 +75,7 @@ function ArcRulerView({ radius, path, label }: { radius: number; path: number; l
 }
 
 function RadianView({ radius: R, setRadius, dtheta, setDtheta }: { radius: number; setRadius: (r: number) => void; dtheta: number; setDtheta: (a: number) => void }) {
+  const unit = useAngleUnit();
   const size = Math.abs(dtheta);
   const path = R * size;
   const turns = Math.floor(size / TAU + 1e-9);
@@ -116,9 +117,9 @@ function RadianView({ radius: R, setRadius, dtheta, setDtheta }: { radius: numbe
       <aside className="ex-side">
         <Definition
           title={<><Term k="dtheta">角位移 <C q="angle">Δθ</C></Term>　<Term k="rad">弧度 rad</Term></>}
-          defs={<><C q="angle">Δθ</C> = <Fraction top={<C q="arc">s</C>} bottom={<C q="radius">R</C>} /> = <Fraction top={<C q="arc">{fmt(path)} m</C>} bottom={<C q="radius">{fmt(R)} m</C>} /> = <b><C q="angle">{fmt(size)} rad</C></b></>}
+          defs={<><C q="angle">Δθ</C> = <Fraction top={<C q="arc">s</C>} bottom={<C q="radius">R</C>} /> = <Fraction top={<C q="arc">{fmt(path)} m</C>} bottom={<C q="radius">{fmt(R)} m</C>} /> = <b><C q="angle">{fmt(size)} rad</C></b>{unit === "deg" && <> = <b><C q="angle">{fmt(deg(size), 0)}°</C></b></>}</>}
           >
-          <p className="ex-relation" data-testid="dtheta">{fmt(dtheta)} rad = {fmt(deg(dtheta), 0)}°</p>
+          <p className="ex-relation" data-testid="dtheta">{unit === "rad" ? `${fmt(dtheta)} rad = ${fmt(deg(dtheta), 0)}°` : `${fmt(deg(dtheta), 0)}° = ${fmt(dtheta)} rad`}</p>
           <p><Term k="s">弧長 <C q="arc">s</C></Term> 拉直，用<Term k="R">半徑 <C q="radius">R</C></Term> 一段一段量：</p>
           <ArcRuler radius={R} path={path} />
           <Note>{turns > 0 ? `已超過 ${turns} 整圈；角位移照實累加，位置則回到相同方向。` : dtheta < 0 ? "順時針：Δθ 為負；弧長仍為正。" : dtheta === 0 ? "沒有轉動：角位移與弧長都是零。" : "白色刻線每一格是一個半徑長。"}</Note>
@@ -198,16 +199,18 @@ function AngleGraphView({ omega, t, t1, t2 }: { omega: number; t: number; t1: nu
   const sense = omega < 0 ? -1 : 1;
   const zero = sense > 0 ? GRAPH.top + GRAPH.h : GRAPH.top;
   const y = (angle: number) => zero - (angle / GRAPH.angle) * GRAPH.h;
+  const unit = useAngleUnit();
+  const shown = (a: number) => (unit === "rad" ? a : Math.round(deg(a)));
   const line = (w: number, end: number) => ({ x1: x(0), y1: y(0), x2: x(end), y2: y(w * end) });
   return (
-    <svg className="ex-graph" data-testid="angle-graph" viewBox="0 0 320 210" role="img" aria-label={`角位置對時間的圖，斜率 ${fmt(omega)} 弧度每秒`}>
+    <svg className="ex-graph" data-testid="angle-graph" viewBox="0 0 320 210" role="img" aria-label={`角位置對時間的圖，斜率 ${rateText(omega, unit)}`}>
       <rect x={0} y={0} width={320} height={210} rx={8} fill="#081c2c" />
       <line x1={x(0)} y1={y(0)} x2={x(CLOCK.max)} y2={y(0)} stroke={Q.guide} strokeWidth={1} />
       <line x1={x(0)} y1={y(0)} x2={x(0)} y2={y(sense * GRAPH.angle)} stroke={Q.guide} strokeWidth={1} />
       {[0.5, 1.5, 3].map((w) => (
         <g key={w}>
           <line {...line(sense * w, CLOCK.max)} stroke={Q.guide} strokeWidth={1} strokeDasharray="4 4" />
-          <text x={x(CLOCK.max) - 2} y={y(sense * w * CLOCK.max) + (sense > 0 ? 12 : -6)} fill={Q.guide} fontSize={11} textAnchor="end">ω = {sense * w}</text>
+          <text x={x(CLOCK.max) - 2} y={y(sense * w * CLOCK.max) + (sense > 0 ? 12 : -6)} fill={Q.guide} fontSize={11} textAnchor="end">ω = {shown(sense * w)}{unit === "deg" && "°/s"}</text>
         </g>
       ))}
       <line {...line(omega, t)} stroke={Q.angle} strokeWidth={3} />
@@ -220,9 +223,9 @@ function AngleGraphView({ omega, t, t1, t2 }: { omega: number; t: number; t1: nu
         </g>
       )}
       <circle cx={x(t)} cy={y(omega * t)} r={4} fill={Q.radius} />
-      <text x={x(0) + 4} y={14} fill={Q.angle} fontSize={11}>θ（rad）</text>
+      <text x={x(0) + 4} y={14} fill={Q.angle} fontSize={11}>θ（{unit === "rad" ? "rad" : "°"}）</text>
       <text x={x(CLOCK.max / 2)} y={14} fill={Q.time} fontSize={11}>t = 0–{CLOCK.max} s</text>
-      <text x={4} y={y(sense * GRAPH.angle) + 4} fill={Q.guide} fontSize={11}>{sense * GRAPH.angle}</text>
+      <text x={4} y={y(sense * GRAPH.angle) + 4} fill={Q.guide} fontSize={11}>{shown(sense * GRAPH.angle)}</text>
       <text x={4} y={y(0) + 4} fill={Q.guide} fontSize={11}>0</text>
     </svg>
   );
@@ -252,11 +255,11 @@ function AngularVelocityView({ clock, motion, setMotion, time }: { clock: ClockA
       </div>
       <aside className="ex-side">
         <Definition
-          title={<Term k="omega">角速度 ω（rad/s）</Term>}
+          title={<Term k="omega">角速度 ω（{unit === "rad" ? "rad/s" : "°/s"}）</Term>}
           defs={<>ω = <Fraction top={<C q="angle">Δθ</C>} bottom={<C q="time">Δt</C>} />{i.omega === null
             ? <span data-testid="ratio">　Δt = 0 時比值沒有定義</span>
-            : <> = <Fraction top={<C q="angle">{fmt(i.dtheta)} rad</C>} bottom={<C q="time">{fmt(i.dt, 1)} s</C>} /> = <b data-testid="ratio">{fmt(i.omega)} rad/s</b></>}</>}
-          relations={<>θ(t) = ωt　ω = ±2π / T</>}>
+            : <> = <Fraction top={<C q="angle">{angleText(i.dtheta, unit)}</C>} bottom={<C q="time">{fmt(i.dt, 1)} s</C>} /> = <b data-testid="ratio">{rateText(i.omega, unit)}</b></>}</>}
+          relations={<>θ(t) = ωt　ω = {unit === "rad" ? "±2π" : "±360°"} / T</>}>
           <AngleGraph omega={w} t={t} t1={t1} t2={t2} />
           {Math.abs(i.dtheta) >= TAU && <p className="ex-muted">Δθ 已超過一整圈，箭頭往外繞圈；轉過的總角度就是 |Δθ|。</p>}
           <Note>{omegaView === "disc" ? "扇形是時間間隔內的角位移；質點前方的粗箭頭是接下來 1 s 轉過的角。圖中斜率就是 ω，取任何區間都一樣。" : "圓上每一紫格是 1 s 轉過的角：ω 越大格子越寬。圖中斜率就是 ω，取任何區間都一樣。"}</Note>
@@ -267,8 +270,8 @@ function AngularVelocityView({ clock, motion, setMotion, time }: { clock: ClockA
         <h2>角速度的大小比較</h2>
         <Note>{omegaView === "disc" ? "扇形是最近 1 s 掃過的角，粗箭頭是接下來 1 s 轉過的角。" : "扇形是最近 1 s 掃過的角。"}</Note>
         <div className="ex-dials">
-          {[0.5, 1.5, 3].map((k) => <Dial key={k} omega={k} t={t} label={`ω = ${k} rad/s`} detail={`每秒 ${angleText(k, unit)}`} />)}
-          <Dial omega={w} t={t} label={`目前 ω = ${fmt(w, 1)}`} detail={w === 0 ? "靜止" : `${w < 0 ? "順時針" : "逆時針"}，每秒 ${angleText(Math.abs(w), unit)}`} testId="own-dial" />
+          {[0.5, 1.5, 3].map((k) => <Dial key={k} omega={k} t={t} label={`ω = ${rateText(k, unit)}`} detail={`每秒 ${angleText(k, unit)}`} />)}
+          <Dial omega={w} t={t} label={`目前 ω = ${rateText(w, unit)}`} detail={w === 0 ? "靜止" : `${w < 0 ? "順時針" : "逆時針"}，每秒 ${angleText(Math.abs(w), unit)}`} testId="own-dial" />
         </div>
       </section>
     </div>
@@ -298,6 +301,7 @@ function CycleLine({ T, t, t1, t2 }: { T: number | null; t: number; t1: number; 
 }
 
 function PeriodView({ clock, period, setPeriod, time }: { clock: ClockApi; period: { T: number; turn: 1 | -1 | 0 }; setPeriod: (p: { T: number; turn: 1 | -1 | 0 }) => void; time: ReactNode }) {
+  const unit = useAngleUnit();
   const { t, t1, t2 } = clock;
   const dt = t2 - t1;
   const own = period.turn === 0 ? null : period.T;
@@ -343,7 +347,7 @@ function PeriodView({ clock, period, setPeriod, time }: { clock: ClockApi; perio
               ? <span>　{own === null ? "靜止：f = 0，沒有週期" : "Δt = 0 時沒有定義"}</span>
               : <> = <Fraction top={<>{fmt(N)} 週</>} bottom={<C q="time">{fmt(dt, 1)} s</C>} /> = <b data-testid="ratio">{fmt(N / dt, 3)} Hz</b></>}</p>
           </>}
-          relations={<>f = 1 / T　T = 2π / |ω|{own !== null && <>，本次 ω = <b>{fmt((period.turn * TAU) / own)} rad/s</b></>}</>}>
+          relations={<>f = 1 / T　T = 2π / |ω|{own !== null && <>，本次 ω = <b>{rateText((period.turn * TAU) / own, unit)}</b></>}</>}>
           <Slider label="週期 T" time value={period.T} min={0.5} max={8} stepBy={0.5} unit="s" onChange={(T) => setPeriod({ T, turn: period.turn || 1 })} />
           <div className="ex-seg" role="group" aria-label="轉向">
             {([[1, "逆時針", RotateCcw], [-1, "順時針", RotateCw], [0, "靜止", Square]] as const).map(([turn, label, Icon]) => <button key={turn} type="button" aria-pressed={period.turn === turn} onClick={() => setPeriod({ T: period.T, turn })}><Icon size={ICON} aria-hidden />{label}</button>)}

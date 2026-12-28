@@ -378,7 +378,7 @@ test("gesture help appears beside what is pointed at, until the gesture has been
   await expect(page.getByTestId("coach")).toBeVisible();
 });
 
-test("the angle unit is chosen in settings and applies to angle readouts, not to rad/s", async ({ page }) => {
+test("the angle unit is chosen in settings and applies to angles and angular velocities", async ({ page }) => {
   await open(page, "lens");
   await page.getByRole("button", { name: "角速度", exact: true }).click();
   await seek(page, 2);
@@ -389,7 +389,7 @@ test("the angle unit is chosen in settings and applies to angle readouts, not to
   await expect(now).toContainText("115°");
   await expect(now).not.toContainText("rad");
   await expect(page.getByTestId("own-dial")).toContainText("每秒 57°");
-  await expect(page.getByTestId("ratio")).toContainText("rad/s");
+  await expect(page.getByTestId("ratio")).toContainText("°/s");
 });
 
 test("the lap arc runs from where timing started to the particle", async ({ page }) => {
@@ -402,4 +402,21 @@ test("the lap arc runs from where timing started to the particle", async ({ page
   await expect(page.getByTestId("lap-start")).toHaveAttribute("x1", /^-?0(\.0+)?$/);
   await page.getByRole("button", { name: "逐步 0.1 s" }).click();
   await expect(page.getByTestId("lap-arc")).toBeVisible();
+});
+
+test("degrees apply everywhere angles are written: sliders, ratios, graph and comparisons", async ({ page }) => {
+  await open(page, "lens");
+  await page.getByRole("button", { name: "設定" }).click();
+  await page.getByRole("radio", { name: "度", exact: true }).check();
+  await page.keyboard.press("Escape");
+  await expect(slider(page, "角位移 Δθ（正為逆時針）")).toHaveAttribute("aria-valuetext", "115°");
+  await expect(page.getByTestId("dtheta")).toContainText("115° = 2.00 rad");
+  await page.getByRole("button", { name: "角速度", exact: true }).click();
+  await seek(page, 2);
+  await expect(slider(page, "角速度 ω（正為逆時針）")).toHaveAttribute("aria-valuetext", "57°/s");
+  await expect(page.getByTestId("ratio")).toHaveText("57.3°/s");
+  await expect(page.getByTestId("angle-graph")).toContainText("θ（°）");
+  await expect(page.getByTestId("own-dial")).toContainText("57.3°/s");
+  await page.getByRole("button", { name: "自由探索" }).click();
+  await expect(slider(page, "角速度（正為逆時針）")).toHaveAttribute("aria-valuetext", /°\/s$/);
 });

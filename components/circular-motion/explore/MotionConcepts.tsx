@@ -10,6 +10,7 @@ import Viewer, { ClockBar } from "./viewer";
 import { Slider, Vector, fmt } from "./shared";
 import { Q } from "./visual";
 import { typed } from "./typeset";
+import { rateText, useAngleUnit } from "./settings";
 
 /* Every arrow of one kind is drawn with one fixed number of stage units per unit of the quantity, chosen so the
  * largest reachable value still fits. Nothing rescales while the reader changes a value. */
@@ -24,6 +25,7 @@ const Ring = ({ r }: { r: number }) => <circle cx={0} cy={0} r={r} fill="none" s
 interface Motion { radius: number; omega: number }
 
 function SpeedView({ clock, motion, setMotion, time }: { clock: ClockApi; motion: Motion; setMotion: (m: Motion) => void; time: ReactNode }) {
+  const unit = useAngleUnit();
   const { radius: R, omega: w } = motion;
   const { t, t1, t2 } = clock;
   const i = interval(w, R, t1, t2);
@@ -79,7 +81,7 @@ function SpeedView({ clock, motion, setMotion, time }: { clock: ClockApi; motion
         <Note>綠弧與綠條是最近 1 s 走過的路程，三格同一比例。</Note>
       </section>
       <section className="ex-card ex-wide" aria-label="比較：同一角速度，不同半徑">
-        <h2>同一角速度（ω = {fmt(w, 1)} rad/s），不同半徑</h2>
+        <h2>同一角速度（ω = {rateText(w, unit)}），不同半徑</h2>
         <div className="ex-compare-rad">
           <svg className="ex-mini-stage" viewBox="-4.8 -4.8 9.6 9.6" role="img" aria-label="三個同心圓上的速度向量，長度與半徑成正比">
             {[1, 2, 3].map((r) => {
@@ -101,6 +103,7 @@ function SpeedView({ clock, motion, setMotion, time }: { clock: ClockApi; motion
 interface AccState extends Motion { dt: number }
 
 function AccelerationView({ clock, state, setState, time }: { clock: ClockApi; state: AccState; setState: (s: AccState) => void; time: ReactNode }) {
+  const unit = useAngleUnit();
   const { radius: R, omega: w, dt } = state;
   const { t } = clock;
   const setup = { radius: R, omega: w, theta0: 0 };
@@ -169,7 +172,7 @@ function AccelerationView({ clock, state, setState, time }: { clock: ClockApi; s
         </Definition>
       </aside>
       <AccelerationSizes t={t} title="固定切線速率 v = 3 m/s" note="半徑越小，速度方向轉得越快，a 越大（a = v²/R）。" id="same-v" omega={(r) => 3 / r} />
-      <AccelerationSizes t={t} title="固定角速度 ω = 1.5 rad/s" note="半徑越大，速率越大，a 越大（a = Rω²）。" id="same-w" omega={() => 1.5} />
+      <AccelerationSizes t={t} title={`固定角速度 ω = ${rateText(1.5, unit)}`} note="半徑越大，速率越大，a 越大（a = Rω²）。" id="same-w" omega={() => 1.5} />
     </div>
   );
 }

@@ -11,7 +11,7 @@ import Concepts from "./Concepts";
 import { useClock } from "./clock";
 import { Sweep } from "./concept-parts";
 import { ExplainRoot, Mark, Note, Term } from "./explain";
-import { SettingsMenu, angleText, useAngleUnit, type AngleUnit } from "./settings";
+import { SettingsMenu, angleText, rateText, useAngleUnit, type AngleUnit } from "./settings";
 import Viewer from "./viewer";
 import { Q } from "./visual";
 import { WORDS } from "./words";
@@ -233,7 +233,7 @@ function TableView({ rows }: { rows: Row[] }) {
 }
 
 const radiusRow = (views: View[]): Row => ({ key: "R", label: <Term k="R">半徑 R</Term>, unit: "m", values: views.map((v) => v.b.radius) });
-const omegaRow = (views: View[]): Row => ({ key: "w", label: <Term k="omega">角速度 ω</Term>, unit: "rad/s", values: views.map((v) => Math.abs(v.b.omega)) });
+const omegaRow = (views: View[], unit: AngleUnit): Row => ({ key: "w", label: <Term k="omega">角速度 ω</Term>, unit: unit === "rad" ? "rad/s" : "°/s", values: views.map((v) => (unit === "rad" ? Math.abs(v.b.omega) : deg(Math.abs(v.b.omega)))), digits: unit === "rad" ? undefined : 1 });
 const speedRow = (views: View[]): Row => ({ key: "v", label: <Term k="v">切線速率 v</Term>, unit: "m/s", values: views.map((v) => v.kin.speed) });
 
 function AngleLensView({ views, unit }: { views: View[]; unit: AngleUnit }) {
@@ -265,6 +265,7 @@ function AngleLensView({ views, unit }: { views: View[]; unit: AngleUnit }) {
 }
 
 function LapLensView({ views }: { views: View[] }) {
+  const unit = useAngleUnit();
   const two = views.length > 1;
   const [{ b, T }] = views;
   const lapText = (v: View) => (v.b.lap.last === null ? "跑完一圈才有" : `${fmt(v.b.lap.last)} s`);
@@ -274,7 +275,7 @@ function LapLensView({ views }: { views: View[] }) {
       {two ? (
         <>
           <Table rows={[
-            radiusRow(views), omegaRow(views),
+            radiusRow(views), omegaRow(views, unit),
             { key: "T", label: <Term k="T">週期 T</Term>, unit: "s", values: views.map((v) => v.T) },
             { key: "f", label: <Term k="f">頻率 f</Term>, unit: "Hz", values: views.map((v) => (v.T === null ? 0 : 1 / v.T)) },
             { key: "rpm", label: "轉速", unit: "RPM", values: views.map((v) => (v.T === null ? 0 : 60 / v.T)), digits: 1 },
@@ -291,20 +292,21 @@ function LapLensView({ views }: { views: View[] }) {
           <div><dt>量得週期</dt><dd data-testid="lap">{lapText(views[0])}</dd></div>
         </dl>
       )}
-      <p className="ex-eq">T = 2π / ω　f = 1 / T</p>
-      <Note>週期只由角速度決定：T = 2π / |ω|。</Note>
+      <p className="ex-eq">T = {unit === "rad" ? "2π" : "360°"} / ω　f = 1 / T</p>
+      <Note>週期只由角速度決定：T = {unit === "rad" ? "2π" : "360°"} / |ω|。</Note>
     </>
   );
 }
 
 function SpeedLensView({ views }: { views: View[] }) {
+  const unit = useAngleUnit();
   const [{ b, kin }] = views;
   return (
     <>
       <h2><Term k="omega">角速度</Term>與<Term k="v">切線速率</Term></h2>
       {views.length > 1
-        ? <Table rows={[radiusRow(views), omegaRow(views), speedRow(views)]} />
-        : <p className="ex-eq" data-testid="eq">v = R ω　<b>{fmt(kin.speed)} m/s = {fmt(b.radius)} m × {fmt(Math.abs(b.omega))} rad/s</b></p>}
+        ? <Table rows={[radiusRow(views), omegaRow(views, unit), speedRow(views)]} />
+        : <p className="ex-eq" data-testid="eq">v = R ω　<b>{fmt(kin.speed)} m/s = {fmt(b.radius)} m × {fmt(Math.abs(b.omega))} rad/s</b>{unit === "deg" && <small className="ex-unit">　式中 ω 用 rad/s；{rateText(Math.abs(b.omega), "rad")} = {rateText(Math.abs(b.omega), unit)}</small>}</p>}
       {views.length > 1 && <p className="ex-eq">v = R ω</p>}
       <Note>速度沿圓周切線方向；量值為切線速率，方向持續改變。</Note>
     </>
@@ -312,6 +314,7 @@ function SpeedLensView({ views }: { views: View[] }) {
 }
 
 function AccelerationLensView({ views }: { views: View[] }) {
+  const unit = useAngleUnit();
   const [{ b, kin }] = views;
   return (
     <>
@@ -319,13 +322,13 @@ function AccelerationLensView({ views }: { views: View[] }) {
       <Note>加速度指向圓心。速率不變，但速度方向改變，所以加速度不為零。</Note>
       {views.length > 1 ? (
         <>
-          <Table rows={[radiusRow(views), omegaRow(views), speedRow(views), { key: "a", label: <Term k="a">向心加速度 a</Term>, unit: "m/s²", values: views.map((v) => v.kin.centripetal) }]} />
+          <Table rows={[radiusRow(views), omegaRow(views, unit), speedRow(views), { key: "a", label: <Term k="a">向心加速度 a</Term>, unit: "m/s²", values: views.map((v) => v.kin.centripetal) }]} />
           <p className="ex-eq">a = R ω² = v² / R</p>
           <Note>等角速度時 a = Rω²，半徑大者較大；等速率時 a = v²/R，半徑大者較小。</Note>
         </>
       ) : (
         <>
-          <p className="ex-eq" data-testid="eq">a = R ω²　<b>{fmt(kin.centripetal)} m/s² = {fmt(b.radius)} m × ({fmt(Math.abs(b.omega))} rad/s)²</b></p>
+          <p className="ex-eq" data-testid="eq">a = R ω²　<b>{fmt(kin.centripetal)} m/s² = {fmt(b.radius)} m × ({fmt(Math.abs(b.omega))} rad/s)²</b>{unit === "deg" && <small className="ex-unit">　式中 ω 用 rad/s；{rateText(Math.abs(b.omega), "rad")} = {rateText(Math.abs(b.omega), unit)}</small>}</p>
           <p className="ex-eq">同一個值：a = v² / R = {fmt(kin.speed)}² / {fmt(b.radius)}</p>
           <Note>半徑固定時，加速度大小與角速度的平方成正比。</Note>
         </>

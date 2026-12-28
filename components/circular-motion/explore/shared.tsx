@@ -7,6 +7,7 @@ import ThemeToggle from "@/components/ThemeToggle";
 import type { Vec2 } from "@/lib/science/circularMotion";
 import { typeset } from "./typeset";
 import { EXPLORE_LIMITS, moveTo, resetBody, step, type Body } from "@/models/circular-motion-explore";
+import { useAngleUnit } from "./settings";
 
 export const TAU = 2 * Math.PI;
 export const fmt = (x: number, digits = 2) => (Math.abs(x) < 0.5 * 10 ** -digits ? 0 : x).toFixed(digits);
@@ -210,10 +211,13 @@ export function Orbit({ svg, index, body, cx, color, shape = "circle", name, hel
 }
 
 export function Slider({ label, time, value, min, max, stepBy, unit, onChange }: { time?: boolean; label: string; value: number; min: number; max: number; stepBy: number; unit: string; onChange: (v: number) => void }) {
+  // Angles are held in radians; only what is written follows the chosen unit.
+  const degrees = useAngleUnit() === "deg" && (unit === "rad" || unit === "rad/s");
+  const text = degrees ? `${fmt(deg(value), 0)}${unit === "rad" ? "°" : "°/s"}` : `${fmt(value)} ${unit}`;
   return (
     <label className={time ? "ex-slider ex-timectl" : "ex-slider"}>
-      <span>{typeset(<span>{label}</span>)}<b>{typeset(`${fmt(value)} ${unit}`)}</b></span>
-      <input type="range" min={min} max={max} step={stepBy} value={value} aria-label={label} aria-valuetext={`${fmt(value)} ${unit}`} onChange={(e) => onChange(Number(e.target.value))} />
+      <span>{typeset(<span>{label}</span>)}<b>{typeset(text)}</b></span>
+      <input type="range" min={min} max={max} step={stepBy} value={value} aria-label={label} aria-valuetext={text} onChange={(e) => onChange(Number(e.target.value))} />
     </label>
   );
 }
