@@ -78,9 +78,9 @@
 .ex-again { justify-self: start; }
 @media (max-width: 36rem) { .ex-square.ex-single svg { max-height: 38dvh; } }
 /* Quantity colours for text on the page (light and dark); the stage uses visual.ts. */
-.ex { --q-radius: var(--lc-text); --q-angle: #8a4b00; --q-arc: #00714a; --q-time: #5b34c4; --q-velocity: #005f99; }
-@media (prefers-color-scheme: dark) { html:not([data-mode]) .ex { --q-angle: #ffb454; --q-arc: #4ade9f; --q-time: #c3a6ff; --q-velocity: #5cc2ff; } }
-html[data-mode="dark"] .ex { --q-angle: #ffb454; --q-arc: #4ade9f; --q-time: #c3a6ff; --q-velocity: #5cc2ff; }
+.ex { --q-radius: var(--lc-text); --q-angle: #034079; --q-arc: #00714a; --q-time: #5b34c4; --q-velocity: #005f99; }
+@media (prefers-color-scheme: dark) { html:not([data-mode]) .ex { --q-angle: #b7c6e6; --q-arc: #4ade9f; --q-time: #c3a6ff; --q-velocity: #5cc2ff; } }
+html[data-mode="dark"] .ex { --q-angle: #b7c6e6; --q-arc: #4ade9f; --q-time: #c3a6ff; --q-velocity: #5cc2ff; }
 .ex .q { font-weight: 700; } .ex .q-radius { color: var(--q-radius); } .ex .q-angle { color: var(--q-angle); } .ex .q-arc { color: var(--q-arc); } .ex .q-time { color: var(--q-time); } .ex .q-velocity { color: var(--q-velocity); }
 .ex-concepts { margin-top: .5rem; } .ex-concepts + .ex-grid { margin-top: .625rem; }
 .ex-term { font: inherit; color: inherit; background: none; border: 0; border-bottom: 2px dashed var(--lc-accent); padding: 0 .1rem; cursor: help; text-align: inherit; }

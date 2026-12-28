@@ -14,7 +14,7 @@ function OmegaArrowView({ omega, t, r }: { omega: number; t: number; r: number }
   const ra = r * 0.68;
   const size = Math.abs(omega);
   const sense = Math.sign(omega);
-  if (size <= 0.02) return <text className="ex-svg-label" x={0} y={-ra} fill={Q.angle} textAnchor="middle">ω = 0</text>;
+  if (size <= 0.02) return <text className="ex-svg-label" x={0} y={-ra} fill={Q.omega} textAnchor="middle">ω = 0</text>;
   const head = Math.min(r * 0.18, ra * size * 0.8);
   const stem = size - (head * 0.7) / ra;
   const tip = from + sense * size;
@@ -28,11 +28,11 @@ function OmegaArrowView({ omega, t, r }: { omega: number; t: number; r: number }
   return (
     <g>
       <g data-testid="omega-arrow" data-sweep={omega.toFixed(2)}>
-        <path d={path} fill="none" stroke="#7a3d00" strokeWidth={r * 0.085} strokeLinecap="round" />
-        <polygon points={triangle} fill={Q.angle} stroke="#7a3d00" strokeWidth={r * 0.018} strokeLinejoin="round" />
-        <path d={path} fill="none" stroke={Q.angle} strokeWidth={r * 0.055} strokeLinecap="round" />
+        <path d={path} fill="none" stroke="#6b5200" strokeWidth={r * 0.085} strokeLinecap="round" />
+        <polygon points={triangle} fill={Q.omega} stroke="#6b5200" strokeWidth={r * 0.018} strokeLinejoin="round" />
+        <path d={path} fill="none" stroke={Q.omega} strokeWidth={r * 0.055} strokeLinecap="round" />
       </g>
-      <text className="ex-svg-label" x={snap((ra - r * 0.14) * Math.cos(mid))} y={snap(-(ra - r * 0.14) * Math.sin(mid) + r * 0.04)} fill={Q.angle} textAnchor="middle">ω</text>
+      <text className="ex-svg-label" x={snap((ra - r * 0.14) * Math.cos(mid))} y={snap(-(ra - r * 0.14) * Math.sin(mid) + r * 0.04)} fill={Q.omega} textAnchor="middle">ω</text>
     </g>
   );
 }
