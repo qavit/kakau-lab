@@ -1,0 +1,191 @@
+"use client";
+
+import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import Link from "next/link";
+import { Pause, Play, RotateCcw } from "lucide-react";
+import ThemeToggle from "@/components/ThemeToggle";
+import { EXPLORE_LIMITS, moveTo, resetBody, step, type Body } from "@/models/circular-motion-explore";
+
+export const TAU = 2 * Math.PI;
+export const fmt = (x: number, digits = 2) => (Math.abs(x) < 0.5 * 10 ** -digits ? 0 : x).toFixed(digits);
+export const deg = (rad: number) => (rad * 180) / Math.PI;
+/** Position angle folded into [0, 2π). */
+export const fold = (theta: number) => ((theta % TAU) + TAU) % TAU;
+/** Fixed arrow scales (stage units per m/s and per m/s²): lengths of one quantity stay comparable across changes. */
+export const V_SCALE = 0.4;
+/** At the ω limit a centripetal arrow just reaches the centre and never passes it. */
+export const A_SCALE = 0.16;
+
+/** Bodies plus the animation clock. Starts playing unless the reader asked for reduced motion. */
+const REDUCED = "(prefers-reduced-motion: reduce)";
+const subscribeMotion = (notify: () => void) => {
+  const query = window.matchMedia(REDUCED);
+  query.addEventListener("change", notify);
+  return () => query.removeEventListener("change", notify);
+};
+
+export function useBodies(initial: () => Body[]) {
+  const [bodies, setBodies] = useState(initial);
+  const [choice, setPlaying] = useState<boolean | null>(null);
+  const reduced = useSyncExternalStore(subscribeMotion, () => window.matchMedia(REDUCED).matches, () => true);
+  const playing = choice ?? !reduced;
+  const heldRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (!playing) return;
+    let last: number | null = null;
+    let id = requestAnimationFrame(function tick(now) {
+      const dt = last === null ? 0 : Math.min(0.05, (now - last) / 1000);
+      last = now;
+      setBodies((list) => list.map((b, i) => (heldRef.current === i ? b : step(b, dt))));
+      id = requestAnimationFrame(tick);
+    });
+    return () => cancelAnimationFrame(id);
+  }, [playing]);
+  const reset = () => setBodies((list) => list.map(resetBody));
+  return { bodies, setBodies, playing, setPlaying, heldRef, reset };
+}
+
+export function Transport({ playing, setPlaying, reset }: { playing: boolean; setPlaying: (next: boolean) => void; reset: () => void }) {
+  return (
+    <div className="ex-transport">
+      <button type="button" className="ex-btn ex-play" onClick={() => setPlaying(!playing)}>{playing ? <Pause size={18} aria-hidden /> : <Play size={18} aria-hidden />}{playing ? "暫停" : "播放"}</button>
+      <button type="button" className="ex-btn" onClick={reset}><RotateCcw size={18} aria-hidden />重新起跑</button>
+    </div>
+  );
+}
+
+/** World point (y up) under a pointer, from the SVG's own transform. */
+function worldPoint(svg: SVGSVGElement, e: PointerEvent): [number, number] {
+  const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM()!.inverse());
+  return [p.x, -p.y];
+}
+
+export function Vector({ from, to, color, dash, label, testId }: { from: [number, number]; to: [number, number]; color: string; dash?: string; label?: string; testId?: string }) {
+  const [x1, y1, x2, y2] = [from[0], -from[1], to[0], -to[1]];
+  const length = Math.hypot(x2 - x1, y2 - y1);
+  if (length < 0.05) return null;
+  const [ux, uy] = [(x2 - x1) / length, (y2 - y1) / length];
+  const h = Math.min(0.38, length * 0.6);
+  const [bx, by] = [x2 - ux * h, y2 - uy * h];
+  return (
+    <g data-testid={testId}>
+      <line x1={x1} y1={y1} x2={bx} y2={by} stroke={color} strokeWidth={0.11} strokeDasharray={dash} />
+      <polygon points={`${x2},${y2} ${bx - uy * h * 0.45},${by + ux * h * 0.45} ${bx + uy * h * 0.45},${by - ux * h * 0.45}`} fill={color} />
+      {label && <text className="ex-svg-label" x={x2 + ux * 0.3} y={y2 + uy * 0.3 + 0.12} fill={color} textAnchor="middle">{label}</text>}
+    </g>
+  );
+}
+
+/** Counter-clockwise arc from angle `a` through `sweep` radians (< 2π), as an SVG path in world coordinates. */
+export function arcPath(cx: number, r: number, a: number, sweep: number) {
+  const s = Math.min(sweep, TAU - 1e-4);
+  const p = (t: number) => `${cx + r * Math.cos(t)} ${-r * Math.sin(t)}`;
+  return `M ${p(a)} A ${r} ${r} 0 ${s > Math.PI ? 1 : 0} 0 ${p(a + s)}`;
+}
+
+/**
+ * One circle: the ring is dragged to change the radius, the body to change where it is, and a flick of the body to
+ * change how fast it turns. Both also work from the keyboard.
+ */
+export function Orbit({ svg, index, body, cx, color, name, heldRef, onBody, onRadius, onOmega, children, over }: {
+  svg: React.RefObject<SVGSVGElement | null>; index: number; body: Body; cx: number; color: string; name: string;
+  heldRef: React.RefObject<number | null>; onBody: (next: (b: Body) => Body) => void; onRadius: (r: number) => void; onOmega: (w: number) => void; children?: ReactNode;
+  /** Drawn above the body (vectors), without catching the pointer. */
+  over?: ReactNode;
+}) {
+  const drag = useRef<{ kind: "body" | "ring"; samples: { t: number; theta: number }[]; travel: number; theta: number } | null>(null);
+  const R = body.radius;
+  const [x, y] = [cx + R * Math.cos(body.theta), -R * Math.sin(body.theta)];
+  const start = (kind: "body" | "ring", e: PointerEvent) => {
+    e.preventDefault();
+    (e.target as Element).setPointerCapture(e.pointerId);
+    drag.current = { kind, samples: [], travel: 0, theta: body.theta };
+    if (kind === "body") heldRef.current = index;
+    move(e);
+  };
+  const move = (e: PointerEvent) => {
+    const d = drag.current;
+    if (!d || !svg.current) return;
+    const [wx, wy] = worldPoint(svg.current, e);
+    if (d.kind === "ring") return onRadius(Math.round(Math.hypot(wx - cx, wy) * 20) / 20);
+    const phi = Math.atan2(wy, wx - cx);
+    const delta = phi - d.theta - TAU * Math.round((phi - d.theta) / TAU);
+    d.theta += delta;
+    d.travel += Math.abs(delta);
+    d.samples = [...d.samples.filter((s) => e.timeStamp - s.t < 90), { t: e.timeStamp, theta: d.theta }];
+    onBody((b) => moveTo(b, phi));
+  };
+  const end = (e: PointerEvent) => {
+    const d = drag.current;
+    drag.current = null;
+    if (!d || d.kind !== "body") return;
+    heldRef.current = null;
+    // A flick sets a new angular velocity; a tap, or placing the body and holding still, keeps the old one.
+    const [first] = d.samples.filter((s) => e.timeStamp - s.t < 90);
+    const last = d.samples[d.samples.length - 1];
+    if (d.travel < 0.3 || !first || !last || last.t - first.t < 8) return;
+    const w = (last.theta - first.theta) / ((last.t - first.t) / 1000);
+    if (Math.abs(w) > 0.4) onOmega(Math.round(w * 10) / 10);
+  };
+  const handlers = { onPointerMove: move, onPointerUp: end, onPointerCancel: end };
+  const bodyKey = (e: KeyboardEvent) => {
+    const turn = { ArrowLeft: 1, ArrowRight: -1 }[e.key];
+    const spin = { ArrowUp: 0.25, ArrowDown: -0.25 }[e.key];
+    if (turn !== undefined) onBody((b) => moveTo(b, b.theta + (turn * Math.PI) / 36));
+    else if (spin !== undefined) onOmega(Math.round((body.omega + spin) * 4) / 4);
+    else return;
+    e.preventDefault();
+  };
+  const ringKey = (e: KeyboardEvent) => {
+    const d = { ArrowUp: 0.1, ArrowRight: 0.1, ArrowDown: -0.1, ArrowLeft: -0.1 }[e.key];
+    if (d === undefined) return;
+    e.preventDefault();
+    onRadius(Math.round((R + d) * 10) / 10);
+  };
+  const h = Math.PI * 1.25;
+  const [hx, hy] = [cx + R * Math.cos(h), -R * Math.sin(h)];
+  return (
+    <g>
+      <circle cx={cx} cy={0} r={0.07} fill="#8fb3c9" />
+      <circle cx={cx} cy={0} r={R} fill="none" stroke="#8fb3c9" strokeWidth={0.05} strokeDasharray="0.18 0.14" />
+      <circle cx={cx} cy={0} r={R} fill="none" stroke="transparent" strokeWidth={0.7} className="ex-grab" onPointerDown={(e) => start("ring", e)} {...handlers} />
+      {children}
+      <g className="ex-grab ex-focusable" tabIndex={0} role="slider" aria-label={`${name}的半徑`} aria-valuemin={EXPLORE_LIMITS.radius.min} aria-valuemax={EXPLORE_LIMITS.radius.max} aria-valuenow={R} aria-valuetext={`${fmt(R)} 公尺`} onKeyDown={ringKey} onPointerDown={(e) => start("ring", e)} {...handlers} data-testid={`ring-${index}`}>
+        <circle cx={hx} cy={hy} r={0.55} fill="transparent" />
+        <rect x={hx - 0.17} y={hy - 0.17} width={0.34} height={0.34} fill="#081c2c" stroke={color} strokeWidth={0.08} transform={`rotate(45 ${hx} ${hy})`} />
+      </g>
+      <g className="ex-grab ex-focusable" tabIndex={0} role="slider" aria-label={`${name}的位置（左右鍵移動，上下鍵改轉速）`} aria-valuemin={0} aria-valuemax={360} aria-valuenow={Math.round(deg(fold(body.theta)))} aria-valuetext={`${Math.round(deg(fold(body.theta)))} 度，角速度 ${fmt(body.omega)} 弧度每秒`} onKeyDown={bodyKey} onPointerDown={(e) => start("body", e)} {...handlers} data-testid={`body-${index}`}>
+        <circle cx={x} cy={y} r={0.8} fill="transparent" />
+        <circle cx={x} cy={y} r={0.22} fill={color} stroke="#fff" strokeWidth={0.07} />
+      </g>
+      <g pointerEvents="none">{over}</g>
+    </g>
+  );
+}
+
+export function Slider({ label, value, min, max, stepBy, unit, onChange }: { label: string; value: number; min: number; max: number; stepBy: number; unit: string; onChange: (v: number) => void }) {
+  return (
+    <label className="ex-slider">
+      <span>{label}<b>{fmt(value)} {unit}</b></span>
+      <input type="range" min={min} max={max} step={stepBy} value={value} aria-label={label} aria-valuetext={`${fmt(value)} ${unit}`} onChange={(e) => onChange(Number(e.target.value))} />
+    </label>
+  );
+}
+
+export function Shell({ title, other, children }: { title: string; other: { href: string; label: string }; children: ReactNode }) {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => { ref.current?.setAttribute("data-interactive", "true"); }, []);
+  return (
+    <main ref={ref} className="lab-shell lab-c2 ex" lang="zh-Hant">
+      <header className="ex-head">
+        <h1>{title}</h1>
+        <nav aria-label="原型切換">
+          <Link className="ex-btn" href="/circular-motion/explore">總覽</Link>
+          <Link className="ex-btn" href={other.href}>{other.label}</Link>
+          <ThemeToggle />
+        </nav>
+      </header>
+      {children}
+    </main>
+  );
+}

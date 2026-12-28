@@ -1,0 +1,92 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/* The two UCM exploration prototypes. Expected numbers are worked out here by hand, not by calling the model. */
+
+async function open(page: Page, name: "race" | "lens") {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(`/circular-motion/explore/${name}`);
+  await page.locator("main[data-interactive]").waitFor();
+}
+const cells = (page: Page, key: string) => page.getByTestId(`row-${key}`).locator("td");
+
+test("A: usable at once, and the two locks give the two comparisons", async ({ page }) => {
+  await open(page, "race");
+  // Same ω = 1.5 rad/s, R = 1.2 m and 2.4 m: v = 1.8 and 3.6 m/s.
+  await expect(cells(page, "v")).toHaveText(["1.80", "3.60", "2.00 倍"]);
+  await page.getByRole("button", { name: "加速度", exact: true }).click();
+  await expect(cells(page, "a")).toHaveText(["2.70", "5.40", "2.00 倍"]);
+  await page.getByRole("button", { name: "跑得一樣快" }).click();
+  // Same v = 1.8 m/s: ω of the big circle halves, and so does its a.
+  await expect(cells(page, "v")).toHaveText(["1.80", "1.80", "1.00 倍"]);
+  await expect(cells(page, "a")).toHaveText(["2.70", "1.35", "0.50 倍"]);
+});
+
+test("A: dragging a ring changes that radius", async ({ page }) => {
+  await open(page, "race");
+  const ring = page.getByTestId("ring-0");
+  await ring.focus();
+  for (let i = 0; i < 8; i++) await page.keyboard.press("ArrowUp");
+  await expect(cells(page, "R").first()).toHaveText("2.00");
+  const box = (await ring.locator("rect").boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x - 60, box.y + 60, { steps: 6 });
+  await page.mouse.up();
+  await expect(cells(page, "R").first()).not.toHaveText("2.00");
+});
+
+test("A: running accumulates path = R × angle for both", async ({ page }) => {
+  await open(page, "race");
+  await page.getByRole("button", { name: "播放" }).click();
+  await page.waitForTimeout(1200);
+  await page.getByRole("button", { name: "暫停" }).click();
+  const a = parseFloat((await page.getByTestId("path-0").textContent())!);
+  const b = parseFloat((await page.getByTestId("path-1").textContent())!);
+  expect(a).toBeGreaterThan(0.5);
+  expect(b / a).toBeGreaterThan(1.8);
+  expect(b / a).toBeLessThan(2.2);
+});
+
+test("B: moving the body by keyboard links arc, radius and angle", async ({ page }) => {
+  await open(page, "lens");
+  await page.getByTestId("body-0").focus();
+  for (let i = 0; i < 18; i++) await page.keyboard.press("ArrowLeft"); // 90°
+  await expect(page.getByTestId("eq")).toContainText("3.14 m = 2.00 m × 1.57");
+  await page.getByRole("button", { name: "改用角度" }).click();
+  await expect(page.getByTestId("theta")).toContainText("90°");
+});
+
+test("B: each lens shows its own relation, with consistent numbers", async ({ page }) => {
+  await open(page, "lens");
+  await page.getByRole("button", { name: "一圈多久" }).click();
+  await expect(page.getByTestId("period")).toHaveText("6.28 s"); // ω = 1
+  await page.getByRole("button", { name: "多快" }).click();
+  await expect(page.getByTestId("eq")).toContainText("2.00 m/s = 2.00 m × 1.00 rad/s");
+  await page.getByRole("button", { name: "往哪加速" }).click();
+  await expect(page.getByTestId("eq")).toContainText("2.00 m/s²");
+  await page.getByRole("button", { name: "速度怎麼變" }).click();
+  // |Δv| = 2 v sin(ωΔt/2) = 4 sin 0.5 = 1.918 over 1 s.
+  await expect(page.getByTestId("abar")).toHaveText("1.92 m/s²");
+});
+
+test("B: a flick of the body sets how fast it turns", async ({ page }) => {
+  await open(page, "lens");
+  await page.getByRole("button", { name: "多快" }).click();
+  const box = (await page.getByTestId("body-0").locator("circle").last().boundingBox())!;
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  for (let i = 1; i <= 8; i++) { await page.mouse.move(x - i * 4, y - i * 14); await page.waitForTimeout(16); }
+  await page.mouse.up();
+  await expect(page.getByLabel("角速度（正為逆時針）")).not.toHaveValue("1");
+});
+
+test("phone: no sideways scroll, and the stage is first", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const name of ["race", "lens"] as const) {
+    await open(page, name);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    const stage = (await page.locator(".ex-stage").boundingBox())!;
+    expect(stage.y).toBeLessThan(260);
+  }
+});
