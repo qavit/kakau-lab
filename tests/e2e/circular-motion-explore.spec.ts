@@ -256,3 +256,27 @@ test("the angle arrow turns through exactly Δθ, and the card stays on screen",
   expect(card.x + card.width).toBeLessThanOrEqual(panel.x + panel.width + 0.5);
   await expect(page.getByRole("status")).toHaveCount(0, { timeout: 5000 });
 });
+
+test("concept ω is drawn: one slice per second, and the graph is there", async ({ page }) => {
+  await open(page, "lens");
+  await page.getByRole("button", { name: "角速度", exact: true }).click();
+  await slider(page, "角速度 ω（正為逆時針）").fill("1");
+  await seek(page, 4);
+  await expect(page.getByTestId("second-slice")).toHaveCount(4);
+  // At 3 rad/s one turn lasts 2.09 s: only the slices of the last turn are kept.
+  await slider(page, "角速度 ω（正為逆時針）").fill("3");
+  await expect(page.getByTestId("second-slice")).toHaveCount(3);
+  await slider(page, "角速度 ω（正為逆時針）").fill("0");
+  await expect(page.getByTestId("second-slice")).toHaveCount(0);
+  await expect(page.getByTestId("angle-graph")).toBeVisible();
+});
+
+test("every view loads without console errors", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text().slice(0, 200)); });
+  page.on("pageerror", (e) => errors.push(e.message));
+  await open(page, "lens");
+  for (const name of ["角位移與弧度", "角速度", "週期與頻率", "切線速率與速度", "加速度"]) await page.getByRole("button", { name, exact: true }).click();
+  await open(page, "race");
+  expect(errors).toEqual([]);
+});

@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { TAU, arcPath } from "./shared";
+import { TAU, arcPath, snap } from "./shared";
 import { Q } from "./visual";
 
 /**
@@ -24,10 +24,11 @@ export function AngleArrow({ cx = 0, r, from, sweep }: { cx?: number; r: number;
   const dir = from + sense * (size - head / (2 * endR)) + (sense * Math.PI) / 2;
   const [ux, uy] = [Math.cos(dir), -Math.sin(dir)];
   const [bx, by] = [tx - ux * head, ty - uy * head];
+  const corner = (x: number, y: number) => `${snap(x)},${snap(y)}`;
   return (
     <g data-testid="angle-arrow" data-sweep={sweep.toFixed(3)}>
       <polyline points={line} fill="none" stroke={Q.angle} strokeWidth={0.08} />
-      <polygon points={`${tx},${ty} ${bx - uy * head * 0.5},${by + ux * head * 0.5} ${bx + uy * head * 0.5},${by - ux * head * 0.5}`} fill={Q.angle} />
+      <polygon points={`${corner(tx, ty)} ${corner(bx - uy * head * 0.5, by + ux * head * 0.5)} ${corner(bx + uy * head * 0.5, by - ux * head * 0.5)}`} fill={Q.angle} />
     </g>
   );
 }
@@ -49,7 +50,7 @@ export function Sweep({ cx = 0, r, from, sweep, angle = true, rim = true, dash }
   );
 }
 
-export const point = (cx: number, r: number, a: number): [number, number] => [cx + r * Math.cos(a), -r * Math.sin(a)];
+export const point = (cx: number, r: number, a: number): [number, number] => [snap(cx + r * Math.cos(a)), snap(-r * Math.sin(a))];
 export function Radius({ cx = 0, r, angle, dash }: { cx?: number; r: number; angle: number; dash?: string }) {
   const [x, y] = point(cx, r, angle);
   return <line x1={cx} y1={0} x2={x} y2={y} stroke={Q.radius} strokeWidth={0.06} strokeDasharray={dash} />;

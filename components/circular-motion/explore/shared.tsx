@@ -81,9 +81,12 @@ export function Vector({ from, to, color, dash, label, testId }: { from: Vec2; t
 }
 
 /** Counter-clockwise arc from angle `a` through `sweep` radians (< 2π), as an SVG path in world coordinates. */
+/** Trigonometry differs in the last digit between the server and the browser, which would break hydration. */
+export const snap = (x: number) => Math.round(x * 1e4) / 1e4;
+
 export function arcPath(cx: number, r: number, a: number, sweep: number) {
   const s = Math.min(sweep, TAU - 1e-4);
-  const p = (t: number) => `${cx + r * Math.cos(t)} ${-r * Math.sin(t)}`;
+  const p = (t: number) => `${snap(cx + r * Math.cos(t))} ${snap(-r * Math.sin(t))}`;
   return `M ${p(a)} A ${r} ${r} 0 ${s > Math.PI ? 1 : 0} 0 ${p(a + s)}`;
 }
 

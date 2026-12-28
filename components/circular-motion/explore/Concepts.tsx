@@ -7,7 +7,7 @@ import { TimeControls, type ClockApi } from "./clock";
 import { C, Definition, Fraction, Radius, Sweep, point } from "./concept-parts";
 import { Mark, Term } from "./explain";
 import { Acceleration, Speed } from "./MotionConcepts";
-import { Slider, TAU, deg, fmt, fold } from "./shared";
+import { Slider, TAU, arcPath, deg, fmt, fold } from "./shared";
 import { Q } from "./visual";
 
 type Concept = "rad" | "omega" | "period" | "speed" | "acc";
@@ -161,6 +161,69 @@ function Dial({ omega, t, label, detail, testId }: { omega: number; t: number; l
   );
 }
 
+/** The last turn cut into one-second slices: each is as wide as the angle turned in 1 s, so a larger ω makes wider
+ *  slices and fewer of them per turn. */
+function SecondSlices({ omega, t }: { omega: number; t: number }) {
+  if (omega === 0 || t <= 0) return null;
+  const from = Math.max(0, t - TAU / Math.abs(omega));
+  const slices = [];
+  for (let k = Math.floor(from); k < t; k++) {
+    const a = Math.max(k, from);
+    const b = Math.min(k + 1, t);
+    const size = Math.abs(omega) * (b - a);
+    if (size < 0.005) continue;
+    const start = Math.min(omega * a, omega * b);
+    const full = k + 1 <= t && k >= from;
+    const [x, y] = point(0, 2.7, omega * (k + 0.5));
+    slices.push(
+      <g key={k} data-testid="second-slice">
+        <path d={arcPath(0, 2.7, start, Math.min(size, TAU - 0.001))} fill="none" stroke={Q.time} strokeWidth={0.46} opacity={k % 2 ? 0.45 : 0.9} />
+        {full && size > 0.4 && <text className="ex-svg-label" x={x} y={y + 0.12} fill="#081c2c" textAnchor="middle" style={{ stroke: "none" }}>1 s</text>}
+      </g>,
+    );
+  }
+  return <g>{slices}</g>;
+}
+
+const GRAPH = { x: 34, w: 276, top: 24, h: 170, angle: 36 };
+
+/** θ against t: the slope is ω. The scale never changes; only the side of zero follows the sense of rotation. The
+ *  triangle is the chosen interval. */
+function AngleGraph({ omega, t, t1, t2 }: { omega: number; t: number; t1: number; t2: number }) {
+  const x = (time: number) => GRAPH.x + (time / CLOCK.max) * GRAPH.w;
+  const sense = omega < 0 ? -1 : 1;
+  const zero = sense > 0 ? GRAPH.top + GRAPH.h : GRAPH.top;
+  const y = (angle: number) => zero - (angle / GRAPH.angle) * GRAPH.h;
+  const line = (w: number, end: number) => ({ x1: x(0), y1: y(0), x2: x(end), y2: y(w * end) });
+  return (
+    <svg className="ex-graph" data-testid="angle-graph" viewBox="0 0 320 210" role="img" aria-label={`角位置對時間的圖，斜率 ${fmt(omega)} 弧度每秒`}>
+      <rect x={0} y={0} width={320} height={210} rx={8} fill="#081c2c" />
+      <line x1={x(0)} y1={y(0)} x2={x(CLOCK.max)} y2={y(0)} stroke={Q.guide} strokeWidth={1} />
+      <line x1={x(0)} y1={y(0)} x2={x(0)} y2={y(sense * GRAPH.angle)} stroke={Q.guide} strokeWidth={1} />
+      {[0.5, 1.5, 3].map((w) => (
+        <g key={w}>
+          <line {...line(sense * w, CLOCK.max)} stroke={Q.guide} strokeWidth={1} strokeDasharray="4 4" />
+          <text x={x(CLOCK.max) - 2} y={y(sense * w * CLOCK.max) + (sense > 0 ? 12 : -6)} fill={Q.guide} fontSize={11} textAnchor="end">ω = {sense * w}</text>
+        </g>
+      ))}
+      <line {...line(omega, t)} stroke={Q.angle} strokeWidth={3} />
+      {t2 > t1 && (
+        <g>
+          <line x1={x(t1)} y1={y(omega * t1)} x2={x(t2)} y2={y(omega * t1)} stroke={Q.time} strokeWidth={3} />
+          <line x1={x(t2)} y1={y(omega * t1)} x2={x(t2)} y2={y(omega * t2)} stroke={Q.angle} strokeWidth={3} strokeDasharray="5 3" />
+          <text x={x((t1 + t2) / 2)} y={y(omega * t1) + (omega < 0 ? -6 : 14)} fill={Q.time} fontSize={12} fontWeight={700} textAnchor="middle">Δt</text>
+          {Math.abs(omega * (t2 - t1)) > 2 && <text x={x(t2) + 4} y={y(omega * (t1 + t2) / 2) + 4} fill={Q.angle} fontSize={12} fontWeight={700}>Δθ</text>}
+        </g>
+      )}
+      <circle cx={x(t)} cy={y(omega * t)} r={4} fill={Q.radius} />
+      <text x={x(0) + 4} y={14} fill={Q.angle} fontSize={11}>θ（rad）</text>
+      <text x={x(CLOCK.max / 2)} y={14} fill={Q.time} fontSize={11}>t = 0–{CLOCK.max} s</text>
+      <text x={4} y={y(sense * GRAPH.angle) + 4} fill={Q.guide} fontSize={11}>{sense * GRAPH.angle}</text>
+      <text x={4} y={y(0) + 4} fill={Q.guide} fontSize={11}>0</text>
+    </svg>
+  );
+}
+
 function AngularVelocity({ clock, motion, setMotion, time }: { clock: ClockApi; motion: Motion; setMotion: (m: Motion) => void; time: ReactNode }) {
   const { radius: R, omega: w } = motion;
   const { t, t1, t2 } = clock;
@@ -172,6 +235,7 @@ function AngularVelocity({ clock, motion, setMotion, time }: { clock: ClockApi; 
           <svg viewBox="-3.6 -3.6 7.2 7.2" role="group" aria-label="時間間隔內掃過的角">
             <circle cx={0} cy={0} r={3} fill="none" stroke={Q.guide} strokeWidth={0.04} strokeDasharray="0.18 0.14" />
             <Sweep r={3} from={w * t1} sweep={i.dtheta} rim={false} />
+            <SecondSlices omega={w} t={t} />
             <Radius r={3} angle={w * t1} dash="0.14 0.1" />
             <Radius r={3} angle={w * t2} />
             <circle cx={point(0, 3, w * t)[0]} cy={point(0, 3, w * t)[1]} r={0.2} fill={Q.radius} />
@@ -188,12 +252,9 @@ function AngularVelocity({ clock, motion, setMotion, time }: { clock: ClockApi; 
             ? <span data-testid="ratio">　Δt = 0 時比值沒有定義</span>
             : <> = <Fraction top={<C q="angle">{fmt(i.dtheta)} rad</C>} bottom={<C q="time">{fmt(i.dt, 1)} s</C>} /> = <b data-testid="ratio">{fmt(i.omega)} rad/s</b></>}</>}
           relations={<>θ(t) = ωt　ω = ±2π / T</>}>
-          <div className="ex-bars" aria-hidden>
-            <span><C q="angle">Δθ</C></span><div><i style={{ width: `${Math.min(100, (Math.abs(i.dtheta) / (OMEGA.max * CLOCK.max)) * 100)}%`, background: Q.angle }} /></div>
-            <span><C q="time">Δt</C></span><div><i style={{ width: `${(i.dt / CLOCK.max) * 100}%`, background: Q.time }} /></div>
-          </div>
+          <AngleGraph omega={w} t={t} t1={t1} t2={t2} />
           {Math.abs(i.dtheta) >= TAU && <p className="ex-muted">Δθ 已超過一整圈，箭頭往外繞圈；轉過的總角度就是 |Δθ|。</p>}
-          <p className="ex-muted">讓時間走：Δθ 和 Δt 一起變長，比值不變。改起點、終點也一樣。</p>
+          <p className="ex-muted">圓上每一紫格是 1 s 轉過的角：ω 越大格子越寬。圖中斜率就是 ω，取任何區間都一樣。</p>
           <Slider label="角速度 ω（正為逆時針）" value={w} min={OMEGA.min} max={OMEGA.max} stepBy={0.1} unit="rad/s" onChange={(omega) => setMotion({ radius: R, omega })} />
         </Definition>
       </aside>
