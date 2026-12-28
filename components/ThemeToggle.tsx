@@ -63,15 +63,17 @@ function ThemeMenu({ mode, text }: { mode: (typeof targets)[number]; text: (type
     return () => document.removeEventListener("pointerdown", onPointer);
   }, [open]);
 
-  // Keep the list inside the viewport: flip to the left-aligned or upward position only when the default
-  // (below, right edges aligned) would be clipped. Measured after layout so it never paints in the wrong place.
+  // Keep the list inside the viewport. Default is below the trigger with right edges aligned; if that crosses
+  // the left edge (enlarged root font makes the 14rem list as wide as the screen), slide it right by exactly the
+  // overflow instead of flipping to the trigger's left edge, which pushed it past the right edge. The CSS
+  // max-width (100vw - 16px) guarantees the shifted list still fits. Flip upward only when there is no room below.
   useLayoutEffect(() => {
     const list = listRef.current;
     if (!open || !list) return;
-    list.removeAttribute("data-align");
     list.removeAttribute("data-side");
+    list.style.right = "";
     const rect = list.getBoundingClientRect();
-    if (rect.left < 8) list.setAttribute("data-align", "start");
+    if (rect.left < 8) list.style.right = `${rect.left - 8}px`;
     const anchor = root.current?.getBoundingClientRect();
     if (anchor && rect.bottom > window.innerHeight - 8 && anchor.top - rect.height - 8 >= 8) list.setAttribute("data-side", "top");
   }, [open]);
