@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
+import { CircleHelp, Diff, Hand, MoveUpRight, Radius, Ruler, StepForward, Target, Timer } from "lucide-react";
 import { EXPLORE_LIMITS as L, applyLock, makeBody, resetBody, setOmega, setRadius, type Body, type Lock } from "@/models/circular-motion-explore";
 import { compareInstants, magnitude, ucmKinematics, ucmPeriod, type UcmKinematics, type Vec2 } from "@/lib/science/circularMotion";
 import Concepts from "./Concepts";
 import { useClock } from "./clock";
+import { Sweep } from "./concept-parts";
 import { ExplainRoot, Mark, Term } from "./explain";
 import { Q } from "./visual";
 import { WORDS } from "./words";
@@ -61,18 +63,17 @@ export default function LensExplorer() {
     <ExplainRoot on={explain}>
       <div className="ex-modes">
         <div className="ex-seg ex-mode" role="group" aria-label="模式">
-          <button type="button" aria-pressed={mode === "concepts"} onClick={() => { setMode("concepts"); setPlaying(false); }}>認識物理量</button>
-          <button type="button" aria-pressed={mode === "free"} onClick={() => setMode("free")}>自由探索</button>
+          <button type="button" aria-pressed={mode === "concepts"} onClick={() => { setMode("concepts"); setPlaying(false); }}><Ruler size={18} aria-hidden />認識物理量</button>
+          <button type="button" aria-pressed={mode === "free"} onClick={() => setMode("free")}><Hand size={18} aria-hidden />自由探索</button>
         </div>
-        <button type="button" className="ex-btn" aria-pressed={explain} onClick={() => setExplain(!explain)}>？解說</button>
+        <button type="button" className="ex-btn" aria-pressed={explain} onClick={() => setExplain(!explain)}><CircleHelp size={18} aria-hidden />解說</button>
       </div>
-      {explain && <p className="ex-hint">點選（桌面可停留）有虛線或「?」的地方。再按一次「解說」即可關閉。</p>}
       {mode === "concepts" ? <Concepts clock={clock} /> : <>
       <p className="ex-lead">{WORDS.lead}</p>
       <div className="ex-grid">
         <div className="ex-main">
           <div className="ex-seg ex-lenses" role="group" aria-label="想看什麼">
-            {LENSES.map((k) => <button key={k} type="button" aria-pressed={lens === k} onClick={() => setLens(k)}>{WORDS.lenses[k]}</button>)}
+            {LENSES.map((k) => <button key={k} type="button" aria-pressed={lens === k} onClick={() => setLens(k)}><LensIcon lens={k} />{WORDS.lenses[k]}</button>)}
           </div>
           {two && (
             <div className="ex-seg" role="group" aria-label="兩顆球的比較規則">
@@ -93,8 +94,8 @@ export default function LensExplorer() {
           </div>
           <div className="ex-transport">
             <Transport playing={playing} setPlaying={setPlaying} reset={reset} resetLabel={WORDS.reset} />
-            <button type="button" className="ex-btn" onClick={stepOnce}>逐步 0.1 s</button>
-            <label className="ex-rate"><Term k="rate">播放倍率</Term>
+            <button type="button" className="ex-btn ex-timectl" onClick={stepOnce}><StepForward size={18} aria-hidden />逐步 0.1 s</button>
+            <label className="ex-rate ex-timectl"><Term k="rate">播放倍率</Term>
               <select aria-label="播放倍率" value={rate} onChange={(e) => setRate(Number(e.target.value))}>{[0.25, 0.5, 1, 2].map((r) => <option key={r} value={r}>{r}×</option>)}</select>
             </label>
             <button type="button" className="ex-btn" onClick={two ? () => setBodies(([first]) => [first]) : addBall}>{two ? WORDS.remove : WORDS.add}</button>
@@ -149,14 +150,14 @@ function Overlay({ lens, view, cx, dash, dt, marks }: { lens: Lens; view: View; 
         <g data-testid="arc">
           <line x1={cx} y1={0} x2={cx + R} y2={0} stroke={Q.radius} strokeWidth={0.03} strokeDasharray="0.1 0.08" />
           {angle > 0.01 && <path d={arcPath(cx, R, 0, angle)} fill="none" stroke={Q.arc} strokeWidth={0.16} strokeDasharray={dash} />}
-          {angle > 0.01 && <path d={arcPath(cx, 0.55, 0, angle)} fill="none" stroke={Q.angle} strokeWidth={0.08} />}
+          <Sweep cx={cx} r={R} from={0} sweep={angle} rim={false} />
           {[1, 2, 3, 4, 5, 6].filter((k) => k <= angle).map((k) => (
             <g key={k}>
               <circle cx={cx + R * Math.cos(k)} cy={-R * Math.sin(k)} r={0.09} fill={Q.radius} />
               <text className="ex-svg-label" x={cx + (R + 0.42) * Math.cos(k)} y={-(R + 0.42) * Math.sin(k) + 0.12} fill={Q.radius} textAnchor="middle">{k}</text>
             </g>
           ))}
-          <text className="ex-svg-label" x={cx + 0.8 * Math.cos(angle / 2)} y={-0.8 * Math.sin(angle / 2) + 0.12} fill={Q.angle} textAnchor="middle">θ</text>
+          <text className="ex-svg-label" x={cx + (R / 3 + 0.3) * Math.cos(angle / 2)} y={-(R / 3 + 0.3) * Math.sin(angle / 2) + 0.12} fill={Q.angle} textAnchor="middle">θ</text>
           {marks && <><Mark k="theta" x={cx - 0.55} y={0.55} /><Mark k="s" x={cx + R * 0.75} y={-R * 0.95} /></>}
         </g>
       )}
@@ -189,6 +190,12 @@ function Arrows({ lens, kin, cx, index }: { lens: Lens; kin: UcmKinematics; cx: 
       {index === 0 && lens === "a" && <Mark k="a" x={to(kin.acceleration, A_SCALE)[0] + (kin.velocity[0] / (kin.speed || 1)) * 0.7} y={-to(kin.acceleration, A_SCALE)[1] - (kin.velocity[1] / (kin.speed || 1)) * 0.7} />}
     </>
   );
+}
+
+const LENS_ICONS = { angle: Radius, lap: Timer, v: MoveUpRight, a: Target, dv: Diff } as const;
+function LensIcon({ lens }: { lens: Lens }) {
+  const Icon = LENS_ICONS[lens];
+  return <Icon size={18} aria-hidden />;
 }
 
 type Row = { key: string; label: ReactNode; unit: string; values: (number | null)[]; digits?: number; ratio?: boolean };

@@ -182,7 +182,7 @@ test("concept T and f: cycles counted in the window, and rest has no period", as
 test("explanation mode marks terms only when on, and keeps the formal name", async ({ page }) => {
   await open(page, "lens");
   await expect(page.locator("[data-term]")).toHaveCount(0);
-  await page.getByRole("button", { name: "？解說" }).click();
+  await page.getByRole("button", { name: "解說", exact: true }).click();
   await page.getByRole("button", { name: "解說：角位移" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("dialog", { name: "角位移的說明" })).toContainText("Δθ = θ₂ − θ₁");
@@ -190,7 +190,7 @@ test("explanation mode marks terms only when on, and keeps the formal name", asy
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.locator('.ex-def-card [data-term="s"]').click();
   await expect(page.getByRole("dialog", { name: "弧長的說明" })).toBeVisible();
-  await page.getByRole("button", { name: "？解說" }).click();
+  await page.getByRole("button", { name: "解說", exact: true }).click();
   await expect(page.locator("[data-term]")).toHaveCount(0);
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
@@ -198,7 +198,7 @@ test("explanation mode marks terms only when on, and keeps the formal name", asy
 test("phone: concept views and explanations fit", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, "lens");
-  await page.getByRole("button", { name: "？解說" }).click();
+  await page.getByRole("button", { name: "解說", exact: true }).click();
   for (const name of ["角位移與弧度", "角速度", "週期與頻率", "切線速率與速度", "加速度"]) {
     await page.getByRole("button", { name, exact: true }).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
@@ -237,4 +237,21 @@ test("concept a: the average approaches the instantaneous value, and vanishes ov
   await expect(page.getByTestId("same-w-3")).toContainText("a = 6.75 m/s²");
   await slider(page, "角速度 ω（正為逆時針）").fill("0");
   await expect(page.getByTestId("a-value")).toHaveText("0.00 m/s²");
+});
+
+test("the angle arrow turns through exactly Δθ, and the card stays on screen", async ({ page }) => {
+  await open(page, "lens");
+  const arrow = page.getByTestId("angle-arrow").first();
+  await seek(page, 2);
+  await expect(arrow).toHaveAttribute("data-sweep", "2.000");
+  await seek(page, 9);
+  await expect(arrow).toHaveAttribute("data-sweep", "9.000");
+  await page.getByRole("button", { name: "解說", exact: true }).click();
+  await expect(page.getByRole("status")).toBeVisible();
+  await page.locator('.ex-def-card [data-term="R"]').click();
+  const card = (await page.getByRole("dialog").boundingBox())!;
+  const panel = (await page.locator(".ex-def-card").boundingBox())!;
+  expect(card.x).toBeGreaterThanOrEqual(panel.x - 0.5);
+  expect(card.x + card.width).toBeLessThanOrEqual(panel.x + panel.width + 0.5);
+  await expect(page.getByRole("status")).toHaveCount(0, { timeout: 5000 });
 });

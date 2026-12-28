@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import Link from "next/link";
-import { Pause, Play, RotateCcw } from "lucide-react";
+import { LayoutGrid, Pause, Play, RotateCcw } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import type { Vec2 } from "@/lib/science/circularMotion";
 import { EXPLORE_LIMITS, moveTo, resetBody, step, type Body } from "@/models/circular-motion-explore";
@@ -51,7 +51,7 @@ export function useBodies(initial: () => Body[]) {
 
 export function Transport({ playing, setPlaying, reset, resetLabel = "重新起跑" }: { playing: boolean; setPlaying: (next: boolean) => void; reset: () => void; resetLabel?: string }) {
   return (
-    <div className="ex-transport">
+    <div className="ex-transport ex-timectl">
       <button type="button" className="ex-btn ex-play" onClick={() => setPlaying(!playing)}>{playing ? <Pause size={18} aria-hidden /> : <Play size={18} aria-hidden />}{playing ? "暫停" : "播放"}</button>
       <button type="button" className="ex-btn" onClick={reset}><RotateCcw size={18} aria-hidden />{resetLabel}</button>
     </div>
@@ -169,10 +169,10 @@ export function Orbit({ svg, index, body, cx, color, shape = "circle", name, hel
   );
 }
 
-export function Slider({ label, value, min, max, stepBy, unit, onChange }: { label: string; value: number; min: number; max: number; stepBy: number; unit: string; onChange: (v: number) => void }) {
+export function Slider({ label, icon, time, value, min, max, stepBy, unit, onChange }: { icon?: ReactNode; time?: boolean; label: string; value: number; min: number; max: number; stepBy: number; unit: string; onChange: (v: number) => void }) {
   return (
-    <label className="ex-slider">
-      <span>{label}<b>{fmt(value)} {unit}</b></span>
+    <label className={time ? "ex-slider ex-timectl" : "ex-slider"}>
+      <span><span className="ex-slider-name">{icon}{label}</span><b>{fmt(value)} {unit}</b></span>
       <input type="range" min={min} max={max} step={stepBy} value={value} aria-label={label} aria-valuetext={`${fmt(value)} ${unit}`} onChange={(e) => onChange(Number(e.target.value))} />
     </label>
   );
@@ -186,7 +186,7 @@ export function Shell({ title, other, children }: { title: string; other: { href
       <header className="ex-head">
         <h1>{title}</h1>
         <nav aria-label="原型切換">
-          <Link className="ex-btn" href="/circular-motion/explore">總覽</Link>
+          <Link className="ex-btn" href="/circular-motion/explore"><LayoutGrid size={18} aria-hidden />總覽</Link>
           <Link className="ex-btn" href={other.href}>{other.label}</Link>
           <ThemeToggle />
         </nav>

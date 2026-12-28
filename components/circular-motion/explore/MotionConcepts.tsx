@@ -1,10 +1,11 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { Radius as RadiusIcon, RefreshCw, Timer } from "lucide-react";
 import { interval } from "@/models/circular-motion-clock";
 import { compareInstants, magnitude, ucmKinematics, type Vec2 } from "@/lib/science/circularMotion";
 import type { ClockApi } from "./clock";
-import { C, Definition, Fraction, Radius, Sense, Sweep } from "./concept-parts";
+import { C, Definition, Fraction, Radius, Sweep } from "./concept-parts";
 import { Mark, Term } from "./explain";
 import { Slider, Vector, fmt } from "./shared";
 import { Q } from "./visual";
@@ -33,9 +34,8 @@ export function Speed({ clock, motion, setMotion, time }: { clock: ClockApi; mot
         <div className="ex-stage ex-square ex-single">
           <svg viewBox="-4.8 -4.8 9.6 9.6" role="group" aria-label="走過的弧與此刻的速度向量">
             <Ring r={R} />
-            <Sweep r={R} from={w * t1} sweep={i.dtheta} wedge={false} />
+            <Sweep r={R} from={w * t1} sweep={i.dtheta} />
             <Radius r={R} angle={w * t} />
-            <Sense omega={w} />
             <Dot at={now.position} />
             <Vector testId="velocity" from={now.position} to={head} color={Q.velocity} label="v" />
             <Mark k="vel" x={head[0] + 0.5} y={-head[1] - 0.4} />
@@ -55,8 +55,8 @@ export function Speed({ clock, motion, setMotion, time }: { clock: ClockApi; mot
           </>}
           relations={<><C q="velocity">v</C> = <C q="radius">R</C> |ω| = {fmt(R)} × {fmt(Math.abs(w))} = <b>{fmt(now.speed)} m/s</b></>}>
           <p className="ex-muted">{w === 0 ? "靜止：速度是零向量，沒有方向。" : "藍色箭頭的長度是速率，方向是此刻的運動方向。速率固定，箭頭方向一直在變。"}</p>
-          <Slider label="半徑 R" value={R} min={0.5} max={3} stepBy={0.1} unit="m" onChange={(radius) => setMotion({ radius, omega: w })} />
-          <Slider label="角速度 ω（正為逆時針）" value={w} min={-3} max={3} stepBy={0.1} unit="rad/s" onChange={(omega) => setMotion({ radius: R, omega })} />
+          <Slider label="半徑 R" icon={<RadiusIcon size={16} aria-hidden />} value={R} min={0.5} max={3} stepBy={0.1} unit="m" onChange={(radius) => setMotion({ radius, omega: w })} />
+          <Slider label="角速度 ω（正為逆時針）" icon={<RefreshCw size={16} aria-hidden />} value={w} min={-3} max={3} stepBy={0.1} unit="rad/s" onChange={(omega) => setMotion({ radius: R, omega })} />
         </Definition>
       </aside>
       <section className="ex-card ex-wide" aria-label="比較：同一半徑，不同速率">
@@ -68,7 +68,7 @@ export function Speed({ clock, motion, setMotion, time }: { clock: ClockApi; mot
               <figure key={speed} className="ex-dial" data-testid={`speed-${speed}`}>
                 <svg className="ex-mini-stage" viewBox="-3.6 -3.6 7.2 7.2" role="img" aria-label={`速率 ${speed} 公尺每秒`}>
                   <Ring r={2} />
-                  <Sweep r={2} from={(speed / 2) * Math.max(0, t - 1)} sweep={(speed / 2) * Math.min(1, t)} wedge={false} />
+                  <Sweep r={2} from={(speed / 2) * Math.max(0, t - 1)} sweep={(speed / 2) * Math.min(1, t)} angle={false} />
                   <Dot at={k.position} />
                   <Vector from={k.position} to={tip(k.position, k.velocity, V)} color={Q.velocity} />
                 </svg>
@@ -117,10 +117,9 @@ export function Acceleration({ clock, state, setState, time }: { clock: ClockApi
         <div className="ex-stage ex-square ex-single">
           <svg viewBox="-4.8 -4.8 9.6 9.6" role="group" aria-label="兩個時刻的位置、速度與此刻的加速度">
             <Ring r={R} />
-            <Sweep r={R} from={w * t} sweep={w * dt} wedge={false} />
+            <Sweep r={R} from={w * t} sweep={w * dt} />
             <Radius r={R} angle={w * t} />
             <Radius r={R} angle={w * (t + dt)} dash="0.14 0.1" />
-            <Sense omega={w} />
             <Dot at={k1.position} />
             <circle cx={k2.position[0]} cy={-k2.position[1]} r={0.2} fill="none" stroke={Q.radius} strokeWidth={0.07} />
             <Vector from={k1.position} to={tip(k1.position, k1.velocity, V)} color={Q.velocity} label="v₁" />
@@ -163,13 +162,13 @@ export function Acceleration({ clock, state, setState, time }: { clock: ClockApi
             <p>a(t) = 當 Δt → 0 時 a<sub>平均</sub> 趨近的向量</p>
           </>}
           relations={<>|a| = v²/<C q="radius">R</C> = <C q="radius">R</C>ω² = <b data-testid="a-value">{fmt(aNow)} m/s²</b>，指向圓心</>}>
-          <Slider label="時間間隔 Δt（起點是時間軸上的 t）" value={dt} min={0} max={4} stepBy={0.05} unit="s" onChange={(next) => setState({ ...state, dt: next })} />
+          <Slider label="時間間隔 Δt（起點是時間軸上的 t）" time icon={<Timer size={16} aria-hidden />} value={dt} min={0} max={4} stepBy={0.05} unit="s" onChange={(next) => setState({ ...state, dt: next })} />
           <p className="ex-muted">{w === 0 ? "靜止：速度不變，加速度為零。"
             : dt === 0 ? "兩個時刻重合：只剩瞬時加速度。"
             : c.fullTurnOrMore ? "Δt 已超過一整圈：平均值仍照定義計算，但不代表任何一刻。"
             : "a平均 與 Δv 同方向；把 Δt 拉小，虛線箭頭靠上實線箭頭。"}</p>
-          <Slider label="半徑 R" value={R} min={0.5} max={3} stepBy={0.1} unit="m" onChange={(radius) => setState({ ...state, radius })} />
-          <Slider label="角速度 ω（正為逆時針）" value={w} min={-2} max={2} stepBy={0.1} unit="rad/s" onChange={(omega) => setState({ ...state, omega })} />
+          <Slider label="半徑 R" icon={<RadiusIcon size={16} aria-hidden />} value={R} min={0.5} max={3} stepBy={0.1} unit="m" onChange={(radius) => setState({ ...state, radius })} />
+          <Slider label="角速度 ω（正為逆時針）" icon={<RefreshCw size={16} aria-hidden />} value={w} min={-2} max={2} stepBy={0.1} unit="rad/s" onChange={(omega) => setState({ ...state, omega })} />
         </Definition>
       </aside>
       <AccelerationSizes t={t} title="固定切線速率 v = 3 m/s" note="半徑越小，速度方向轉得越快，a 越大（a = v²/R）。" id="same-v" omega={(r) => 3 / r} />

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from "lucide-react";
+import { ChevronLeft, ChevronRight, Flag, Pause, Play, RotateCcw, Timer } from "lucide-react";
 import { CLOCK, initialClock, seek, setEnd, setFollow, setStart, type Clock } from "@/models/circular-motion-clock";
 import { Term } from "./explain";
 import { deg, fmt, fold } from "./shared";
@@ -53,7 +53,7 @@ function Track({ label, value, onChange }: { label: string; value: number; onCha
 export function TimeControls({ clock, motion, observe = true }: { clock: ClockApi; motion: { radius: number; omega: number }; observe?: boolean }) {
   const { t, t1, t2 } = clock;
   return (
-    <section className="ex-card ex-time" aria-label="時間">
+    <section className="ex-card ex-time ex-timectl" aria-label="時間">
       <div className="ex-transport">
         <button type="button" className="ex-btn" aria-label="重設時間" onClick={clock.reset}><RotateCcw size={18} aria-hidden /></button>
         <button type="button" className="ex-btn" aria-label="後退 0.1 秒" onClick={() => clock.scrub(t - CLOCK.step)}><ChevronLeft size={18} aria-hidden /></button>
@@ -65,12 +65,12 @@ export function TimeControls({ clock, motion, observe = true }: { clock: ClockAp
       </div>
       <div className="ex-track-row"><span><Term k="t">時間 t</Term></span><Track label="時間 t" value={t} onChange={clock.scrub} /><b data-testid="clock-t">{fmt(t, 1)} s</b></div>
       {observe && <details className="ex-window">
-        <summary data-testid="dt">觀察區間 {fmt(t1, 1)} → {fmt(t2, 1)} s，Δt = <b>{fmt(t2 - t1, 1)} s</b>（點開設定起訖）</summary>
+        <summary data-testid="dt"><Timer size={16} aria-hidden />觀察區間 {fmt(t1, 1)} → {fmt(t2, 1)} s，Δt = <b>{fmt(t2 - t1, 1)} s</b>（點開設定起訖）</summary>
         <div className="ex-track-row"><span>起點 t₁</span><Track label="觀察起點 t₁" value={t1} onChange={clock.start} /><b>{fmt(t1, 1)} s</b></div>
       <div className="ex-track-row"><span>終點 t₂</span><Track label="觀察終點 t₂" value={t2} onChange={clock.end} /><b>{fmt(t2, 1)} s</b></div>
       <div className="ex-transport">
         <span className="ex-interval"><Term k="dt">時間間隔 Δt</Term> = t₂ − t₁</span>
-        <button type="button" className="ex-btn" onClick={() => clock.start(t)}>起點＝現在</button>
+        <button type="button" className="ex-btn" onClick={() => clock.start(t)}><Flag size={16} aria-hidden />起點＝現在</button>
         <label className="ex-check"><input type="checkbox" checked={clock.follow} onChange={(e) => clock.setFollow(e.target.checked)} />終點跟著時間走</label>
       </div>
       </details>}

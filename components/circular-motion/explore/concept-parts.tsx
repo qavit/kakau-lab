@@ -4,16 +4,47 @@ import type { ReactNode } from "react";
 import { TAU, arcPath } from "./shared";
 import { Q } from "./visual";
 
-/** Wedge and rim for an angular displacement `sweep` (either sign) starting at `from`. */
-export function Sweep({ cx = 0, r, from, sweep, wedge = true, rim = true, dash }: { cx?: number; r: number; from: number; sweep: number; wedge?: boolean; rim?: boolean; dash?: string }) {
+/**
+ * The angle itself, near the centre: an arrow that turns through exactly |sweep|, from `from`. Beyond one turn it
+ * spirals outwards, so two turns look like twice one turn.
+ */
+export function AngleArrow({ cx = 0, r, from, sweep }: { cx?: number; r: number; from: number; sweep: number }) {
+  const size = Math.abs(sweep);
+  if (size < 0.02) return null;
+  const sense = Math.sign(sweep);
+  const turns = size / TAU;
+  const gap = turns > 1 ? Math.min(0.2, (0.8 * r) / turns) : 0;
+  const at = (phi: number): [number, number] => point(cx, r + (gap * phi) / TAU, from + sense * phi);
+  const endR = r + gap * turns;
+  const head = Math.min(0.26, size * endR * 0.7);
+  const stop = size - (head * 0.8) / endR;
+  const steps = Math.max(2, Math.ceil(stop / 0.12));
+  const line = Array.from({ length: steps + 1 }, (_, i) => at((stop * i) / steps).join(",")).join(" ");
+  const [tx, ty] = at(size);
+  const dir = from + sense * (size - head / (2 * endR)) + (sense * Math.PI) / 2;
+  const [ux, uy] = [Math.cos(dir), -Math.sin(dir)];
+  const [bx, by] = [tx - ux * head, ty - uy * head];
+  return (
+    <g data-testid="angle-arrow" data-sweep={sweep.toFixed(3)}>
+      <polyline points={line} fill="none" stroke={Q.angle} strokeWidth={0.08} />
+      <polygon points={`${tx},${ty} ${bx - uy * head * 0.5},${by + ux * head * 0.5} ${bx + uy * head * 0.5},${by - ux * head * 0.5}`} fill={Q.angle} />
+    </g>
+  );
+}
+
+/** An angular displacement `sweep` (either sign) from `from`: a shaded sector one third of the radius with its angle
+ *  arrow, and optionally the arc of length |sweep|·r on the circle itself. */
+export function Sweep({ cx = 0, r, from, sweep, angle = true, rim = true, dash }: { cx?: number; r: number; from: number; sweep: number; angle?: boolean; rim?: boolean; dash?: string }) {
   const size = Math.abs(sweep);
   if (size < 0.005) return null;
   const start = sweep < 0 ? from + sweep : from;
   const full = size >= TAU - 1e-6;
+  const inner = r / 3;
   return (
     <g>
-      {wedge && (full ? <circle cx={cx} cy={0} r={r} fill={`${Q.angle}66`} /> : <path d={`${arcPath(cx, r, start, size)} L ${cx} 0 Z`} fill={`${Q.angle}66`} />)}
+      {angle && (full ? <circle cx={cx} cy={0} r={inner} fill={`${Q.angle}66`} /> : <path d={`${arcPath(cx, inner, start, size)} L ${cx} 0 Z`} fill={`${Q.angle}66`} />)}
       {rim && (full ? <circle cx={cx} cy={0} r={r} fill="none" stroke={Q.arc} strokeWidth={0.18} strokeDasharray={dash} /> : <path d={arcPath(cx, r, start, size)} fill="none" stroke={Q.arc} strokeWidth={0.18} strokeDasharray={dash} />)}
+      {angle && <AngleArrow cx={cx} r={inner} from={from} sweep={sweep} />}
     </g>
   );
 }
@@ -23,22 +54,6 @@ export function Radius({ cx = 0, r, angle, dash }: { cx?: number; r: number; ang
   const [x, y] = point(cx, r, angle);
   return <line x1={cx} y1={0} x2={x} y2={y} stroke={Q.radius} strokeWidth={0.06} strokeDasharray={dash} />;
 }
-/** The curved arrow that gives the sense of rotation. */
-export function Sense({ cx = 0, omega, r = 0.6 }: { cx?: number; omega: number; r?: number }) {
-  if (omega === 0) return null;
-  const sweep = 1.3 * Math.sign(omega);
-  const end = sweep;
-  const [x, y] = point(cx, r, end);
-  const dir = end + (Math.sign(omega) * Math.PI) / 2;
-  const tip = (d: number, l: number) => `${x + l * Math.cos(d)},${y - l * Math.sin(d)}`;
-  return (
-    <g>
-      <path d={arcPath(cx, r, Math.min(0, sweep), Math.abs(sweep))} fill="none" stroke={Q.angle} strokeWidth={0.07} />
-      <polygon points={`${tip(dir, 0.28)} ${tip(dir + 2.4, 0.16)} ${tip(dir - 2.4, 0.16)}`} fill={Q.angle} />
-    </g>
-  );
-}
-
 /** Name, symbol, unit and definition; relations of this motion are listed apart from the definition. */
 export function Definition({ title, defs, relations, children }: { title: ReactNode; defs: ReactNode; relations: ReactNode; children?: ReactNode }) {
   return (
