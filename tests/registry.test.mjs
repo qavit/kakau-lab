@@ -23,8 +23,8 @@ test("registry numbers 01 through 11 are all present", () => {
   }
 });
 
-test("inventory holds labs 01-11 plus the uncatalogued FBD", () => {
-  assert.equal(labRegistry.length, 12);
+test("inventory holds labs 01-11 and 13 (12 is on the UCM branch) plus the uncatalogued FBD", () => {
+  assert.equal(labRegistry.length, 13);
   const fbd = labRegistry.find((lab) => lab.id === "fbd");
   assert.ok(fbd);
   assert.equal(fbd.number, undefined);
@@ -45,6 +45,7 @@ test("maturity and visibility matrix is exact", () => {
     electrostatics: "stable/public",
     "hydrogen-atom": "prototype/unlisted",
     "doppler-effect": "prototype/unlisted",
+    "spring-oscillator": "prototype/unlisted",
     fbd: "prototype/unlisted",
   });
 });
@@ -54,7 +55,7 @@ test("catalogLabs selects exactly the five public non-prototype labs in product 
     catalogLabs().map((lab) => lab.id),
     ["solar-sphere", "standard-atmosphere-profile", "projectile-motion", "two-source-interference", "electrostatics"],
   );
-  const excluded = ["magnetic-field-superposition", "planetary-wind-systems", "valley-bedding", "coriolis-effect", "hydrogen-atom", "doppler-effect", "fbd"];
+  const excluded = ["magnetic-field-superposition", "planetary-wind-systems", "valley-bedding", "coriolis-effect", "hydrogen-atom", "doppler-effect", "spring-oscillator", "fbd"];
   assert.deepEqual(unlistedLabs().map((lab) => lab.id).sort(), [...excluded].sort());
 });
 
