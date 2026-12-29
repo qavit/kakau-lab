@@ -7,8 +7,8 @@ import { vectorsAt } from "@/lib/science/conicalPendulum";
 import type { Layer } from "@/models/conical-serialization";
 import { A_SCALE, FORCE_LENGTH, V_SCALE, buildScene, type Rig } from "./scene";
 
-const TARGET: Vec3 = [0, 0, -0.75];
-const SPAN = 1.3;
+const TARGET_Z = -0.65;
+const SPAN = 1.15;
 
 /** The quantity pointed at in a formula, slider or diagram, as the page marks it on its root. */
 function useHighlight() {
@@ -57,11 +57,22 @@ export default function PendulumStage({ id, rigs, layers, onDrag, onDragStart, t
   };
   const build = (context: BuildContext) => buildScene({ sight: (d) => { sight.current = d; }, rigs: latest.current.length, plane: onDrag && plane })(context);
 
-  const preset = (id: string, label: [string, string], elevation: number, azimuth = -90): ViewPreset => ({ id, label, azimuth, elevation, span: SPAN, target: TARGET });
+  const [unlessFromAbove] = useState(() => (at: Vec3) => () => (sight.current[2] < -0.95 ? null : at));
+
+  /* The frame stays put while quantities change, and only backs off for strings too long to fit. Both follow
+   * functions are read while drawing, not in render. */
+  const [follow] = useState(() => {
+    const frame = () => {
+      const extra = Math.max(0, Math.max(...latest.current.map((r) => r.solution.length)) - 1.5) / 2;
+      return { span: SPAN + extra, target: [0, 0, TARGET_Z - extra] as Vec3 };
+    };
+    // Square on to the plane of the axis and the bob, turning with it.
+    return { frame, section: () => ({ ...frame(), azimuth: (latest.current[0].phase * 180) / Math.PI - 90 }) };
+  });
+  const preset = (id: string, label: [string, string], elevation: number, azimuth = -90): ViewPreset =>
+    ({ id, label, azimuth, elevation, span: SPAN, target: [0, 0, TARGET_Z], follow: follow.frame });
   const oblique = preset("oblique", ["斜視", "Oblique"], 22, -68), top = preset("top", ["俯視", "Top"], 90), side = preset("side", ["側視", "Side"], 0);
-  // Square on to the plane of the axis and the bob, turning with it (follow is read while drawing, not in render).
-  const [follow] = useState(() => () => ({ azimuth: (latest.current[0].phase * 180) / Math.PI - 90 }));
-  const section: ViewPreset = { ...preset("section", ["剖面跟隨", "Section"], 0), follow };
+  const section: ViewPreset = { ...preset("section", ["剖面跟隨", "Section"], 0), follow: follow.section };
   const views = initialView === "side" ? [side, oblique, top, section] : [oblique, top, side, section];
 
   const first = rigs[0];
@@ -71,20 +82,21 @@ export default function PendulumStage({ id, rigs, layers, onDrag, onDragStart, t
   const along = (v: Vec3, k: number): Vec3 => [p[0] + v[0] * k, p[1] + v[1] * k, p[2] + v[2] * k];
   const unit = FORCE_LENGTH / s.weight;
   const labels: StageLabel[] = [];
-  const add = (layer: Layer, q: string, at: Vec3, text: ReactNode, visible = true) => {
-    if (!tags && layers.includes(layer) && visible) labels.push({ id: q, at, text, q });
+  /** `upright` marks what a view from straight above cannot show: its label would only pile up on the centre. */
+  const add = (layer: Layer, q: string, at: Vec3, text: ReactNode, visible = true, upright = false, offset?: [number, number]) => {
+    if (!tags && layers.includes(layer) && visible) labels.push({ id: q, at: upright ? unlessFromAbove(at) : at, text, q, offset });
   };
   const round = s.kind === "conical";
   add("tension", "FT", along(vectors.tension, unit), <><var className="sx-sym">F</var><sub>T</sub></>);
-  add("weight", "mg", along(vectors.weight, unit), <var className="sx-sym">mg</var>);
+  add("weight", "mg", along(vectors.weight, unit), <var className="sx-sym">mg</var>, true, true, [0, 12]);
   add("net", "Fnet", along(vectors.net, unit), <><var className="sx-sym">F</var><sub>net</sub></>, round);
   add("velocity", "v", along(vectors.velocity, V_SCALE), <var className="sx-sym">v</var>, round);
   add("acceleration", "a", along(vectors.acceleration, A_SCALE), <var className="sx-sym">a</var>, round);
   add("radius", "R", [p[0] / 2, p[1] / 2, p[2]], <var className="sx-sym">R</var>, round && s.radius > 0.1);
-  add("radius", "h", [0, 0, -s.depth * 0.62], <var className="sx-sym">h</var>, round);
+  add("radius", "h", [0, 0, -s.depth * 0.62], <var className="sx-sym">h</var>, round, true);
   add("length", "L", [p[0] * 0.55, p[1] * 0.55, p[2] * 0.55], <var className="sx-sym">L</var>);
   const half = s.theta / 2, r = Math.min(0.32, s.length * 0.45) * 1.35;
-  add("angle", "theta", [r * Math.sin(half) * Math.cos(first.phase), r * Math.sin(half) * Math.sin(first.phase), -r * Math.cos(half)], <var className="sx-sym">θ</var>, s.theta > 0.12);
+  add("angle", "theta", [r * Math.sin(half) * Math.cos(first.phase), r * Math.sin(half) * Math.sin(first.phase), -r * Math.cos(half)], <var className="sx-sym">θ</var>, s.theta > 0.12, true);
   tags?.forEach((tag, i) => labels.push({ id: `tag-${i}`, at: vectorsAt(rigs[i].solution, rigs[i].phase).position, text: tag, offset: [0, 22], priority: 1 }));
 
   const drag: DragHandlers | undefined = onDrag && {

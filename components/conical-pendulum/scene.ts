@@ -148,7 +148,9 @@ export function buildScene(hooks: SceneHooks) {
     const pivot = new THREE.Mesh(new THREE.SphereGeometry(0.032, 20, 14), new THREE.MeshStandardMaterial({ color: STAGE.label }));
     const axis = line(STAGE.support, true);
     axis.set([[0, 0, 0], [0, 0, FLOOR]]);
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(2.1, 64), new THREE.MeshBasicMaterial({ color: STAGE.ground, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }));
+    const plateMaterial = plate.material as THREE.MeshStandardMaterial;
+    plateMaterial.transparent = true;
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(2.1, 64), new THREE.MeshBasicMaterial({ color: STAGE.ground, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide }));
     floor.position.z = FLOOR;
     scene.add(plate, stem.object, pivot, axis.object, floor);
     for (const r of [0.5, 1, 1.5, 2]) {
@@ -169,6 +171,9 @@ export function buildScene(hooks: SceneHooks) {
           if (state.rigs[i]) rig.update(state.rigs[i], state);
         });
         frame.camera.getWorldDirection(sight);
+        // Seen from above, the support plate must not hide what hangs under it.
+        plateMaterial.opacity = sight.z < -0.6 ? 0.15 : 1;
+        plateMaterial.depthWrite = sight.z >= -0.6;
         hooks.sight([sight.x, sight.y, sight.z]);
       },
     };

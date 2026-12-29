@@ -74,7 +74,7 @@ export default function Equation({ relation, setup, onSetup }: { relation: Relat
         <p className="sx-formula-main">{sym("w")}<sup>2</sup><i>=</i><Frac top={<var>g</var>} bottom={<>{sym("L")}cos {sym("theta")}</>} /></p>
         {hanging
           ? <p className="sx-subst" data-testid="eq-w"><b>{show("w", n.w)}</b></p>
-          : subst("w", Math.sqrt(G / (r("L") * cos)), `√(9.81 m/s² ÷ (${f("L")} m × cos ${f("theta")}°))`)}
+          : subst("w", Math.sqrt(G / (r("L") * cos)), `√(g ÷ (${f("L")} m × cos ${f("theta")}°))`)}
       </>}
       {relation === "period" && <>
         <p className="sx-formula-main">{sym("T")}<i>=</i>2π<Root><Frac top={<>{sym("L")}cos {sym("theta")}</>} bottom={<var>g</var>} /></Root></p>
