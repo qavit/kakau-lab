@@ -1,5 +1,7 @@
 # 等速圓周運動（UCM）正式產品規格
 
+狀態（2026-12-29）：工程交付完成；unlisted release 已部署；科學驗收僅 AI 複審與自動檢查，**無真人科學審查**；**未公開發布**。見[週期運動系列發布紀錄](periodic-series-release-20261229.md)。
+
 適用：`/circular-motion`、`/en/circular-motion`。狀態：已部署（unlisted release，2026-12-29），Registry 為 `published`／`prototype`／`unlisted`，兩頁 `noindex`。
 驗證與發布紀錄見 [ucm-release-20261229.md](ucm-release-20261229.md)。
 

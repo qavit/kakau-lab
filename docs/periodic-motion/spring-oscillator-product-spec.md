@@ -1,5 +1,7 @@
 # 水平彈簧振子正式產品規格
 
+狀態（2026-12-29）：工程交付完成；unlisted release 已部署；科學驗收僅 AI 複審與自動檢查，**無真人科學審查**；**未公開發布**。見[週期運動系列發布紀錄](periodic-series-release-20261229.md)。
+
 適用：`/spring-oscillator`、`/en/spring-oscillator`。Registry：編號 13，`published`／`prototype`／`unlisted`，兩頁 `noindex`。
 發布紀錄：[spring-release-20261229.md](spring-release-20261229.md)。版面與設計依據：[對齊稽核](../audits/spring-oscillator-ucm-alignment-20261229.md)。
 
