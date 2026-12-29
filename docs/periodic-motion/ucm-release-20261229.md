@@ -1,7 +1,7 @@
 # UCM Final UI Polish & Release Closeout — Review Package（2026-12-29）
 
-狀態：**UCM RELEASE CANDIDATE — READY FOR FINAL OWNER APPROVAL**。
-分支 `feat/circular-motion-ucm`，僅本地提交；未 push、merge、deploy，未改 maturity／visibility。
+狀態：**UCM — UNLISTED RELEASE COMPLETE**（2026-12-29 部署，見第 9 節）。未改 maturity／visibility。
+以下第 1–8 節是發布前的驗收紀錄。
 規格：[ucm-product-spec.md](ucm-product-spec.md)。前一輪：[ucm-integration-20261229.md](ucm-integration-20261229.md)。本輪前回復點：`checkpoint/ucm-b48f8df`。
 
 ## 1. 最終驗收路線（約 5 分鐘）
@@ -74,7 +74,7 @@
 
 **發布阻塞：無**（以維持 `unlisted`／`noindex` 為前提）。若要公開列出或索引，建議先完成真人科學審查與實機測試。
 
-## 6. PR、部署與回復計畫（待 Owner 核准後執行）
+## 6. PR、部署與回復計畫（發布前版本）
 
 1. `git push -u origin feat/circular-motion-ucm`，開 PR 到 `main`；CI 跑 lint 與 `npm test`。
 2. PR 說明列出：`/en/circular-motion` 行為改變、三個 noindex 原型路由一併上線、上述限制。
@@ -98,3 +98,20 @@
 - 部署會一併帶出 `main` 上尚未部署的 #54（干涉公式版面）與 #55（外觀選單 200% 文字）。
 - 回復目標：部署前版本 `76127eb6-a9b7-4c94-8900-dd33e38a2c71`（commit `c17159b`，2026-12-10）。本機未登入 wrangler，需先 `npx wrangler login` 或用 Cloudflare 儀表板。
 - 剩餘驗收：真人科學審查、實機（含 iOS Safari）、螢幕閱讀器、學生使用、匯出（R05）。
+
+## 9. 發布結果（2026-12-29）
+
+| 項目 | 值 |
+|---|---|
+| PR | [#58](https://github.com/qavit/kakau-lab/pull/58)，head `b0467f1`，merge commit `df898077` |
+| 部署 | [Deploy run 52487806534](https://github.com/qavit/kakau-lab/actions/runs/52487806534)，lint、test、內建 smoke test 通過 |
+| Worker 版本 | `54cefb19-16dd-4d4b-9acf-b3ffda45c198` |
+| 正式網址 | <https://lab.kakau.tw/circular-motion>、<https://lab.kakau.tw/en/circular-motion> |
+| 回復目標 | `76127eb6-a9b7-4c94-8900-dd33e38a2c71`（`c17159b`）：`npx wrangler rollback <id>`（需先登入） |
+| 一併上線 | #54、#55 |
+
+正式站 smoke：中英路由、進階分析、legacy、亮暗、時間控制、公式鎖定、第二質點、舊分享連結與複審修正；首頁與主要模型頁回 200；sitemap 與首頁沒有本件連結，兩頁 `noindex`。
+
+**部署後第一次執行**：`/circular-motion` 首次載入時 `assets/LensExplorer-BRaXhLW9.js` 回 404，畫面出現元件載入錯誤；數分鐘後該檔連續 10 次回 200，完整檢查重跑 3 次零失敗。推定是部署剛完成時的邊緣傳播（推論，未證實）。之後部署若再出現，需另行處理。
+
+剩餘驗收：真人科學審查、實機（含 iOS Safari）、螢幕閱讀器、學生使用、匯出（R05）。

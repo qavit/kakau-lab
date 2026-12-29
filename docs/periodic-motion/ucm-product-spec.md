@@ -1,7 +1,7 @@
 # 等速圓周運動（UCM）正式產品規格
 
-適用：`/circular-motion`、`/en/circular-motion`。狀態：release candidate（2026-12-29），Registry 為 `published`／`prototype`／`unlisted`，兩頁 `noindex`。
-驗證與發布計畫見 [ucm-release-20261229.md](ucm-release-20261229.md)。
+適用：`/circular-motion`、`/en/circular-motion`。狀態：已部署（unlisted release，2026-12-29），Registry 為 `published`／`prototype`／`unlisted`，兩頁 `noindex`。
+驗證與發布紀錄見 [ucm-release-20261229.md](ucm-release-20261229.md)。
 
 ## 1. 路由
 
