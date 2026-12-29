@@ -71,7 +71,7 @@ export default function PendulumStage({ id, rigs, layers, onDrag, onDragStart, t
   });
   const preset = (id: string, label: [string, string], elevation: number, azimuth = -90): ViewPreset =>
     ({ id, label, azimuth, elevation, span: SPAN, target: [0, 0, TARGET_Z], follow: follow.frame });
-  const oblique = preset("oblique", ["斜視", "Oblique"], 22, -68), top = preset("top", ["俯視", "Top"], 90), side = preset("side", ["側視", "Side"], 0);
+  const oblique = preset("oblique", ["斜視", "Oblique"], 22, -52), top = preset("top", ["俯視", "Top"], 90), side = preset("side", ["側視", "Side"], 0);
   const section: ViewPreset = { ...preset("section", ["剖面跟隨", "Section"], 0), follow: follow.section };
   const views = initialView === "side" ? [side, oblique, top, section] : [oblique, top, side, section];
 

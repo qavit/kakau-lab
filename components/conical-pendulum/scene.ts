@@ -115,8 +115,9 @@ function createRig(scene: THREE.Scene) {
       sides.set([upTip, tip, flatTip]);
       across.set([p, flatTip]);
       // Linked highlighting: the pointed quantity stays, the other marks step back.
-      const marks: [THREE.Object3D, string][] = [[tension.object, "FT"], [weight.object, "mg"], [net.object, "Fnet"], [velocity.object, "v"], [acceleration.object, "a"], [radius.object, "R"], [arc.object, "theta"], [string.object, "L"], [depth.object, "h"], [orbit.object, "w"]];
-      const active = marks.some(([, q]) => q === highlight) ? highlight : null;
+      const marks: [THREE.Object3D, string][] = [[tension.object, "FT"], [weight.object, "mg"], [net.object, "Fnet"], [velocity.object, "v"], [acceleration.object, "a"], [radius.object, "R"], [arc.object, "theta"], [string.object, "L"], [depth.object, "h"]];
+      // Only a mark that is on screen may take the others' place.
+      const active = marks.some(([object, q]) => q === highlight && object.visible) ? highlight : null;
       for (const [object, q] of marks) {
         object.traverse((o) => {
           const material = (o as THREE.Mesh).material as THREE.Material | undefined;
