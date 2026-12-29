@@ -1,14 +1,14 @@
 "use client";
 
 import { useRef, type KeyboardEvent, type PointerEvent } from "react";
-import { AMPLITUDE_MAX, amplitude, angularFrequency, phaseConstant, stateAfter } from "@/lib/science/springOscillator";
+import { AMPLITUDE_MAX, stateAfter } from "@/lib/science/springOscillator";
 import { flickVelocity, isHeld, read, type Experiment, type Oscillator } from "@/models/spring-oscillator";
 import type { Layer } from "@/models/spring-oscillator-serialization";
 import type { SpringCopy } from "./copy";
 import { BLOCK, DASH, Glyph, pxPerMetre, xToPx } from "./shared";
 
 export const ROW_HEIGHT = 124;
-const Y = 78;
+export const Y = 78;
 const MIN_X = -AMPLITUDE_MAX;
 /** px per unit, shared by all oscillators; arrows longer than CLIP are cut and marked. */
 export const VECTOR_SCALE = { velocity: 60, acceleration: 4, force: 28 } as const;
@@ -105,23 +105,6 @@ export default function SpringStage({ top, coach, onSelect, width, experiment, o
   };
 
   const a = piece.kind === "free" ? stateAfter(piece, piece, experiment.t - piece.t0).a : null;
-  let circle = null;
-  if (layers.includes("circle") && piece.kind === "free") {
-    const phi = phaseConstant(piece, piece);
-    if (phi !== null) {
-      const radius = amplitude(piece, piece) * pxPerMetre(width);
-      const angle = angularFrequency(piece) * (experiment.t - piece.t0) + phi;
-      const squash = 34;
-      circle = (
-        <g className="spring-circle">
-          <ellipse cx={width / 2} cy={Y} rx={radius} ry={squash} />
-          <line x1={cx} x2={cx} y1={Y} y2={Y - squash * Math.sin(angle)} />
-          <circle cx={width / 2 + radius * Math.cos(angle)} cy={Y - squash * Math.sin(angle)} r={4} />
-        </g>
-      );
-    }
-  }
-
   return (
     <g ref={ref} className="spring-stage" transform={`translate(0 ${top})`} role="group" aria-label={`${copy.body} ${name}`}>
       <line className="spring-floor" x1={10} x2={width} y1={Y + BLOCK / 2} y2={Y + BLOCK / 2} />
@@ -130,7 +113,6 @@ export default function SpringStage({ top, coach, onSelect, width, experiment, o
       <text className="spring-tick" x={14} y={16}>{name}</text>
       <Glyph id={oscillator.id} x={36} y={11} size={5} />
       <path className="spring-coil" d={springPath(cx - BLOCK / 2)} strokeDasharray={DASH[oscillator.id]} />
-      {circle}
       <g
         className={held ? "spring-block sx-grab held" : "spring-block sx-grab"}
         data-q="x"

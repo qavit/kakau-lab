@@ -10,6 +10,7 @@ import {
 } from "@/models/spring-oscillator";
 import { A_SCALES, LAYERS, TABS, V_SCALES, type Layer, type Tab } from "@/models/spring-oscillator-serialization";
 import InitialConditions from "./InitialConditions";
+import ReferenceCircle, { circleHeight } from "./ReferenceCircle";
 import SpringStage, { ROW_HEIGHT, VECTOR_SCALE } from "./SpringStage";
 import StripChart, { PAPER_SPEED, paperSpan } from "./StripChart";
 import TimeGraphs from "./TimeGraphs";
@@ -150,10 +151,11 @@ export default function Explore({ experiment, setExperiment, layers, setLayers, 
   })();
 
   const rows = oscillators.length * ROW_HEIGHT;
-  const height = rows + (paper ? paperSpan(width) * PAPER_SPEED + 6 : 0);
+  const circle = layers.includes("circle") ? circleHeight(width, experiment) : 0;
+  const height = rows + circle + (paper ? paperSpan(width) * PAPER_SPEED + 6 : 0);
   const scene = (withPaper: boolean) => (
     <div ref={ref}>
-      <Viewer className="sx-stage sx-scene" box={[0, 0, width, withPaper ? height : rows]} label={copy.stage}>
+      <Viewer className="sx-stage sx-scene" box={[0, 0, width, withPaper ? height : rows + circle]} label={copy.stage}>
         {oscillators.map((o, i) => (
           <SpringStage key={o.id} top={i * ROW_HEIGHT} width={width} experiment={experiment} oscillator={o} copy={copy} layers={layers} flash={flash(o)}
             coach={!coached && i === 0 ? tr("抓住滑塊拉開，放手就動", "Pull a block and let go") : undefined}
@@ -163,7 +165,8 @@ export default function Explore({ experiment, setExperiment, layers, setLayers, 
             onRelease={(velocity) => change((e) => release(e, o.id, velocity))}
             onHold={() => play(false)} />
         ))}
-        {withPaper && paper && <StripChart top={rows + 6} width={width} experiment={experiment} copy={copy} marks={marks} onMarks={setMarks} />}
+        {circle > 0 && <ReferenceCircle top={rows} width={width} experiment={experiment} />}
+        {withPaper && paper && <StripChart top={rows + circle + 6} width={width} experiment={experiment} copy={copy} marks={marks} onMarks={setMarks} />}
       </Viewer>
     </div>
   );
