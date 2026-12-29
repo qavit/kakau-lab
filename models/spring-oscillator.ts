@@ -131,7 +131,14 @@ export function applyInitial(e: Experiment, id: number, x: number, v: number): E
   const target = e.oscillators.find((o) => o.id === id);
   if (!target || !isAllowed(target, x, v)) return e;
   return update(e, id, (o) =>
-    ({ ...o, limited: false, start: { x, v }, pieces: [...o.pieces, { kind: "free", t0: e.t, x, v, m: o.m, k: o.k }] }));
+    ({ ...o, limited: false, start: { x, v }, pieces: push(o.pieces, { kind: "free", t0: e.t, x, v, m: o.m, k: o.k }) }));
+}
+
+/** A free piece that begins at the same instant as the last one replaces it: a slider dragged while time stands still
+ *  must not pile up history. */
+function push(pieces: Piece[], piece: Piece): Piece[] {
+  const before = pieces[pieces.length - 1];
+  return before.kind === "free" && before.t0 === piece.t0 ? [...pieces.slice(0, -1), piece] : [...pieces, piece];
 }
 
 const update = (e: Experiment, id: number, change: (o: Oscillator) => Oscillator): Experiment =>
@@ -189,19 +196,19 @@ export function release(e: Experiment, id: number, velocity: number): Experiment
   });
 }
 
-export function setSystem(e: Experiment, id: number, change: Partial<SpringSystem>): Experiment {
+/** `exact` keeps the value as solved from an equation; a slider of m or k itself stays on its steps. */
+export function setSystem(e: Experiment, id: number, change: Partial<SpringSystem>, exact = false): Experiment {
   return update(e, id, (o) => {
-    const next = {
-      m: clampTo(Number.isFinite(change.m) ? (change.m as number) : o.m, MASS),
-      k: clampTo(Number.isFinite(change.k) ? (change.k as number) : o.k, STIFFNESS),
-    };
+    const fit = (value: number | undefined, now: number, limits: typeof MASS | typeof STIFFNESS) =>
+      !Number.isFinite(value) ? now : exact ? Math.min(limits.max, Math.max(limits.min, value as number)) : clampTo(value as number, limits);
+    const next = { m: fit(change.m, o.m, MASS), k: fit(change.k, o.k, STIFFNESS) };
     if (next.m === o.m && next.k === o.k) return o;
     const start = retune(o, next, o.start);
     if (isHeld(o)) return { ...o, ...next, start, limited: false };
     const piece = last(o) as Extract<Piece, { kind: "free" }>;
     const now = stateAfter(piece, piece, e.t - piece.t0);
     const state = retune(piece, next, now);
-    return { ...o, ...next, start, limited: false, pieces: [...o.pieces, { kind: "free", t0: e.t, x: state.x, v: state.v, ...next, retuned: true }] };
+    return { ...o, ...next, start, limited: false, pieces: push(o.pieces, { kind: "free", t0: e.t, x: state.x, v: state.v, ...next, retuned: true }) };
   });
 }
 

@@ -1,17 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 /** Drawings are sized in real CSS pixels, so paper speed and vector scales mean what they say. */
 export function useWidth<T extends Element>() {
-  const ref = useRef<T>(null);
+  // a state ref: the measured element is replaced when a secondary view opens or closes
+  const [element, ref] = useState<T | null>(null);
   const [width, setWidth] = useState(960);
   useEffect(() => {
-    if (!ref.current) return;
+    if (!element) return;
     const observer = new ResizeObserver(([entry]) => setWidth(Math.max(240, Math.round(entry.contentRect.width))));
-    observer.observe(ref.current);
+    observer.observe(element);
     return () => observer.disconnect();
-  }, []);
+  }, [element]);
   return [ref, width] as const;
 }
 

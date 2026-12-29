@@ -7,7 +7,7 @@ import type { Layer } from "@/models/spring-oscillator-serialization";
 import type { SpringCopy } from "./copy";
 import { BLOCK, DASH, Glyph, pxPerMetre, xToPx } from "./shared";
 
-const HEIGHT = 96;
+export const ROW_HEIGHT = 96;
 const Y = 60;
 const MIN_X = -AMPLITUDE_MAX;
 /** px per unit, shared by all oscillators; arrows longer than CLIP are cut and marked. */
@@ -28,7 +28,7 @@ export function Arrow({ x, y, value, scale, kind, label }: { x: number; y: numbe
   const end = x + Math.sign(value) * Math.min(CLIP, Math.abs(value * scale));
   const head = Math.sign(value) * 7;
   return (
-    <g className={`spring-vector ${kind}`}>
+    <g className={`spring-vector ${kind}`} data-q={{ velocity: "v", acceleration: "a", force: "F" }[kind] ?? kind}>
       <line x1={x} x2={end} y1={y} y2={y} />
       <path d={`M${end - head} ${y - 4}L${end} ${y}L${end - head} ${y + 4}`} />
       {clipped && <path d={`M${end - 2 * head} ${y - 6}l-3 12`} />}
@@ -37,7 +37,12 @@ export function Arrow({ x, y, value, scale, kind, label }: { x: number; y: numbe
   );
 }
 
-export default function SpringStage({ width, experiment, oscillator, copy, layers, flash, onGrab, onDrag, onRelease, onHold }: {
+export default function SpringStage({ top, coach, onSelect, width, experiment, oscillator, copy, layers, flash, onGrab, onDrag, onRelease, onHold }: {
+  /** Where this row sits in the shared scene. */
+  top: number;
+  /** Gesture help beside the block, until it has been used once. */
+  coach?: string;
+  onSelect: () => void;
   width: number;
   experiment: Experiment;
   oscillator: Oscillator;
@@ -49,7 +54,7 @@ export default function SpringStage({ width, experiment, oscillator, copy, layer
   onRelease: (velocity: number) => void;
   onHold: () => void;
 }) {
-  const svgRef = useRef<SVGSVGElement>(null);
+  const ref = useRef<SVGGElement>(null);
   const samples = useRef<{ wall: number; x: number }[]>([]);
   const pointer = useRef<{ id: number; offset: number } | null>(null);
   const { x, v } = read(oscillator, experiment.t);
@@ -58,13 +63,18 @@ export default function SpringStage({ width, experiment, oscillator, copy, layer
   const name = copy.names[oscillator.id];
   const piece = oscillator.pieces[oscillator.pieces.length - 1];
 
-  const modelX = (event: PointerEvent) => (event.clientX - svgRef.current!.getBoundingClientRect().left - width / 2) / pxPerMetre(width);
+  // through the camera matrix, so that zooming and panning do not change what a position means
+  const modelX = (event: PointerEvent) => {
+    const at = new DOMPoint(event.clientX, event.clientY).matrixTransform(ref.current!.getScreenCTM()!.inverse());
+    return (at.x - width / 2) / pxPerMetre(width);
+  };
   const down = (event: PointerEvent) => {
     if (pointer.current) return;
     event.preventDefault();
     (event.currentTarget as Element).setPointerCapture(event.pointerId);
     pointer.current = { id: event.pointerId, offset: x - modelX(event) };
     samples.current = [{ wall: event.timeStamp, x }];
+    onSelect();
     onGrab(x);
   };
   const move = (event: PointerEvent) => {
@@ -113,16 +123,18 @@ export default function SpringStage({ width, experiment, oscillator, copy, layer
   }
 
   return (
-    <svg ref={svgRef} className="spring-stage" width={width} height={HEIGHT} role="group" aria-label={`${copy.body} ${name}`}>
+    <g ref={ref} className="spring-stage" transform={`translate(0 ${top})`} role="group" aria-label={`${copy.body} ${name}`}>
       <line className="spring-floor" x1={10} x2={width} y1={Y + BLOCK / 2} y2={Y + BLOCK / 2} />
       <rect className="spring-wall" x={0} y={Y - 30} width={10} height={30 + BLOCK / 2} />
-      <line className={flash ? "spring-equilibrium flash" : "spring-equilibrium"} x1={width / 2} x2={width / 2} y1={4} y2={HEIGHT} />
+      <line className={flash ? "spring-equilibrium flash" : "spring-equilibrium"} x1={width / 2} x2={width / 2} y1={4} y2={ROW_HEIGHT} />
       <text className="spring-tick" x={14} y={16}>{name}</text>
       <Glyph id={oscillator.id} x={36} y={11} size={5} />
       <path className="spring-coil" d={springPath(cx - BLOCK / 2)} strokeDasharray={DASH[oscillator.id]} />
       {circle}
       <g
-        className={held ? "spring-block held" : "spring-block"}
+        className={held ? "spring-block sx-grab held" : "spring-block sx-grab"}
+        data-q="x"
+        onFocus={onSelect}
         role="slider"
         tabIndex={0}
         aria-label={`${copy.body} ${name}`}
@@ -143,6 +155,7 @@ export default function SpringStage({ width, experiment, oscillator, copy, layer
       {v !== null && layers.includes("velocity") && <Arrow x={cx} y={24} value={v} scale={VECTOR_SCALE.velocity} kind="velocity" label="v" />}
       {a !== null && layers.includes("acceleration") && <Arrow x={cx} y={34} value={a} scale={VECTOR_SCALE.acceleration} kind="acceleration" label="a" />}
       {layers.includes("force") && <Arrow x={cx} y={Y + 16} value={-oscillator.k * x} scale={VECTOR_SCALE.force} kind="force" label="F" />}
-    </svg>
+      {coach && <text className="spring-coach" x={width / 2} y={ROW_HEIGHT - 4} textAnchor="middle">{coach}</text>}
+    </g>
   );
 }

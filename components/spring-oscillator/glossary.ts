@@ -12,7 +12,7 @@ export const GLOSSARY: Record<Locale, Record<TermId, GlossaryEntry>> = {
     velocity: { name: "速度", symbol: "v", unit: "m/s", plain: "位移變化的快慢與方向。", note: "通過平衡位置時量值最大。" },
     acceleration: { name: "加速度", symbol: "a", unit: "m/s²", plain: "速度變化的快慢與方向。", eq: "a = −ω²x" },
     force: { name: "彈力（回復力）", symbol: "F", unit: "N", plain: "彈簧作用在滑塊上的力，指向平衡位置。", eq: "F = −kx", note: "虎克定律。手持時另有手的作用力，未畫出。" },
-    springConstant: { name: "彈簧常數", symbol: "k", unit: "N/m", plain: "每伸長或壓縮 1 m 所需的力，愈大彈簧愈硬。" },
+    springConstant: { name: "彈力常數", symbol: "k", unit: "N/m", plain: "每伸長或壓縮 1 m 所需的力，愈大彈簧愈硬。" },
     amplitude: { name: "振幅", symbol: "A", unit: "m", plain: "離平衡位置的最大距離。", eq: "A = √(x² + (v/ω)²)" },
     period: { name: "週期", symbol: "T", unit: "s", plain: "完成一次完整往復所需的時間。", eq: "T = 2π√(m/k)", note: "這是本模型的結果，不是週期的定義。" },
     frequency: { name: "頻率", symbol: "f", unit: "Hz", plain: "每秒完成的往復次數。", eq: "f = 1/T" },
@@ -21,8 +21,8 @@ export const GLOSSARY: Record<Locale, Record<TermId, GlossaryEntry>> = {
     equilibrium: { name: "平衡位置", plain: "彈簧為自然長度、合力為零的位置，x = 0。" },
     shm: { name: "簡諧運動", plain: "加速度恆與位移成正比且反向的往復運動。", eq: "a = −ω²x" },
     kinetic: { name: "動能", symbol: "K", unit: "J", plain: "滑塊因運動具有的能量。", eq: "K = ½mv²" },
-    potential: { name: "彈性位能", symbol: "U", unit: "J", plain: "彈簧因形變儲存的能量。", eq: "U = ½kx²", note: "本模型 K + U = ½kA² 保持不變。" },
-    referenceCircle: { name: "參考圓", plain: "半徑 A、角速率 ω 的等速圓周運動，其水平投影與振子位移相同。", note: "圓在此斜看壓扁，是輔助不是軌跡。" },
+    potential: { name: "彈力位能", symbol: "U", unit: "J", plain: "彈簧因形變儲存的能量。", eq: "U = ½kx²", note: "本模型 K + U = ½kA² 保持不變。" },
+    referenceCircle: { name: "參考圓", plain: "半徑 A、角速率 ω 的等速圓周運動，其水平投影與振子位移相同。", note: "是輔助不是軌跡；自由探索的圖層以斜看方式壓扁顯示。" },
   },
   en: {
     displacement: { name: "Displacement", symbol: "x", unit: "m", plain: "Position of the block from equilibrium, positive to the right." },
@@ -39,6 +39,6 @@ export const GLOSSARY: Record<Locale, Record<TermId, GlossaryEntry>> = {
     shm: { name: "Simple harmonic motion", plain: "Oscillation whose acceleration is proportional to the displacement and opposite to it.", eq: "a = −ω²x" },
     kinetic: { name: "Kinetic energy", symbol: "K", unit: "J", plain: "Energy of the block because it moves.", eq: "K = ½mv²" },
     potential: { name: "Elastic potential energy", symbol: "U", unit: "J", plain: "Energy stored in the deformed spring.", eq: "U = ½kx²", note: "In this model K + U = ½kA² stays constant." },
-    referenceCircle: { name: "Reference circle", plain: "Uniform circular motion of radius A and angular speed ω whose horizontal shadow equals the displacement.", note: "Drawn flattened; an aid, not the path." },
+    referenceCircle: { name: "Reference circle", plain: "Uniform circular motion of radius A and angular speed ω whose horizontal shadow equals the displacement.", note: "An aid, not the path; the explore layer draws it flattened, seen at a slant." },
   },
 };

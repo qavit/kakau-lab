@@ -9,7 +9,10 @@ import { DASH, Glyph, xToPx } from "./shared";
 export const PAPER_SPEED = 70; // CSS px per simulated second
 
 /** Paper pulled downwards under a pen at each block: newest at the top, same horizontal scale as the track. */
-export default function StripChart({ width, experiment, copy, marks, onMarks }: {
+export const paperSpan = (width: number) => (width < 600 ? 4 : 5);
+
+export default function StripChart({ top, width, experiment, copy, marks, onMarks }: {
+  top: number;
   width: number;
   experiment: Experiment;
   copy: SpringCopy;
@@ -17,13 +20,17 @@ export default function StripChart({ width, experiment, copy, marks, onMarks }: 
   onMarks: (marks: Marks) => void;
 }) {
   const { t } = experiment;
-  const span = width < 600 ? 4 : 5;
+  const span = paperSpan(width);
   const height = span * PAPER_SPEED;
   const seconds = Array.from({ length: span + 1 }, (_, i) => Math.floor(t) - i).filter((s) => s >= 0);
-  const timeAt = (e: { clientY: number; currentTarget: EventTarget }) => t - (e.clientY - (e.currentTarget as Element).getBoundingClientRect().top) / PAPER_SPEED;
+  const timeAt = (e: { clientX: number; clientY: number; currentTarget: EventTarget }) => {
+    const matrix = (e.currentTarget as SVGGraphicsElement).getScreenCTM()!.inverse();
+    return t - new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix).y / PAPER_SPEED;
+  };
   return (
     <svg
-      className={marks ? "spring-chart measuring" : "spring-chart"}
+      className={marks ? "spring-chart measuring sx-grab" : "spring-chart"}
+      y={top}
       width={width}
       height={height}
       role="img"
@@ -31,6 +38,7 @@ export default function StripChart({ width, experiment, copy, marks, onMarks }: 
       onPointerDown={marks ? (e) => dragMarks(e, marks, timeAt, onMarks) : undefined}
       onPointerMove={marks ? (e) => dragMarks(e, marks, timeAt, onMarks) : undefined}
     >
+      <rect className="spring-paper" width={width} height={height} />
       {[-AMPLITUDE_MAX, -0.1, 0, 0.1, AMPLITUDE_MAX].map((x) => (
         <line key={x} className={x === 0 ? "spring-equilibrium" : "spring-grid"} x1={xToPx(width, x)} x2={xToPx(width, x)} y1={0} y2={height} />
       ))}

@@ -2,16 +2,21 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 const PATH = "/spring-oscillator";
-const block = (page: Page, n = 0) => page.getByRole("slider", { name: /振子 [甲乙丙]/ }).nth(n);
+const block = (page: Page, n = 0) => page.getByRole("slider", { name: /^振子 [甲乙丙]/ }).nth(n);
 const x = async (page: Page, n = 0) => Number(await block(page, n).getAttribute("aria-valuenow"));
 const time = async (page: Page) => Number((await page.locator(".spring-time").textContent())!.match(/([\d.]+) s/)![1]);
 const play = (page: Page) => page.locator(".spring-play");
 const step = (page: Page) => page.getByRole("button", { name: "前進 0.1 秒" });
-const graphs = (page: Page) => page.getByText("時間圖", { exact: true });
+const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: typeof name === "string" });
+const analysis = (page: Page) => button(page, "圖形與推導分析");
+const concepts = async (page: Page, tab?: RegExp) => {
+  await button(page, "認識物理量").click();
+  if (tab) await page.getByRole("group", { name: "物理量" }).getByRole("button", { name: tab }).click();
+};
 
 async function open(page: Page, query = "") {
   await page.goto(PATH + query);
-  await expect(block(page)).toBeVisible();
+  await expect(page.locator(".sx-mode")).toBeVisible();
   // hydration: the drawing takes its measured width
   await page.waitForLoadState("networkidle");
 }
@@ -20,9 +25,10 @@ async function center(page: Page, n = 0) {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2, box };
 }
 
-test("SP-19 opens paused with two oscillators and nothing to answer", async ({ page }) => {
+test("SP-19 opens paused in free exploration with two oscillators and nothing to answer @cross-browser @mobile", async ({ page }) => {
   await open(page);
-  await expect(page.getByRole("slider", { name: /振子/ })).toHaveCount(2);
+  await expect(button(page, "自由探索")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("slider", { name: /^振子/ })).toHaveCount(2);
   await expect(play(page)).toHaveText("播放");
   await expect(page.locator("input[required], input[type=radio]")).toHaveCount(0);
   expect(await x(page, 0)).toBeCloseTo(0.16, 3);
@@ -37,7 +43,7 @@ test("SP-03 amplitude does not change when the oscillators cross equilibrium", a
   expect(await x(page, 1)).toBeGreaterThan(0);
 });
 
-test("SP-07 a release at quarter speed continues at the hand's on-screen speed", async ({ page }) => {
+test("SP-07 a release at quarter speed continues at the hand's on-screen speed @cross-browser", async ({ page }) => {
   await open(page);
   await page.getByLabel("播放速率").selectOption("0.25");
   await play(page).click();
@@ -45,17 +51,32 @@ test("SP-07 a release at quarter speed continues at the hand's on-screen speed",
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();
   await page.mouse.move(start.x - 330, start.y, { steps: 5 });
-  await page.waitForTimeout(150);
-  const before = await x(page);
-  const t0 = Date.now();
-  for (let i = 1; i <= 12; i += 1) { await page.mouse.move(start.x - 330 + i * 4, start.y); await page.waitForTimeout(16); }
-  const handSpeed = (await x(page) - before) / ((Date.now() - t0) / 1000);
+  await page.waitForTimeout(250);
+  // the speed of the hand as the page saw it: positions and time stamps of the pointer events themselves, over the
+  // same last 80 ms before letting go that the spec names (§6). The harness cannot pace a steady hand, so a longer
+  // or shorter stretch would measure a different speed.
+  await page.evaluate(() => {
+    const seen: [string, number, number][] = [];
+    (window as unknown as { seen: typeof seen }).seen = seen;
+    for (const type of ["pointermove", "pointerup"]) window.addEventListener(type, (e) => seen.push([type, e.timeStamp, (e as PointerEvent).clientX]), true);
+  });
+  // small quick steps: several events inside the window in every browser, and slow enough that the release stays
+  // under the amplitude limit (SP-07 is about releases that are not capped)
+  for (let i = 1; i <= 30; i += 1) { await page.mouse.move(start.x - 330 + i * 3, start.y); await page.waitForTimeout(6); }
   await page.mouse.up();
-  const x0 = await x(page), w0 = Date.now();
-  await page.waitForTimeout(120);
-  const after = (await x(page) - x0) / ((Date.now() - w0) / 1000);
-  expect(after / handSpeed).toBeGreaterThan(0.75);
-  expect(after / handSpeed).toBeLessThan(1.25);
+  const seen = await page.evaluate(() => (window as unknown as { seen: [string, number, number][] }).seen);
+  const released = seen.find((e) => e[0] === "pointerup")![1];
+  const last = seen.filter((e) => e[0] === "pointermove" && released - e[1] <= 80);
+  const hand = (last.at(-1)![2] - last[0][2]) / ((last.at(-1)![1] - last[0][1]) / 1000); // px/s
+  // the model's release velocity (m/s of model time), back to on-screen px/s
+  const width = (await page.locator(".sx-scene > svg").boundingBox())!.width;
+  await page.getByText("初始條件 甲").click();
+  const v0 = Number(await page.getByLabel("初速度 v₀ (m/s)").inputValue());
+  const shown = v0 * ((width - 64) / 0.4) * 0.25;
+  expect(hand).toBeGreaterThan(50);
+  await expect(page.locator(".spring-status")).not.toContainText("振幅上限");
+  expect(shown / hand).toBeGreaterThan(0.9);
+  expect(shown / hand).toBeLessThan(1.1);
 });
 
 test("SP-08 holding still before letting go releases from rest", async ({ page }) => {
@@ -106,11 +127,12 @@ test("SP-09 and SP-10 repositioned while paused: no jump line, and the paper hea
 
 test("SP-11 and SP-12 scales stay fixed and overflow is marked", async ({ page }) => {
   await open(page);
-  await graphs(page).click();
+  await page.getByText("質量、彈力常數").click();
+  await page.getByRole("slider", { name: "彈力常數 k 甲" }).fill("40");
+  await analysis(page).click();
   const limits = () => page.locator(".spring-graphs").evaluateAll((all) => all.map((s) => s.getAttribute("data-limit")));
   await expect.poll(limits).toEqual(["0.2", "1", "5"]);
   await page.getByLabel("播放速率").selectOption("2");
-  await page.locator("fieldset input[type=range]").nth(1).fill("40");
   for (let i = 0; i < 6; i += 1) await step(page).click();
   expect(await limits()).toEqual(["0.2", "1", "5"]);
   await expect(page.locator(".spring-graphs").nth(1).getByText("超出刻度")).toBeVisible();
@@ -121,7 +143,7 @@ test("SP-11 and SP-12 scales stay fixed and overflow is marked", async ({ page }
 test("SP-13 the interval between two same-direction crossings is one period", async ({ page }) => {
   await open(page);
   for (let i = 0; i < 26; i += 1) await step(page).click();
-  await page.getByRole("button", { name: "量測 Δt" }).click();
+  await button(page, "量測 Δt").click();
   // crossings of 甲 going left: T/4 and 5T/4
   const T = 2 * Math.PI * Math.sqrt(0.4 / 12);
   await page.getByLabel("時間線甲").fill((T / 4).toFixed(2));
@@ -132,18 +154,26 @@ test("SP-13 the interval between two same-direction crossings is one period", as
   await expect(page.locator(".spring-measure")).toHaveCount(0);
 });
 
-test("SP-16 a share link restores the starting conditions; a bad one says so", async ({ page, context }) => {
+test("SP-16 a share link restores the starting conditions and the view; a bad one says so", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await open(page);
   await page.getByText("初始條件 甲").click();
   await page.getByLabel("初位移 x₀ (cm)").first().fill("10");
   await page.getByLabel("初速度 v₀ (m/s)").first().fill("0.5");
-  await page.getByRole("button", { name: "套用" }).first().click();
-  await page.getByRole("button", { name: "分享" }).click();
+  await button(page, "套用").click();
+  await button(page, "分享").click();
   const url = new URL(page.url());
   await open(page, url.search);
   expect(await x(page)).toBeCloseTo(0.1, 3);
   expect(await time(page)).toBe(0);
+  await concepts(page, /能量/);
+  await page.getByRole("slider", { name: "振幅 A" }).fill("0.15");
+  await button(page, "分享").click();
+  await open(page, new URL(page.url()).search);
+  await expect(button(page, "認識物理量")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("slider", { name: "振幅 A" })).toHaveValue("0.15");
+  await button(page, "自由探索").click();
+  expect(await x(page)).toBeCloseTo(0.1, 3);
   await open(page, "?s=broken");
   await expect(page.locator(".spring-status")).toContainText("已載入預設狀態");
 });
@@ -154,47 +184,171 @@ test("SP-17 keyboard: move, release, add, remove; explanation cards open", async
   await page.keyboard.press("ArrowLeft");
   await expect(block(page)).toHaveAttribute("aria-valuenow", "0.15");
   await page.keyboard.press("Space");
-  await page.getByRole("button", { name: "新增振子" }).press("Enter");
-  await expect(page.getByRole("slider", { name: /振子/ })).toHaveCount(3);
-  await page.getByRole("button", { name: "移除 丙" }).press("Enter");
-  await expect(page.getByRole("slider", { name: /振子/ })).toHaveCount(2);
-  await page.getByRole("button", { name: "？解說" }).press("Enter");
-  await page.getByRole("navigation", { name: "？解說" }).getByRole("button", { name: "週期" }).press("Enter");
-  await expect(page.getByText("這是本模型的結果")).toBeVisible();
+  await button(page, "新增振子").press("Enter");
+  await expect(page.getByRole("slider", { name: /^振子/ })).toHaveCount(3);
+  await button(page, "選取振子 丙").press("Enter");
+  await button(page, "移除 丙").press("Enter");
+  await expect(page.getByRole("slider", { name: /^振子/ })).toHaveCount(2);
+  await button(page, "解說").press("Enter");
+  await page.locator(".spring-table").getByRole("button", { name: /T \(s\)/ }).press("Enter");
+  await expect(page.getByRole("dialog", { name: "週期的說明" })).toContainText("這是本模型的結果");
+});
+
+test("equations link their sliders; a held quantity stays and the trend arrow goes away afterwards @cross-browser", async ({ page }) => {
+  await open(page);
+  await concepts(page, /週期/);
+  const m = page.getByRole("slider", { name: "質量 m" }), k = page.getByRole("slider", { name: "彈力常數 k" }), T = page.getByRole("slider", { name: "週期 T" });
+  await expect(m).toBeDisabled(); // m held by default
+  await expect(page.getByTestId("eq-T")).toContainText("1.147 s");
+  await T.fill("1.3");
+  await expect(m).toHaveValue("0.4");
+  expect(Number(await k.inputValue())).toBeLessThan(12);
+  // holding k through the symbol in the formula
+  await button(page, "固定彈力常數 k").first().click();
+  await expect(k).toBeDisabled();
+  await expect(m).toBeEnabled();
+  const held = await k.inputValue();
+  await m.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByTestId("trend-T").first()).toHaveAttribute("data-dir", "up");
+  await expect(k).toHaveValue(held);
+  await m.blur();
+  await expect(page.locator(".sx-trend")).toHaveCount(0);
+  // the lock beside a slider is the same hold
+  await button(page, "固定週期").click();
+  await expect(T).toBeDisabled();
+});
+
+test("force, velocity and energy equations agree with the model", async ({ page }) => {
+  await open(page);
+  await concepts(page, /彈力/);
+  await page.getByRole("slider", { name: "位移 x" }).fill("0.1");
+  await expect(page.getByTestId("eq-F")).toContainText("-1.20 N");
+  await expect(page.getByTestId("now-F")).toHaveText("-1.200 N");
+  await concepts(page, /能量/);
+  await page.getByRole("slider", { name: "振幅 A" }).fill("0.2");
+  await expect(page.getByTestId("eq-E")).toContainText("0.240 J");
+  const bar = async (n: string) => Number((await page.getByTestId(`bar-${n}`).textContent())!.match(/([\d.]+) J/)![1]);
+  expect(Math.abs((await bar("K")) + (await bar("U")) - (await bar("E")))).toBeLessThanOrEqual(0.0015);
+});
+
+test("the five quantity views play, step and keep their state across secondary views @cross-browser", async ({ page }) => {
+  await open(page);
+  await concepts(page);
+  for (const tab of [/位移/, /彈力/, /週期/, /速度/, /能量/]) {
+    await page.getByRole("group", { name: "物理量" }).getByRole("button", { name: tab }).click();
+    for (const panel of ["大小與關係比較", "圖形與推導分析"]) {
+      await button(page, panel).click();
+      await expect(page.locator(".sx-sub h2")).toContainText(panel);
+      await button(page, "返回").click();
+      await expect(button(page, panel)).toBeFocused();
+    }
+  }
+  const clock = page.getByTestId("clock-t");
+  await button(page, "重設時間").click();
+  await button(page, "前進 0.1 秒").click();
+  await expect(clock).toHaveText("0.10 s");
+  await button(page, /^播放$/).click();
+  await expect.poll(async () => parseFloat((await clock.textContent())!)).toBeGreaterThan(0.4);
+  await button(page, /^暫停$/).click();
+  const at = await clock.textContent();
+  await button(page, "自由探索").click();
+  await concepts(page);
+  await expect(clock).toHaveText(at!);
+});
+
+test("free exploration comparison, camera and settings", async ({ page }) => {
+  await open(page);
+  await button(page, "大小與關係比較").click();
+  await expect(page.locator(".sx-table tbody tr")).toHaveCount(2);
+  // the stages are redrawn at the sub view's own width: one unit of the drawing is one screen pixel
+  await expect.poll(() => page.locator(".sx-scene > svg").evaluate((s) => Math.abs((s as SVGSVGElement).viewBox.baseVal.width - s.getBoundingClientRect().width))).toBeLessThanOrEqual(1);
+  await button(page, "返回").click();
+  const svg = page.locator(".sx-scene > svg");
+  const home = await svg.getAttribute("viewBox");
+  await button(page, "放大").click();
+  expect(await svg.getAttribute("viewBox")).not.toBe(home);
+  await button(page, "回預設視角").click();
+  await expect(svg).toHaveAttribute("viewBox", home!);
+  await button(page, "全螢幕").click();
+  await button(page, "離開全螢幕").click();
+  await concepts(page, /位移/);
+  await button(page, "設定").click();
+  await page.getByRole("radio", { name: "度", exact: true }).check();
+  await expect(page.getByTestId("eq-x")).toContainText("°");
+});
+
+test("language switch keeps the state; reduced motion does not start by itself", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page);
+  await concepts(page, /能量/);
+  await page.getByRole("slider", { name: "振幅 A" }).fill("0.15");
+  await page.getByRole("link", { name: "English version" }).click();
+  await page.waitForURL(/\/en\/spring-oscillator\?s=/);
+  await expect(page.getByRole("slider", { name: "Amplitude A" })).toHaveValue("0.15");
+  await expect(page.getByTestId("model-version")).toHaveCount(1);
 });
 
 test("@a11y spring oscillator has no serious or critical axe violations, light and dark", async ({ page }) => {
+  test.setTimeout(180_000);
+  const scan = async (where: string) => {
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${where} ${v.id}: ${v.nodes[0].target}`)).toEqual([]);
+  };
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     await open(page);
-    await page.getByText("圖層", { exact: true }).click();
-    for (const box of await page.locator(".spring-layers input").all()) await box.check();
-    await graphs(page).click();
-    await page.getByRole("button", { name: "量測 Δt" }).click();
-    await page.getByRole("button", { name: "？解說" }).click();
-    const { violations } = await new AxeBuilder({ page }).analyze();
-    expect(violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id}: ${v.nodes[0].target}`)).toEqual([]);
+    for (const layer of ["速度向量", "加速度向量", "彈力向量", "能量條", "參考圓（斜看）"]) await button(page, layer).click();
+    await button(page, "量測 Δt").click();
+    await button(page, "解說").click();
+    await scan("explore");
+    await analysis(page).click();
+    await scan("analysis");
+    await button(page, "返回").click();
+    for (const tab of [/位移/, /週期/, /能量/]) {
+      await concepts(page, tab);
+      await scan(`${tab}`);
+    }
+    await button(page, "大小與關係比較").click();
+    await scan("compare");
   }
 });
 
-for (const [width, height] of [[1366, 768], [1280, 720], [390, 844], [360, 800]]) {
+for (const [width, height] of [[1366, 768], [1280, 720], [768, 1024], [390, 844], [360, 800]]) {
   test(`SP-18 ${width}×${height}: tracks and paper in the first screen, no horizontal overflow`, async ({ page }, info) => {
+    test.setTimeout(180_000);
     await page.setViewportSize({ width, height });
+    const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     for (const path of [PATH, `/en${PATH}`]) {
       await page.goto(path);
       await page.waitForLoadState("networkidle");
-      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+      expect(await overflow()).toBeLessThanOrEqual(0);
       const paper = (await page.locator(".spring-chart").boundingBox())!;
-      // desktop shows at least 3 s of paper (210 px); phones show its top edge
-      expect(paper.y + (width > 600 ? 210 : 20)).toBeLessThanOrEqual(height);
-      const small = await page.locator(".spring-lab button:visible, .spring-lab select:visible")
-        .evaluateAll((all) => all.filter((e) => e.getBoundingClientRect().height < 44).length);
-      expect(small).toBe(0);
-      await info.attach(`${width}-${path}`, { body: await page.screenshot(), contentType: "image/png" });
+      // wide screens show at least 3 s of paper (210 px); phones show its top edge
+      expect(paper.y + (width > 1000 ? 210 : 20)).toBeLessThanOrEqual(height);
+      // 0.1 px: scrolled layouts report 43.9999 for a 2.75rem box
+      const small = () => page.locator(".spring-lab button:visible, .spring-lab select:visible")
+        .evaluateAll((all) => all.filter((e) => e.getBoundingClientRect().height < 43.9).map((e) => `${Math.round(e.getBoundingClientRect().height)} ${e.getAttribute("aria-label") ?? e.textContent} .${e.className} <${e.parentElement!.className}`));
+      expect(await small()).toEqual([]);
+      await info.attach(`${width}-explore-${path}`, { body: await page.screenshot(), contentType: "image/png" });
+      await page.locator(".sx-mode button").first().click();
+      for (let n = 0; n < 5; n += 1) {
+        await page.locator(".sx-concepts button").nth(n).click();
+        expect(await overflow()).toBeLessThanOrEqual(0);
+        expect(await small()).toEqual([]);
+        await info.attach(`${width}-concept${n}-${path}`, { body: await page.screenshot(), contentType: "image/png" });
+      }
     }
+    // text at 200 %
     await page.goto(PATH);
     await page.waitForLoadState("networkidle");
     await page.addStyleTag({ content: "html { font-size: 200%; }" });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    expect(await overflow()).toBeLessThanOrEqual(0);
+    await page.locator(".sx-mode button").first().click();
+    for (let n = 0; n < 5; n += 1) {
+      await page.locator(".sx-concepts button").nth(n).click();
+      expect(await overflow()).toBeLessThanOrEqual(0);
+    }
+    await info.attach(`${width}-200`, { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
   });
 }
