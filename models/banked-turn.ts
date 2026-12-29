@@ -1,5 +1,5 @@
 /** Banked-turn state: the five independent quantities, their teaching ranges, the clock and the lockable relations. */
-import { GRAVITY, evaluateBank, type BankState } from "../lib/science/bankedTurn.ts";
+import { GRAVITY, designSpeed, evaluateBank, type BankState } from "../lib/science/bankedTurn.ts";
 
 export const RANGES = {
   r: { min: 20, max: 300, step: 1 },
@@ -29,10 +29,27 @@ export function withSetup(setup: Setup, change: Partial<Setup>): Setup {
     const x = change[k];
     if (typeof x === "number" && Number.isFinite(x)) next[k] = Math.min(RANGES[k].max, Math.max(RANGES[k].min, x));
   }
+  // v₀ is irrational and the speed control moves in steps: a speed set within half a step of v₀ means v₀,
+  // otherwise a frictionless road could never be driven. Only a change of the speed alone is snapped.
+  if (change.v !== undefined && Object.keys(change).length === 1) {
+    const v0 = designSpeed(next.r, rad(next.theta));
+    if (v0 <= RANGES.v.max && Math.abs(next.v - v0) <= RANGES.v.step / 2) next.v = v0;
+  }
   return next;
 }
 
 export const evaluate = (s: Setup): BankState => evaluateBank({ r: s.r, theta: rad(s.theta), mu: s.mu, v: s.v, m: s.m });
+
+/** The same road driven at its design speed. */
+export const designed = (s: Setup): Setup => ({ ...s, v: evaluate(s).designSpeed });
+
+/** Each mode keeps its own experiment. A shared link fills its mode; the design-speed page is always driven at v₀. */
+export function initialSetups(shared: { mode: "concepts" | "explore"; tab: string; setup: Setup } | null) {
+  const setups = { explore: DEFAULT_SETUP, concepts: DEFAULT_SETUP };
+  if (shared) setups[shared.mode] = shared.setup;
+  if (shared?.tab === "design") setups.concepts = designed(setups.concepts);
+  return setups;
+}
 
 /* ── Clock. Phase is accumulated, so changing v or r never makes the car jump. ── */
 export interface Clock { t: number; phase: number }
@@ -95,11 +112,11 @@ export function relationRange(rel: Relation, at: Triple, held: Slot, changed: Sl
     // v₀ = 0 (θ = 0) or a = 0 (v = 0): w is pinned at zero, u is free
     return changed === "u" ? U : null;
   }
-  // w grows with u when y is held, in both relations
-  const wLo = solveW[rel](U[0], at.y), wHi = solveW[rel](U[1], at.y);
-  const range: Range = [clamp(wLo, W), clamp(wHi, W)];
+  // with y held, w rises with u (acceleration) or falls with it (bank angle for a given v₀): sort both ranges
+  const sorted = (a: number, b: number): Range => [Math.min(a, b), Math.max(a, b)];
+  const range = sorted(clamp(solveW[rel](U[0], at.y), W), clamp(solveW[rel](U[1], at.y), W));
   if (changed === "w") return range[1] - range[0] < 1e-12 ? null : range;
-  return [clamp(solveU[rel](range[0], at.y), U), clamp(solveU[rel](range[1], at.y), U)];
+  return sorted(clamp(solveU[rel](range[0], at.y), U), clamp(solveU[rel](range[1], at.y), U));
 }
 
 /** Apply `target` to `changed` with `held` kept. Returns the setup change, or null if nothing may move. */

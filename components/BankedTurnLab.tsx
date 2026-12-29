@@ -6,14 +6,14 @@ import { Forces, Limits, Lockable, Quantity, useHolds, type Change } from "@/com
 import { Analysis, Compare } from "@/components/banked-turn/Secondary";
 import SpeedBand from "@/components/banked-turn/SpeedBand";
 import BankStage from "@/components/banked-turn/Stage";
-import { ms, situation } from "@/components/banked-turn/text";
+import { kN, ms, situation } from "@/components/banked-turn/text";
 import PeriodicShell from "@/components/periodic/PeriodicShell";
 import TimeBar, { usePlayLoop } from "@/components/periodic/TimeBar";
 import { Note, Term } from "@/components/periodic/explain";
 import { SecondaryNav, SubView, useSecondary } from "@/components/spring-oscillator/ported/secondary";
 import type { Locale } from "@/lib/i18n";
 import { BANK_MODEL_VERSION } from "@/lib/science/bankedTurn";
-import { DEFAULT_SETUP, RATES, START, STEP_SECONDS, advance, evaluate, withSetup, type Clock, type Setup } from "@/models/banked-turn";
+import { DEFAULT_SETUP, RATES, START, STEP_SECONDS, advance, designed, evaluate, initialSetups, withSetup, type Clock, type Setup } from "@/models/banked-turn";
 import { DEFAULT_LAYERS, LAYERS, TABS, decodeBankShare, encodeBankShare, type Layer, type Mode, type Tab } from "@/models/banked-turn-serialization";
 
 const REFERENCES = [
@@ -22,7 +22,6 @@ const REFERENCES = [
 ] as const;
 
 type Relation = "forces" | "design" | "accel" | "range";
-const designed = (s: Setup): Setup => ({ ...s, v: evaluate(s).designSpeed });
 
 export default function BankedTurnLab({ locale = "zh-TW", share }: { locale?: Locale; share?: string | string[] }) {
   const tr = <T,>(zh: T, en: T) => (locale === "en" ? en : zh);
@@ -31,7 +30,7 @@ export default function BankedTurnLab({ locale = "zh-TW", share }: { locale?: Lo
   const [tab, setTab] = useState<Tab>(shared?.tab ?? "accel");
   const [relation, setRelation] = useState<Relation>("forces");
   // each mode keeps its own experiment
-  const [setups, setSetups] = useState<Record<Mode, Setup>>(() => ({ explore: DEFAULT_SETUP, concepts: DEFAULT_SETUP, ...(shared ? { [shared.mode]: shared.setup } : {}) }));
+  const [setups, setSetups] = useState<Record<Mode, Setup>>(() => initialSetups(shared));
   const [layers, setLayers] = useState<Layer[]>(shared?.layers ?? DEFAULT_LAYERS);
   const [clock, setClock] = useState<Clock>(START);
   const [playing, setPlaying] = useState(false);
@@ -75,7 +74,7 @@ export default function BankedTurnLab({ locale = "zh-TW", share }: { locale?: Lo
         <TimeBar playing={running} onPlay={(p) => setPlaying(p && state.feasible)} t={clock.t} onStep={(d) => step(d * STEP_SECONDS)} stepSize={`${STEP_SECONDS} s`} canStepBack
           onRestart={() => { setPlaying(false); setClock(START); }} rate={rate} rates={RATES} onRate={setRate} />
       </fieldset>
-      {!state.feasible && <p className="sx-muted" data-testid="no-play">{tr("無法維持圓周運動，播放已停用。", "The circle cannot be maintained; playback is off.")}</p>}
+      {!state.feasible && <p className="sx-muted" data-testid="no-play">{setup.v === 0 ? tr("車速為零，沒有圓周運動可播放。", "The speed is zero: there is no circular motion to play.") : tr("無法維持圓周運動，播放已停用。", "The circle cannot be maintained; playback is off.")}</p>}
     </>
   );
 
@@ -108,7 +107,7 @@ export default function BankedTurnLab({ locale = "zh-TW", share }: { locale?: Lo
     friction: (
       <>
         {q("v")}{toDesign}
-        <dl className="sx-now"><div><dt>{tr("理想車速 v₀", "design speed v₀")}</dt><dd>{ms(state.designSpeed)}</dd></div><div><dt>{tr("摩擦力 f（上坡為正）", "friction f (up-slope +)")}</dt><dd data-testid="friction-value">{(state.friction / 1000).toFixed(2)} kN{state.feasible ? "" : tr("（所需）", " (required)")}</dd></div></dl>
+        <dl className="sx-now"><div><dt>{tr("理想車速 v₀", "design speed v₀")}</dt><dd>{ms(state.designSpeed)}</dd></div><div><dt>{setup.theta === 0 ? tr("摩擦力 f（向外為正）", "friction f (outward +)") : tr("摩擦力 f（上坡為正）", "friction f (up-slope +)")}</dt><dd data-testid="friction-value">{kN(state.friction)}{state.feasible ? "" : tr("（所需）", " (required)")}</dd></div></dl>
         <p><Term k="friction">{tr("靜摩擦力", "Static friction")}</Term>　<Term k="normal">{tr("正向力", "Normal force")}</Term></p>
         <Note>{tr("慢慢把車速從 v₀ 調低再調高：摩擦力先沿坡向上、歸零、再沿坡向下。", "Move the speed below and above v₀: friction points up the slope, vanishes, then points down.")}</Note>
       </>
@@ -167,6 +166,7 @@ export default function BankedTurnLab({ locale = "zh-TW", share }: { locale?: Lo
             <div className="sx-main">
               <BankStage setup={setup} state={state} phase={clock.phase} layers={layers} onChange={change} bar={time} />
               <p className={`bank-situation${state.feasible ? "" : " is-out"}`} role="status" data-testid="situation" data-kind={state.kind}>{situation(state, setup.theta, tr)}</p>
+              <p className="sx-muted bank-note" data-testid="scale-note">{tr("示意圖：角度與力的方向正確；彎道半徑經過壓縮，路寬與車身放大。", "Schematic: angles and force directions are true; the radius is compressed, road width and car are enlarged.")}</p>
               {time}
               <SpeedBand v={setup.v} state={state} label={tr("可行速率帶", "Feasible speed band")} onSpeed={follows ? undefined : (v) => change({ v })} />
               {layerToggles}

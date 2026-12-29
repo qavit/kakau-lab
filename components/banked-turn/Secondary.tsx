@@ -49,9 +49,9 @@ export function Analysis({ setup }: { setup: Setup }) {
   const state = evaluate(setup);
   const span = Math.max(1, Math.abs(state.friction / state.weight) * 1.1, setup.mu * 1.3);
   const X = (v: number) => 60 + (v / V) * 520;
-  const Y = (f: number) => 170 - (Math.max(-span, Math.min(span, f)) / span) * 150;
+  // not clamped: what leaves the plot is clipped, so the envelope never draws a false plateau
+  const Y = (f: number) => 170 - (f / span) * 150;
   const path = (pick: (p: (typeof points)[number]) => number) => points.map((p, i) => `${i ? "L" : "M"}${X(p.v).toFixed(1)} ${Y(pick(p)).toFixed(1)}`).join("");
-  const inside = points.filter((p) => Math.abs(p.f) <= span);
   const feasible = points.filter((p) => p.ok).map((p, i) => `${i ? "L" : "M"}${X(p.v).toFixed(1)} ${Y(p.f).toFixed(1)}`).join("");
   const limits = speedLimits(setup.r, theta, setup.mu);
   return (
@@ -63,9 +63,12 @@ export function Analysis({ setup }: { setup: Setup }) {
           <line x1="60" x2="60" y1="15" y2="325" className="bank-axis" />
           {[10, 20, 30, 40, 50, 60].map((v) => <text key={v} x={X(v)} y={Y(0) + 16} textAnchor="middle" className="bank-tick">{v}</text>)}
           {[-span, span].map((f) => <text key={f} x="54" y={Y(f) + 4} textAnchor="end" className="bank-tick">{f.toFixed(1)}</text>)}
-          <path d={path((p) => p.lim)} className="bank-envelope" /><path d={path((p) => -p.lim)} className="bank-envelope" />
-          <path d={inside.map((p, i) => `${i ? "L" : "M"}${X(p.v).toFixed(1)} ${Y(p.f).toFixed(1)}`).join("")} className="bank-need" />
-          <path d={feasible} className="bank-feasible" />
+          <clipPath id="bank-plot"><rect x="60" y="15" width="520" height="310" /></clipPath>
+          <g clipPath="url(#bank-plot)">
+            <path d={path((p) => p.lim)} className="bank-envelope" /><path d={path((p) => -p.lim)} className="bank-envelope" />
+            <path d={path((p) => p.f)} className="bank-need" />
+            <path d={feasible} className="bank-feasible" />
+          </g>
           {state.designSpeed <= V && <circle cx={X(state.designSpeed)} cy={Y(0)} r="5" className="bank-zero" />}
           <line x1={X(setup.v)} x2={X(setup.v)} y1="15" y2="325" className="bank-cursor" />
           <text x="580" y="335" textAnchor="end" className="bank-tick">v (m/s)</text>

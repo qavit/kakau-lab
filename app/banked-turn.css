@@ -49,3 +49,4 @@ html[data-mode="dark"] .sx.bank-lab { --q-normal: #4ade9f; --q-gravity: #d5dee6;
 .sx .sx-figure > svg.bank-graph { max-width: 52rem; margin: 0 auto; }
 /* phone: the camera buttons sit in one row along the bottom, so they do not stand over the car on the right */
 @media (max-width: 36rem) { .sx .bank-stage .s3-tools { display: flex; } .sx .bank-stage .s3-body { height: 52dvh; } }
+.bank-note { margin: 0; font-size: .8125rem; }

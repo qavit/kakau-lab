@@ -1,5 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { DEFAULT_SETUP } from "../../models/banked-turn";
+import { encodeBankShare } from "../../models/banked-turn-serialization";
 
 const PATH = "/banked-turn";
 const slider = (page: Page, name: string) => page.getByRole("slider", { name, exact: true });
@@ -343,4 +345,36 @@ test("phone: 200% text does not overflow sideways @mobile", async ({ page }) => 
     await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
     await noOverflow(page);
   }
+});
+
+test("review: locked v₀ leaves the angle free, the substitution is true, and the layers and notes are there", async ({ page }) => {
+  await open(page);
+  await relation(page, "理想車速").click();
+  await button(page, "固定理想車速 v₀").click();
+  await expect(bank(page)).toBeEnabled();
+  expect(Number(await bank(page).getAttribute("min"))).toBeLessThan(6);
+  expect(Number(await bank(page).getAttribute("max"))).toBe(45);
+  await expect(page.getByTestId("eq-design")).toContainText("× 9.80665 × tan 20.0°");
+  await expect(page.getByTestId("scale-note")).toContainText("半徑經過壓縮");
+  await expect(stage(page).locator('[data-label="a"]')).toBeHidden();
+  await page.getByRole("group", { name: "圖層" }).getByRole("button", { name: "加速度" }).click();
+  await expect(stage(page).locator('[data-label="a"]')).toBeVisible();
+  await button(page, "圖形與推導分析").click();
+  await expect(page.locator(".bank-envelope").first().locator("xpath=..")).toHaveAttribute("clip-path", "url(#bank-plot)");
+});
+
+test("review: at r = 300 the car stays on the stage in every view, and a shared design-speed link opens at v₀", async ({ page }) => {
+  await open(page);
+  await radius(page).fill("300");
+  const box = (await stage(page).boundingBox())!;
+  for (const view of ["俯視", "斜視", "側視", "跟車", "徑向截面"]) {
+    await button(page, view).click();
+    await expect.poll(async () => {
+      const p = await project(page, "car");
+      return p.x > box.x && p.x < box.x + box.width && p.y > box.y && p.y < box.y + box.height;
+    }, { message: view }).toBe(true);
+  }
+  const share = encodeBankShare({ setup: { ...DEFAULT_SETUP, v: 30 }, mode: "concepts", tab: "design", layers: ["forces"] });
+  await open(page, `?s=${encodeURIComponent(share)}`);
+  await expect(situation(page)).toHaveAttribute("data-kind", "design");
 });

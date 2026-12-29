@@ -5,9 +5,9 @@ import { useT } from "@/components/circular-motion/explore/locale";
 import { useTrend } from "@/components/spring-oscillator/ported/operation";
 import { Frac, ParamSlider, Sym, fmt, sign } from "@/components/spring-oscillator/ported/parts";
 import { typeset } from "@/components/spring-oscillator/ported/typeset";
-import { GRAVITY, type BankState } from "@/lib/science/bankedTurn";
-import { RANGES, rad, relationRange, relationSolve, triple, type Relation, type Setup, type Slot } from "@/models/banked-turn";
-import { kN, ms, topSpeed } from "./text";
+import type { BankState } from "@/lib/science/bankedTurn";
+import { RANGES, relationRange, relationSolve, triple, type Relation, type Setup, type Slot } from "@/models/banked-turn";
+import { designSubstitution, kN, ms, topSpeed } from "./text";
 
 export type Change = (change: Partial<Setup>) => void;
 export type Holds = Record<Relation, Slot>;
@@ -62,7 +62,7 @@ export function Lockable({ relation, setup, onChange, holds, setHolds }: { relat
     <div className="sx-equation" role="group" aria-label={relation === "design" ? tr("理想車速", "Design speed") : tr("向心加速度", "Centripetal acceleration")}>
       {relation === "design" ? <>
         <p className="sx-formula-main">tan&#8201;{sym("w")}<i>=</i><Frac top={<>{sym("y", "v₀")}<sup>2</sup></>} bottom={<>{sym("u")}<var className="sx-sym">g</var></>} /></p>
-        <p className="sx-subst" data-testid="eq-design"><b>v₀ = {typeset(ms(at.y))}</b> {sign(at.y, Math.sqrt(GRAVITY * r("u") * Math.tan(rad(r("w")))), 1)} √({n("u")} × 9.81 × tan {n("w")}°)</p>
+        <p className="sx-subst" data-testid="eq-design"><b>v₀ = {typeset(ms(at.y))}</b> {designSubstitution(at.y, at.u, at.w)}</p>
       </> : <>
         <p className="sx-formula-main">{sym("y")}<i>=</i><Frac top={<>{sym("w")}<sup>2</sup></>} bottom={sym("u")} /></p>
         <p className="sx-subst" data-testid="eq-accel"><b>{show("a", at.y)}</b> {sign(at.y, r("w") ** 2 / r("u"), 2)} ({n("w")} m/s)² / ({n("u")} m)</p>
@@ -81,14 +81,15 @@ export function Forces({ setup, state }: { setup: Setup; state: BankState }) {
   const theta = () => sym("theta", "theta", "θ", tr("傾角", "Bank angle"));
   const a = () => <Frac top={<>{sym("v", "v", "v", tr("車速", "Speed"))}<sup>2</sup></>} bottom={sym("r", "R", "r", tr("彎道半徑", "Curve radius"))} />;
   const g = <var className="sx-sym">g</var>;
-  const need = state.feasible ? "" : tr("所需 ", "required ");
+  const need = state.feasible ? "" : tr("所需", "required ");
+  const positive = setup.theta === 0 ? tr("向外為正", "outward positive") : tr("沿坡向上為正", "up-slope positive");
   const line = (testId: string, label: ReactNode, value: string) => <p className="sx-subst" data-testid={testId}>{label} <b>{value}</b></p>;
   return (
     <div className="sx-equation bank-forces" role="group" aria-label={tr("受力", "Forces")}>
       <p className="sx-formula-main">{sym("N", "N", "N", tr("正向力", "Normal force"))}<i>=</i>{m()}<i>(</i>{g}&#8201;cos&#8201;{theta()}<i>+</i>{a()}sin&#8201;{theta()}<i>)</i></p>
       {line("eq-N", <>{need}{tr("正向力 N", "normal force N")}</>, kN(state.normal))}
       <p className="sx-formula-main">{sym("f", "f", "f", tr("摩擦力", "Friction"))}<i>=</i>{m()}<i>(</i>{g}&#8201;sin&#8201;{theta()}<i>−</i>{a()}cos&#8201;{theta()}<i>)</i></p>
-      {line("eq-f", <>{need}{tr("摩擦力 f（沿坡向上為正）", "friction f (up-slope positive)")}</>, kN(state.friction))}
+      {line("eq-f", <>{need}{tr("摩擦力 f", "friction f")}{tr(`（${positive}）`, ` (${positive})`)}</>, kN(state.friction))}
       {line("eq-fmax", <>{tr("上限 μs·N", "limit μs·N")}</>, kN(state.frictionMax))}
       {line("eq-net", <>{need}{tr("水平合力 mv²/r", "horizontal resultant mv²/r")}</>, kN(state.resultant))}
     </div>

@@ -1,13 +1,28 @@
-import type { BankState } from "@/lib/science/bankedTurn";
 import type { Pick } from "@/components/circular-motion/explore/locale";
+import { GRAVITY, TOLERANCE, type BankState } from "../../lib/science/bankedTurn.ts";
 
-export const kN = (newtons: number) => `${(Math.abs(newtons) < 5 ? 0 : newtons / 1000).toFixed(2)} kN`;
+/** Zero by the same tolerance that the model uses to call a speed the design speed. */
+export const isZeroForce = (newtons: number, weight: number) => Math.abs(newtons) <= TOLERANCE * weight;
+/** A force too small for two decimals of a kilonewton is not printed as zero. */
+export const kN = (newtons: number) => {
+  const size = Math.abs(newtons);
+  if (size < 1e-4) return "0.00 kN";
+  return size < 5 ? "<0.01 kN" : `${(newtons / 1000).toFixed(2)} kN`;
+};
+/** v₀ = √(r g tan θ) with the numbers as printed; "≈" when rounding them changes the printed result. */
+export function designSubstitution(v0: number, r: number, theta: number) {
+  const rs = r.toFixed(0), ts = theta.toFixed(1);
+  const printed = Math.sqrt(GRAVITY * Number(rs) * Math.tan((Number(ts) * Math.PI) / 180));
+  return `${printed.toFixed(2) === v0.toFixed(2) ? "=" : "≈"} √(${rs} × ${GRAVITY} × tan ${ts}°)`;
+}
 export const ms = (v: number) => `${v.toFixed(2)} m/s`;
 export const topSpeed = (vMax: number | null, tr: Pick) => (vMax === null ? tr("無上限（此模型）", "no upper limit (in this model)") : ms(vMax));
 
 /** What the state means, in words. The same sentence serves the page and the screen reader. */
 export function situation(state: BankState, thetaDeg: number, tr: Pick): string {
   if (!state.feasible) {
+    if (state.acceleration === 0) return tr("靜摩擦力不足：停著的車停不住，會沿坡向內側下滑。圖中 N、f 是「若要停住所需」的值。", "Not enough static friction: the parked car cannot stay put and slides down the slope, towards the inside. N and f shown are the values needed to hold it.");
+    if (thetaDeg === 0) return tr("無法維持此圓周運動：摩擦力不足，車會向彎道外側滑出。圖中 N、f 是「若要維持圓周所需」的值。", "This circle cannot be maintained: not enough friction, the car would slide outwards. N and f shown are the values that would be required.");
     return state.kind === "slides-down"
       ? tr("無法維持此圓周運動：摩擦力不足，車會沿坡向內側下滑。圖中 N、f 是「若要維持圓周所需」的值。", "This circle cannot be maintained: not enough friction, the car would slide down the slope, inwards. N and f shown are the values that would be required.")
       : tr("無法維持此圓周運動：摩擦力不足，車會沿坡向外側滑出。圖中 N、f 是「若要維持圓周所需」的值。", "This circle cannot be maintained: not enough friction, the car would slide up the slope, outwards. N and f shown are the values that would be required.");
@@ -20,6 +35,6 @@ export function situation(state: BankState, thetaDeg: number, tr: Pick): string 
     : tr("比理想車速快：摩擦力沿坡向下（朝彎道內側），防止外滑。", "Faster than the design speed: friction points down the slope (inwards) and stops a slide outwards.");
 }
 export const frictionDirection = (state: BankState, thetaDeg: number, tr: Pick) =>
-  Math.abs(state.friction) < 5 ? tr("零", "zero")
-    : state.friction > 0 ? tr("沿坡向上", "up the slope")
-    : thetaDeg === 0 ? tr("指向圓心", "to the centre") : tr("沿坡向下", "down the slope");
+  isZeroForce(state.friction, state.weight) ? tr("零", "zero")
+    : thetaDeg === 0 ? (state.friction > 0 ? tr("向外", "outwards") : tr("指向圓心", "to the centre"))
+    : state.friction > 0 ? tr("沿坡向上", "up the slope") : tr("沿坡向下", "down the slope");
