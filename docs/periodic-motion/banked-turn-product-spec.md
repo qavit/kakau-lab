@@ -2,7 +2,7 @@
 
 適用：`/banked-turn`、`/en/banked-turn`。Registry：編號 16，`published`／`prototype`／`unlisted`，兩頁 `noindex`，不在 sitemap、目錄與首頁。模型版本 `bank-static-1`。
 
-依 [共通互動設計規格](../lab-interaction-patterns.md)；科學規格為 `kakau-lab-specs` 的 M03。
+依 [共通互動設計規格](../lab-interaction-patterns.md)；科學規格為 `kakau-lab-specs` 的 M03。驗證紀錄與差異：[稽核](../audits/banked-turn-20261229.md)。
 
 ## 1. 模型與限制
 
