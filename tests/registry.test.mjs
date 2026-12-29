@@ -16,15 +16,15 @@ test("registry numbers are unique", () => {
   assert.equal(new Set(numbers).size, numbers.length);
 });
 
-test("registry numbers 01 through 12 are all present", () => {
+test("registry numbers 01 through 13 are all present", () => {
   const numbers = new Set(labRegistry.map((lab) => lab.number));
-  for (let n = 1; n <= 12; n += 1) {
+  for (let n = 1; n <= 13; n += 1) {
     assert.ok(numbers.has(String(n).padStart(2, "0")), `missing number ${n}`);
   }
 });
 
-test("inventory holds labs 01-12 plus the uncatalogued FBD", () => {
-  assert.equal(labRegistry.length, 13);
+test("inventory holds labs 01-13 plus the uncatalogued FBD", () => {
+  assert.equal(labRegistry.length, 14);
   const fbd = labRegistry.find((lab) => lab.id === "fbd");
   assert.ok(fbd);
   assert.equal(fbd.number, undefined);
@@ -46,6 +46,7 @@ test("maturity and visibility matrix is exact", () => {
     "hydrogen-atom": "prototype/unlisted",
     "doppler-effect": "prototype/unlisted",
     "uniform-circular-motion": "prototype/unlisted",
+    "spring-oscillator": "prototype/unlisted",
     fbd: "prototype/unlisted",
   });
 });
@@ -55,7 +56,7 @@ test("catalogLabs selects exactly the five public non-prototype labs in product 
     catalogLabs().map((lab) => lab.id),
     ["solar-sphere", "standard-atmosphere-profile", "projectile-motion", "two-source-interference", "electrostatics"],
   );
-  const excluded = ["magnetic-field-superposition", "planetary-wind-systems", "valley-bedding", "coriolis-effect", "hydrogen-atom", "doppler-effect", "uniform-circular-motion", "fbd"];
+  const excluded = ["magnetic-field-superposition", "planetary-wind-systems", "valley-bedding", "coriolis-effect", "hydrogen-atom", "doppler-effect", "uniform-circular-motion", "spring-oscillator", "fbd"];
   assert.deepEqual(unlistedLabs().map((lab) => lab.id).sort(), [...excluded].sort());
 });
 
