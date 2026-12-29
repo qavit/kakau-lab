@@ -402,8 +402,11 @@ html[data-mode="dark"] .sx { --q-velocity: #5cc2ff; --q-acceleration: #ff7fa0; -
 .spring-vector.force :is(line, path) { stroke: #ff9f45; }
 .spring-vector.force line { stroke-width: 5; }
 .spring-vector.force text { fill: #ff9f45; }
-.spring-circle ellipse, .spring-circle line { fill: none; stroke: var(--lc-muted); stroke-width: 1; stroke-dasharray: 2 3; pointer-events: none; }
-.spring-circle circle { fill: var(--lc-muted); pointer-events: none; }
+.spring-circle { pointer-events: none; }
+.spring-circle .rim, .spring-circle .radius, .spring-circle .axis, .spring-circle .projection { fill: none; stroke: var(--lc-muted); stroke-width: 1.5; }
+.spring-circle .radius { stroke: var(--lc-text); }
+.spring-circle .axis { stroke-width: 1; opacity: .35; }
+.spring-circle .projection { stroke-width: 1; stroke-dasharray: 2 4; }
 .sx-svg-label { font-size: 15px; font-weight: 700; paint-order: stroke; stroke: #081c2c; stroke-width: 3px; }
 
 /* ── spring layout ────────────────────────────────────────────────────── */

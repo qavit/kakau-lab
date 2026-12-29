@@ -293,7 +293,7 @@ test("@a11y spring oscillator has no serious or critical axe violations, light a
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     await open(page);
-    for (const layer of ["速度向量", "加速度向量", "彈力向量", "能量條", "參考圓（斜看）"]) await button(page, layer).click();
+    for (const layer of ["速度向量", "加速度向量", "彈力向量", "能量條", "參考圓"]) await button(page, layer).click();
     await button(page, "量測 Δt").click();
     await button(page, "解說").click();
     await scan("explore");
@@ -333,3 +333,14 @@ for (const [width, height] of [[1366, 768], [1280, 720], [768, 1024], [390, 844]
     await info.attach(`${width}-200`, { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
   });
 }
+
+test("the reference circle is a true circle of radius A with its point below the block", async ({ page }) => {
+  await open(page);
+  await button(page, "參考圓").click();
+  const circle = page.getByTestId("reference-circle");
+  const rim = circle.locator(".rim").first();
+  await expect.poll(async () => { const box = (await rim.boundingBox())!; return Math.abs(box.width - box.height); }).toBeLessThan(1);
+  const glyph = (await circle.locator(".spring-glyph").first().boundingBox())!;
+  const block = (await page.locator(".spring-block rect").first().boundingBox())!;
+  expect(Math.abs(glyph.x + glyph.width / 2 - (block.x + block.width / 2))).toBeLessThan(1);
+});
