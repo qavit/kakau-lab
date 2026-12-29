@@ -1,3 +1,10 @@
+/* Canvas palettes of the periodic-motion pages: light colour, dark colour and greyscale. Drawings use --st-* only;
+ * components/stage3d/palette.ts maps the same names onto the 3D materials. In greyscale a quantity is told apart
+ * by line style, grey level and its letter. */
+.sx { --st-solid: #93a1b0; --st-disk: #c9a771; --st-disktop: #dcbb89; --st-diskline: #8a6334; --st-ice: #8fd8ee; --st-wood: #f2a33a; --st-rubber: #ef6a7a; --st-bg: #ffffff; --st-panel: #f1f3f6; --st-ink: #16181d; --st-mute: #5b6470; --st-grid: #e2e6eb; --st-control: #6b7280; --st-ground: #e9eef3; --st-selected: #dbeaf1; --st-white: #16181d; --st-angle: #17707c; --st-v: #0a6fb8; --st-a: #b4235a; --st-f: #a34f00; --st-t: #5b34c4; --st-w: #7a5c00; --st-k: #46650a; --st-n: #00714a; --st-l: #46535e; --st-h: #6f5510; --st-net: #8e2a8e; --st-gravity: #46535e; --st-guide: #5b6470; --st-road: #9dabba; --st-bank: #ccd7e1; --st-car: #7d8fa0; }
+@media (prefers-color-scheme: dark) { html:not([data-mode]) .sx { --st-solid: #e8f1f7; --st-disk: #c9a771; --st-disktop: #dcbb89; --st-diskline: #8a6334; --st-ice: #8fd8ee; --st-wood: #f2a33a; --st-rubber: #ef6a7a; --st-bg: #081c2c; --st-panel: #0d2b41; --st-ink: #e8f1f6; --st-mute: #9db4c4; --st-grid: #1f3d55; --st-control: #6f8ea3; --st-ground: #14324a; --st-selected: #173f55; --st-white: #ffffff; --st-angle: #9bd7dd; --st-v: #5cc2ff; --st-a: #ff7fa0; --st-f: #ff9f45; --st-t: #c3a6ff; --st-w: #ffd60a; --st-k: #b5e655; --st-n: #4ade9f; --st-l: #cfdbe4; --st-h: #d9c38c; --st-net: #f08cf0; --st-gravity: #d5dee6; --st-guide: #8fb3c9; --st-road: #44586a; --st-bank: #24415a; --st-car: #c9d6e0; } }
+html[data-mode="dark"] .sx { --st-solid: #e8f1f7; --st-disk: #c9a771; --st-disktop: #dcbb89; --st-diskline: #8a6334; --st-ice: #8fd8ee; --st-wood: #f2a33a; --st-rubber: #ef6a7a; --st-bg: #081c2c; --st-panel: #0d2b41; --st-ink: #e8f1f6; --st-mute: #9db4c4; --st-grid: #1f3d55; --st-control: #6f8ea3; --st-ground: #14324a; --st-selected: #173f55; --st-white: #ffffff; --st-angle: #9bd7dd; --st-v: #5cc2ff; --st-a: #ff7fa0; --st-f: #ff9f45; --st-t: #c3a6ff; --st-w: #ffd60a; --st-k: #b5e655; --st-n: #4ade9f; --st-l: #cfdbe4; --st-h: #d9c38c; --st-net: #f08cf0; --st-gravity: #d5dee6; --st-guide: #8fb3c9; --st-road: #44586a; --st-bank: #24415a; --st-car: #c9d6e0; }
+html[data-mode="mono"] .sx { --st-solid: #9a9a9a; --st-disk: #c6c6c6; --st-disktop: #dadada; --st-diskline: #6e6e6e; --st-ice: #e8e8e8; --st-wood: #8c8c8c; --st-rubber: #2e2e2e; --st-bg: #ffffff; --st-panel: #f1f1f1; --st-ink: #161616; --st-mute: #5c5c5c; --st-grid: #e4e4e4; --st-control: #707070; --st-ground: #ececec; --st-selected: #dddddd; --st-white: #161616; --st-angle: #262626; --st-v: #161616; --st-a: #6a6a6a; --st-f: #161616; --st-t: #474747; --st-w: #474747; --st-k: #3c3c3c; --st-n: #575757; --st-l: #333333; --st-h: #666666; --st-net: #808080; --st-gravity: #3c3c3c; --st-guide: #666666; --st-road: #b4b4b4; --st-bank: #d8d8d8; --st-car: #808080; --st-mono: 1; }
 /* Spring oscillator. Sections up to "spring drawing" are ported from UCM
  * (feat/circular-motion-ucm, app/circular-motion/explore/explore.css, b48f8df + working tree of 2026-12-29),
  * renamed ex- → sx- so that the two routes never share a selector. Tokens from lab-c2.css. */
@@ -17,13 +24,13 @@
 .sx-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; align-items: start; }
 .sx-main, .sx-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: .625rem; min-width: 0; }
 @media (min-width: 62rem) { .sx-grid { grid-template-columns: minmax(0, 1fr) clamp(24rem, 28vw, 32rem); } }
-.sx-stage { border-radius: .875rem; background: radial-gradient(circle at 50% 40%, #0d2b41, #081c2c); touch-action: none; user-select: none; }
+.sx-stage { border-radius: .875rem; background: radial-gradient(circle at 50% 40%, var(--st-panel), var(--st-bg)); touch-action: none; user-select: none; }
 .sx-stage svg { display: block; width: 100%; height: auto; max-height: 58dvh; }
 .sx-square svg { max-height: 62dvh; aspect-ratio: 1; margin: 0 auto; }
 .sx-grab { cursor: grab; touch-action: none; }
 .sx-focusable:focus { outline: none; }
-.sx-focusable:focus-visible > :nth-child(2) { stroke: #9bd7dd; stroke-width: .16; }
-.sx-svg-label { font-size: .38px; font-weight: 700; paint-order: stroke; stroke: #081c2c; stroke-width: .1px; pointer-events: none; }
+.sx-focusable:focus-visible > :nth-child(2) { stroke: var(--st-angle); stroke-width: .16; }
+.sx-svg-label { font-size: .38px; font-weight: 700; paint-order: stroke; stroke: var(--st-bg); stroke-width: .1px; pointer-events: none; }
 .sx-card { border: 0; margin: 0; padding: .75rem; border-radius: .75rem; background: var(--lc-raised); box-shadow: var(--lc-card-shadow); min-width: 0; }
 .sx-card legend { float: left; width: 100%; font-weight: 700; }
 .sx-card summary { cursor: pointer; min-height: 2rem; font-weight: 700; }
@@ -38,7 +45,7 @@
 .sx-table small { display: block; color: var(--lc-muted); font-size: .75rem; }
 .sx-ratio { font-weight: 700; white-space: nowrap; }
 .sx-track { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr) 4.5rem 4.5rem 5.5rem; align-items: center; gap: .5rem; font-variant-numeric: tabular-nums; font-size: .875rem; }
-.sx-bar { height: .875rem; border-radius: .25rem; background: #0d2b41; overflow: hidden; }
+.sx-bar { height: .875rem; border-radius: .25rem; background: var(--st-panel); overflow: hidden; }
 .sx-bar i { display: block; height: 100%; }
 @media (max-width: 36rem) { .sx-svg-label { font-size: .52px; } .sx-seg button { padding: 0 .5rem; } .sx-track { grid-template-columns: 1.25rem minmax(0, 1fr) auto auto; } .sx-track .sx-muted { display: none; } .sx-btn { padding: 0 .625rem; } }
 .sx-readout p { margin: .375rem 0; }
@@ -47,10 +54,10 @@
 .sx-readout dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 .sx-eq { font-variant-numeric: tabular-nums; }
 .sx-eq b { display: inline-block; }
-.sx-ruler { position: relative; height: 2.25rem; margin-bottom: .25rem; border-radius: .25rem; background: #0d2b41; }
+.sx-ruler { position: relative; height: 2.25rem; margin-bottom: .25rem; border-radius: .25rem; background: var(--st-panel); }
 .sx-ruler i { position: absolute; left: 0; top: .25rem; height: .75rem; background: #ffd36b; }
-.sx-ruler u { position: absolute; top: 0; height: 100%; border-left: 2px solid #fff; padding-left: .2rem; color: #fff; text-decoration: none; font-size: .75rem; line-height: 3.25rem; }
-.sx-hodo { display: block; width: 100%; max-height: 22rem; border-radius: .5rem; background: #081c2c; }
+.sx-ruler u { position: absolute; top: 0; height: 100%; border-left: 2px solid var(--st-ink); padding-left: .2rem; color: var(--st-ink); text-decoration: none; font-size: .75rem; line-height: 3.25rem; }
+.sx-hodo { display: block; width: 100%; max-height: 22rem; border-radius: .5rem; background: var(--st-bg); }
 .sx-hodos { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
 .sx-hodo-figure { margin: 0; min-width: 0; }
 .sx-hodo-figure figcaption { text-align: center; font-weight: 700; margin-bottom: .25rem; }
@@ -77,8 +84,8 @@
 @media (max-width: 36rem) { .sx-square.sx-single svg { max-height: 40dvh; } }
 /* Quantity colours for text on the page (light and dark); the stage uses visual.ts. */
 .sx { --q-radius: var(--lc-text); --q-angle: #216e84; --q-arc: #00714a; --q-time: #5b34c4; --q-velocity: #005f99; }
-@media (prefers-color-scheme: dark) { html:not([data-mode]) .sx { --q-angle: #9bd7dd; --q-arc: #4ade9f; --q-time: #c3a6ff; --q-velocity: #5cc2ff; } }
-html[data-mode="dark"] .sx { --q-angle: #9bd7dd; --q-arc: #4ade9f; --q-time: #c3a6ff; --q-velocity: #5cc2ff; }
+@media (prefers-color-scheme: dark) { html:not([data-mode]) .sx { --q-angle: var(--st-angle); --q-arc: var(--st-n); --q-time: var(--st-t); --q-velocity: var(--st-v); } }
+html[data-mode="dark"] .sx { --q-angle: var(--st-angle); --q-arc: var(--st-n); --q-time: var(--st-t); --q-velocity: var(--st-v); }
 .sx .q { font-weight: 700; } .sx .q-radius { color: var(--q-radius); } .sx .q-angle { color: var(--q-angle); } .sx .q-arc { color: var(--q-arc); } .sx .q-time { color: var(--q-time); } .sx .q-velocity { color: var(--q-velocity); }
 .sx-concepts { margin-top: .5rem; } .sx-concepts + .sx-grid { margin-top: .625rem; }
 .sx-term { font: inherit; color: inherit; background: none; border: 0; border-bottom: 2px dashed var(--lc-accent); padding: 0 .1rem; cursor: help; text-align: inherit; }
@@ -100,7 +107,7 @@ html[data-mode="dark"] .sx { --q-angle: #9bd7dd; --q-arc: #4ade9f; --q-time: #c3
 .sx-arc-ruler { margin: .25rem 0; font-size: .8125rem; }
 .sx-arc-ruler svg { display: block; width: 100%; height: auto; min-height: 1.25rem; aspect-ratio: auto; }
 .sx-arc-ruler svg[viewBox$=" 1.5"] { height: 1.5rem; } .sx-arc-ruler svg[viewBox$=" 3"] { height: 3rem; } .sx-arc-ruler svg[viewBox$=" 4.5"] { height: 4.5rem; }
-.sx-mini-stage { display: block; width: 100%; border-radius: .5rem; background: #081c2c; }
+.sx-mini-stage { display: block; width: 100%; border-radius: .5rem; background: var(--st-bg); }
 .sx-compare-rad { display: grid; gap: .75rem; grid-template-columns: minmax(0, 16rem) minmax(0, 1fr); align-items: center; }
 .sx-dials { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; }
 .sx-dial { margin: 0; min-width: 0; } .sx-dial figcaption { display: grid; text-align: center; font-size: .8125rem; margin-top: .25rem; }
@@ -125,7 +132,7 @@ html[data-mode="dark"] .sx { --q-angle: #9bd7dd; --q-arc: #4ade9f; --q-time: #c3
 .sx-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
 .sx-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin-top: .5rem; }
 .sx-pair .sx-mini-stage, .sx-three .sx-mini-stage { max-height: 16rem; }
-.sx-bar-m { display: block; height: .75rem; background: #0d2b41; border-radius: .25rem; overflow: hidden; margin: .25rem 0; } .sx-bar-m i { display: block; height: 100%; }
+.sx-bar-m { display: block; height: .75rem; background: var(--st-panel); border-radius: .25rem; overflow: hidden; margin: .25rem 0; } .sx-bar-m i { display: block; height: 100%; }
 @media (max-width: 36rem) { .sx-three { gap: .25rem; } .sx-three figcaption { font-size: .75rem; } }
 .sx .sx-seg button { display: inline-flex; align-items: center; justify-content: center; gap: .375rem; }
 /* Everything that acts on time takes the time colour. */
@@ -149,22 +156,22 @@ html[data-mode="dark"] .sx { --q-angle: #9bd7dd; --q-arc: #4ade9f; --q-time: #c3
 .sx-view-top { position: absolute; top: .5rem; right: .5rem; }
 .sx-view-tools { position: absolute; right: .5rem; bottom: .5rem; display: grid; gap: .5rem; }
 .sx-view-zoom { display: grid; gap: 1px; }
-.sx-view-btn { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: .625rem; border: 1px solid #ffffff2e; background: #0d2b41cc; color: #e8f1f6; cursor: pointer; }
+.sx-view-btn { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: .625rem; border: 1px solid color-mix(in srgb, var(--st-ink) 18%, transparent); background: color-mix(in srgb, var(--st-panel) 80%, transparent); color: var(--st-ink); cursor: pointer; }
 .sx-view-btn:hover, .sx-view-btn:focus-visible { border-color: #9fd8df; outline: none; }
 .sx-view-zoom .sx-view-btn:first-child { border-radius: .625rem .625rem 0 0; } .sx-view-zoom .sx-view-btn:last-child { border-radius: 0 0 .625rem .625rem; }
 .sx .sx-viewer.is-full { position: fixed; inset: 0; z-index: 50; margin: 0; border-radius: 0; }
 .sx .sx-viewer.is-full > svg { width: 100%; height: 100dvh; max-height: none; aspect-ratio: auto; }
-.sx-view-bar { position: absolute; left: .5rem; right: 4rem; bottom: .5rem; display: flex; align-items: center; gap: .5rem; color: #e8f1f6; }
+.sx-view-bar { position: absolute; left: .5rem; right: 4rem; bottom: .5rem; display: flex; align-items: center; gap: .5rem; color: var(--st-ink); }
 .sx-view-bar input[type="range"] { flex: 1; min-width: 0; }
-.sx-view-bar .sx-transport .sx-btn { background: #0d2b41cc; }
+.sx-view-bar .sx-transport .sx-btn { background: color-mix(in srgb, var(--st-panel) 80%, transparent); }
 .sx .sx-viewer.is-full .sx-view-bar b { font-variant-numeric: tabular-nums; }
 .sx .sx-explain { z-index: 60; } .sx .sx-toast { z-index: 70; }
-.sx .sx-view-bar input[type="range"] { accent-color: #c3a6ff; }
+.sx .sx-view-bar input[type="range"] { accent-color: var(--st-t); }
 
 /* ── Interactive Equation ─────────────────────────────────────────────── */
 .sx { --q-omega: #7a5c00; --q-acceleration: #b4235a; --q-s: var(--q-arc); --q-theta: var(--q-angle); }
-@media (prefers-color-scheme: dark) { html:not([data-mode]) .sx { --q-omega: #ffd60a; --q-acceleration: #ff7fa0; } }
-html[data-mode="dark"] .sx { --q-omega: #ffd60a; --q-acceleration: #ff7fa0; }
+@media (prefers-color-scheme: dark) { html:not([data-mode]) .sx { --q-omega: var(--st-w); --q-acceleration: var(--st-a); } }
+html[data-mode="dark"] .sx { --q-omega: var(--st-w); --q-acceleration: var(--st-a); }
 .sx .q-R { color: var(--q-radius); } .sx .q-v { color: var(--q-velocity); } .sx .q-w { color: var(--q-omega); } .sx .q-a { color: var(--q-acceleration); } .sx .q-s { color: var(--q-s); } .sx .q-theta { color: var(--q-theta); } .sx .q-T, .sx .q-time { color: var(--q-time); }
 .sx-equation { display: grid; gap: .25rem; container-type: inline-size; min-width: 0; }
 .sx-equation p { margin: 0; }
@@ -354,13 +361,13 @@ html[data-mode="dark"] .sx { --q-omega: #ffd60a; --q-acceleration: #ff7fa0; }
 
 /* ── spring drawing ───────────────────────────────────────────────────── */
 .sx { --q-velocity: #005f99; --q-acceleration: #b4235a; --q-time: #5b34c4; --q-omega: #7a5c00; --q-angle: #216e84; --q-force: #9a4a00; --q-kinetic: #46650a; --q-potential: #9a4a00; --q-neutral: var(--lc-text); }
-@media (prefers-color-scheme: dark) { html:not([data-mode]) .sx { --q-velocity: #5cc2ff; --q-acceleration: #ff7fa0; --q-time: #c3a6ff; --q-omega: #ffd60a; --q-angle: #9bd7dd; --q-force: #ff9f45; --q-kinetic: #b5e655; --q-potential: #ff9f45; } }
-html[data-mode="dark"] .sx { --q-velocity: #5cc2ff; --q-acceleration: #ff7fa0; --q-time: #c3a6ff; --q-omega: #ffd60a; --q-angle: #9bd7dd; --q-force: #ff9f45; --q-kinetic: #b5e655; --q-potential: #ff9f45; }
+@media (prefers-color-scheme: dark) { html:not([data-mode]) .sx { --q-velocity: var(--st-v); --q-acceleration: var(--st-a); --q-time: var(--st-t); --q-omega: var(--st-w); --q-angle: var(--st-angle); --q-force: var(--st-f); --q-kinetic: var(--st-k); --q-potential: var(--st-f); } }
+html[data-mode="dark"] .sx { --q-velocity: var(--st-v); --q-acceleration: var(--st-a); --q-time: var(--st-t); --q-omega: var(--st-w); --q-angle: var(--st-angle); --q-force: var(--st-f); --q-kinetic: var(--st-k); --q-potential: var(--st-f); }
 .sx .q-F { color: var(--q-force); } .sx .q-K { color: var(--q-kinetic); } .sx .q-U { color: var(--q-potential); } .sx .q-phase { color: var(--q-angle); }
 .sx :is(.q-x, .q-A, .q-m, .q-k, .q-E) { color: var(--q-neutral); }
 .sx .sx-param input:is(.q-x, .q-A, .q-m, .q-k, .q-E) { accent-color: var(--lc-text); }
 .sx .sx-param input.q-F { accent-color: var(--q-force); } .sx .sx-param input.q-phase { accent-color: var(--q-angle); }
-.sx :is(.sx-stage, .sx-figure > svg, .sx-graphs) { background: #081c2c; color: #e8f1f6; --q-velocity: #5cc2ff; --q-acceleration: #ff7fa0; --q-time: #c3a6ff; --lc-text: #e8f1f6; --lc-muted: #9db4c4; --lc-border: #1f3d55; --lc-border-control: #6f8ea3; --lc-sunken: #0d2b41; --lc-focus: #9bd7dd; }
+.sx :is(.sx-stage, .sx-figure > svg, .sx-graphs) { background: var(--st-bg); color: var(--st-ink); --q-velocity: var(--st-v); --q-acceleration: var(--st-a); --q-time: var(--st-t); --lc-text: var(--st-ink); --lc-muted: var(--st-mute); --lc-border: var(--st-grid); --lc-border-control: var(--st-control); --lc-sunken: var(--st-panel); --lc-focus: var(--st-angle); }
 .sx .sx-viewer > svg { overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .sx .sx-viewer.is-full > svg { touch-action: none; }
 .sx .sx-scene svg.spring-chart { touch-action: pan-y; }
@@ -399,15 +406,15 @@ html[data-mode="dark"] .sx { --q-velocity: #5cc2ff; --q-acceleration: #ff7fa0; -
 .spring-vector.acceleration :is(line, path) { stroke: var(--q-acceleration); }
 .spring-vector.acceleration line { stroke-dasharray: 6 3; }
 .spring-vector.acceleration text { fill: var(--q-acceleration); }
-.spring-vector.force :is(line, path) { stroke: #ff9f45; }
+.spring-vector.force :is(line, path) { stroke: var(--st-f); }
 .spring-vector.force line { stroke-width: 5; }
-.spring-vector.force text { fill: #ff9f45; }
+.spring-vector.force text { fill: var(--st-f); }
 .spring-circle { pointer-events: none; }
 .spring-circle .rim, .spring-circle .radius, .spring-circle .axis, .spring-circle .projection { fill: none; stroke: var(--lc-muted); stroke-width: 1.5; }
 .spring-circle .radius { stroke: var(--lc-text); }
 .spring-circle .axis { stroke-width: 1; opacity: .35; }
 .spring-circle .projection { stroke-width: 1; stroke-dasharray: 2 4; }
-.sx-svg-label { font-size: 15px; font-weight: 700; paint-order: stroke; stroke: #081c2c; stroke-width: 3px; }
+.sx-svg-label { font-size: 15px; font-weight: 700; paint-order: stroke; stroke: var(--st-bg); stroke-width: 3px; }
 
 /* ── spring layout ────────────────────────────────────────────────────── */
 .sx .sx-head nav .sx-nav { border: 0; background: none; font: inherit; font-size: .875rem; color: var(--lc-body); cursor: pointer; }
@@ -496,3 +503,10 @@ html[data-mode="dark"] .sx { --q-velocity: #5cc2ff; --q-acceleration: #ff7fa0; -
 /* three relations share one panel: smaller, so their sliders stay within reach */
 .sx .sx-equation:has(.sx-root) .sx-formula-main { font-size: 2rem; }
 @media (max-width: 36rem) { .sx .sx-timectl { gap: .25rem; } .sx .sx-timectl .sx-btn { padding: 0 .5rem; min-width: 2.75rem; } }
+
+/* greyscale: page accents and quantity text lose their hue as well */
+html[data-mode="mono"] .sx, html[data-mode="mono"] .sx.cp, html[data-mode="mono"] .sx.bank-lab, html[data-mode="mono"] .sx :is(.sx-stage, .sx-figure > svg, .sx-graphs), html[data-mode="mono"] .sx.cp :is(.sx-stage.s3, .sx-stage.cp-figure), html[data-mode="mono"] .sx.bank-lab .sx-stage.s3 { --q-velocity: #161616; --q-acceleration: #5c5c5c; --q-force: #161616; --q-time: #474747; --q-omega: #474747; --q-angle: #262626; --q-theta: #262626; --q-arc: #575757; --q-s: #575757; --q-kinetic: #3c3c3c; --q-potential: #161616; --q-normal: #575757; --q-gravity: #3c3c3c; --q-T: #474747; --q-w: #474747; --q-h: #666666; --q-v: #161616; --q-a: #5c5c5c; --q-FT: #161616; --q-mg: #3c3c3c; --q-Fnet: #6a6a6a; --lc-accent: #262626; --lc-accent-subtle: #e8e8e8; --lc-focus: #262626; }
+html[data-mode="mono"] .sx .disk-dot.ice { background: #d0d0d0; } html[data-mode="mono"] .sx .disk-dot.wood { background: #8c8c8c; } html[data-mode="mono"] .sx .disk-dot.rubber { background: #3c3c3c; }
+html[data-mode="mono"] .sx .spring-vector.acceleration line { stroke-dasharray: 6 3; }
+html[data-mode="mono"] .sx .spring-vector.acceleration path { fill: var(--st-bg); }
+html[data-mode="mono"] .sx .spring-vector.force line { stroke-width: 5; }

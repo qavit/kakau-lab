@@ -71,7 +71,7 @@ export default function PeriodicShell(props: PeriodicShellProps) {
             <button type="button" className="sx-nav" aria-label={tr("分享", "Share")} title={tr("分享", "Share")} onClick={() => void share()}><Share2 size={18} aria-hidden /><span>{tr("分享", "Share")}</span></button>
             <button type="button" className="sx-nav" aria-label={tr("重設", "Reset")} title={tr("重設", "Reset")} onClick={() => { setNotice(""); props.onReset(); }}><RotateCcw size={18} aria-hidden /><span>{tr("重設", "Reset")}</span></button>
             {props.settings}
-            <ThemeToggle locale={locale} />
+            <ThemeToggle locale={locale} mono />
           </nav>
         </header>
 

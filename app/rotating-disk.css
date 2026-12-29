@@ -1,5 +1,5 @@
 /* Rotating disk. Generic layout and controls come from the .sx rules of spring-oscillator.css. */
-.disk-lab .sx-stage { --q-velocity: #5cc2ff; --q-acceleration: #ff7fa0; --q-force: #ff9f45; }
+.disk-lab .sx-stage { --q-velocity: var(--st-v); --q-acceleration: var(--st-a); --q-force: var(--st-f); }
 .disk-lab .disk-stage-wrap { min-width: 0; }
 .disk-lab .disk-stage { height: clamp(20rem, 60dvh, 40rem); }
 .disk-lab .disk-stage.is-full { height: 100dvh; }

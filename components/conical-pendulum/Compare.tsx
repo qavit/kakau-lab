@@ -21,7 +21,7 @@ const GROUPS = {
   own: { name: ["目前與固定參考", "Current and pinned"], shared: null, setups: [] as Setup[] },
 } as const;
 export type Group = keyof typeof GROUPS;
-const COLORS = ["#e8f1f6", "#9bd7dd", "#d9c38c"];
+const COLORS = ["var(--st-ink)", "var(--st-angle)", "var(--st-h)"];
 const ROWS: Q[] = ["L", "m", "theta", "w", "T", "R", "h", "FT"];
 
 export default function Compare({ setup, reference, pin, group, setGroup }: {

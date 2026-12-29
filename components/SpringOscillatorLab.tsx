@@ -81,7 +81,7 @@ export default function SpringOscillatorLab({ locale = "zh-TW", share }: { local
             <button type="button" className="sx-nav" aria-label={copy.share} title={copy.share} onClick={() => void shareLink()}><Share2 size={18} aria-hidden /><span>{copy.share}</span></button>
             <button type="button" className="sx-nav" aria-label={copy.reset} title={copy.reset} onClick={reset}><RotateCcw size={18} aria-hidden /><span>{copy.reset}</span></button>
             <SettingsMenu />
-            <ThemeToggle locale={locale} />
+            <ThemeToggle locale={locale} mono />
           </nav>
         </header>
 

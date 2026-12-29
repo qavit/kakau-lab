@@ -1,9 +1,9 @@
 /* Banked turn. Generic .sx rules come from spring-oscillator.css; the 3D stage brings its own. */
 .sx.bank-lab { --q-normal: #00714a; --q-gravity: #46535e; --q-force: #9a4a00; --q-acceleration: #b4235a; --q-velocity: #005f99; --q-theta: #216e84; }
-@media (prefers-color-scheme: dark) { html:not([data-mode]) .sx.bank-lab { --q-normal: #4ade9f; --q-gravity: #d5dee6; --q-force: #ff9f45; --q-acceleration: #ff7fa0; --q-velocity: #5cc2ff; --q-theta: #9bd7dd; } }
-html[data-mode="dark"] .sx.bank-lab { --q-normal: #4ade9f; --q-gravity: #d5dee6; --q-force: #ff9f45; --q-acceleration: #ff7fa0; --q-velocity: #5cc2ff; --q-theta: #9bd7dd; }
+@media (prefers-color-scheme: dark) { html:not([data-mode]) .sx.bank-lab { --q-normal: var(--st-n); --q-gravity: var(--st-gravity); --q-force: var(--st-f); --q-acceleration: var(--st-a); --q-velocity: var(--st-v); --q-theta: var(--st-angle); } }
+html[data-mode="dark"] .sx.bank-lab { --q-normal: var(--st-n); --q-gravity: var(--st-gravity); --q-force: var(--st-f); --q-acceleration: var(--st-a); --q-velocity: var(--st-v); --q-theta: var(--st-angle); }
 /* the stage keeps the dark values in both themes */
-.sx.bank-lab .sx-stage.s3 { --q-normal: #4ade9f; --q-gravity: #d5dee6; --q-radius: #e8f1f6; }
+.sx.bank-lab .sx-stage.s3 { --q-normal: var(--st-n); --q-gravity: var(--st-gravity); --q-radius: var(--st-ink); }
 .sx .q-N { color: var(--q-normal); } .sx .q-f { color: var(--q-force); }
 .sx :is(.q-mu, .q-m, .q-R) { color: var(--lc-text); }
 .sx .sx-param input:is(.q-mu, .q-m, .q-R) { accent-color: var(--lc-text); }
@@ -31,14 +31,14 @@ html[data-mode="dark"] .sx.bank-lab { --q-normal: #4ade9f; --q-gravity: #d5dee6;
 .bank-scale { display: flex; justify-content: space-between; margin: 0 1.375rem; font-size: .75rem; color: var(--lc-muted); font-variant-numeric: tabular-nums; }
 .sx .bank-table td, .sx .bank-table th { overflow-wrap: anywhere; }
 .sx .bank-graph { background: var(--lc-raised); }
-.sx .sx-figure > svg.bank-graph { background: #081c2c; }
-.bank-axis { stroke: #6f8ea3; stroke-width: 1; }
-.bank-tick { fill: #9db4c4; font-size: 13px; }
-.bank-envelope { fill: none; stroke: #4ade9f; stroke-width: 2; stroke-dasharray: 6 4; }
-.bank-need { fill: none; stroke: #ff9f45; stroke-width: 1.5; }
-.bank-feasible { fill: none; stroke: #ff9f45; stroke-width: 5; }
-.bank-zero { fill: #e8f1f6; }
-.bank-cursor { stroke: #5cc2ff; stroke-width: 2; }
+.sx .sx-figure > svg.bank-graph { background: var(--st-bg); }
+.bank-axis { stroke: var(--st-control); stroke-width: 1; }
+.bank-tick { fill: var(--st-mute); font-size: 13px; }
+.bank-envelope { fill: none; stroke: var(--st-n); stroke-width: 2; stroke-dasharray: 6 4; }
+.bank-need { fill: none; stroke: var(--st-f); stroke-width: 1.5; }
+.bank-feasible { fill: none; stroke: var(--st-f); stroke-width: 5; }
+.bank-zero { fill: var(--st-ink); }
+.bank-cursor { stroke: var(--st-v); stroke-width: 2; }
 .sx.bank-lab .sx-sub .bank-graph { max-height: 70dvh; }
 @media (max-width: 36rem) { .bank-tick { font-size: 18px; } .sx .bank-stage .s3-body { height: 48dvh; } .sx .bank-table :is(th, td) { font-size: .75rem; padding-inline: .15rem; } }
 /* r and μs are quantity symbols too: italic maths face like the rest */

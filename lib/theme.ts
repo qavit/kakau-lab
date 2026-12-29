@@ -1,13 +1,14 @@
-/** Theme preference, shared by the pre-paint script and the toggle. Mirrors Kakau Notes (Chirpy):
+/** "mono" is greyscale; pages without a greyscale palette show it as light.
+ *  Theme preference, shared by the pre-paint script and the toggle. Mirrors Kakau Notes (Chirpy):
  *  an explicit choice is stored and written to <html data-mode>, no choice follows the system. */
-export const themeModes = ["light", "dark", "system"] as const;
+export const themeModes = ["light", "dark", "system", "mono"] as const;
 export type ThemeMode = (typeof themeModes)[number];
 export const THEME_STORAGE_KEY = "mode";
 
 export function readStoredTheme(): ThemeMode {
   try {
     const value = window.localStorage.getItem(THEME_STORAGE_KEY);
-    return value === "light" || value === "dark" ? value : "system";
+    return value === "light" || value === "dark" || value === "mono" ? value : "system";
   } catch {
     return "system";
   }
@@ -39,4 +40,4 @@ export function applyTheme(mode: ThemeMode) {
 }
 
 /** Runs inline in <head> before first paint so a stored choice never flashes the wrong theme. */
-export const themeInitScript = `try{var m=localStorage.getItem("${THEME_STORAGE_KEY}");if(m==="light"||m==="dark")document.documentElement.setAttribute("data-mode",m)}catch(e){}`;
+export const themeInitScript = `try{var m=localStorage.getItem("${THEME_STORAGE_KEY}");if(m==="light"||m==="dark"||m==="mono")document.documentElement.setAttribute("data-mode",m)}catch(e){}`;
