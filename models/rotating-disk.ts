@@ -137,4 +137,6 @@ export const setPuck = (s: DiskState, id: number, change: { mu?: number; m?: num
 };
 /** Everything back where it was put, disk at rest; the target speed returns to zero. */
 export const restore = (s: DiskState): DiskState => ({ ...createDisk({ ...setupOf(s), omega: 0 }), pucks: s.pucks.map((p) => newPuck(p.id, { mu: p.mu, m: p.m, ...p.home })), nextId: s.nextId });
+/** The same experiment from t = 0: pucks where they were placed, disk at rest, the target speed kept. */
+export const restart = (s: DiskState): DiskState => ({ ...restore(s), target: s.target });
 export const clearTrails = (s: DiskState): DiskState => ({ ...s, pucks: s.pucks.map((p) => ({ ...p, trail: [], path: [] })) });

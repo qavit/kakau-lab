@@ -33,8 +33,10 @@
 .disk-limit { stroke: var(--lc-text); stroke-width: .8; vector-effect: non-scaling-stroke; }
 .disk-axis { fill: none; stroke: var(--lc-muted); stroke-width: 1; }
 .disk-need { stroke: var(--q-acceleration); stroke-width: 3; }
-.disk-dot circle, circle.disk-dot { fill: var(--lc-raised); stroke: var(--lc-text); }
+circle.disk-dot { fill: var(--lc-sunken); stroke: var(--lc-text); stroke-width: 1.5; }
 .disk-tick { fill: var(--lc-text); font-size: 11px; }
 .disk-lab .sx-figure-graph { background: var(--lc-raised); color: var(--lc-text); }
 .disk-lab .sx-figure-graph svg { display: block; max-width: 44rem; margin: 0 auto; }
 .disk-derive p { margin: .375rem 0; }
+/* A floated legend must not squeeze the first control beside it. */
+.disk-lab fieldset.sx-card > legend + * { clear: both; }

@@ -15,7 +15,9 @@ export function useDisk(setup: DiskSetup, startPlaying: boolean) {
   const [rate, setRate] = useState(1);
   const past = useRef<DiskState[]>([]);
   useEffect(() => {
-    if (startPlaying && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) setPlaying(true);
+    if (!startPlaying || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = requestAnimationFrame(() => setPlaying(true));
+    return () => cancelAnimationFrame(id);
   }, [startPlaying]);
 
   const run = useCallback((count: number) => {
@@ -49,7 +51,7 @@ export function useDisk(setup: DiskSetup, startPlaying: boolean) {
         return found;
       });
     },
-    load: useCallback((next: DiskSetup, play: boolean) => { past.current = []; setState(createDisk(next)); setPlaying(play); }, []),
+    load: useCallback((next: DiskSetup, play: boolean) => { past.current = []; setState(createDisk(next)); setPlaying(play && !window.matchMedia("(prefers-reduced-motion: reduce)").matches); }, []),
   };
 }
 export type Disk = ReturnType<typeof useDisk>;

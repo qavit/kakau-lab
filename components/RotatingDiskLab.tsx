@@ -9,15 +9,15 @@ import { SecondaryNav, SubView, useSecondary } from "@/components/spring-oscilla
 import { typeset } from "@/components/spring-oscillator/ported/typeset";
 import { fmt } from "@/components/spring-oscillator/ported/parts";
 import DiskStage from "@/components/rotating-disk/DiskStage";
-import { CentripetalEquation, CriticalEquation, type Change } from "@/components/rotating-disk/Equations";
+import { CentripetalEquation, CriticalEquation, Root, type Change } from "@/components/rotating-disk/Equations";
 import { DiskControls, DiskReadout, MotorPush, PuckControls, PuckReadout, TargetSpeed } from "@/components/rotating-disk/Panels";
 import { AnalysisView, CompareView } from "@/components/rotating-disk/Views";
-import { layerName, materialName, tabName, tabText } from "@/components/rotating-disk/copy";
+import { layerName, tabName, tabText } from "@/components/rotating-disk/copy";
 import { screenToDisk, type Probe } from "@/components/rotating-disk/scene";
 import { STEP_SECONDS, useDisk, type Disk } from "@/components/rotating-disk/useDisk";
 import { DISK_MODEL_VERSION } from "@/lib/science/rotatingDisk";
 import type { Locale } from "@/lib/i18n";
-import { DEFAULT_SETUP, MATERIALS, RATES, holdPuck, dropPuck, placePuck, restore, setPuck, setTarget, setupOf, timeOf, type DiskSetup, type Material } from "@/models/rotating-disk";
+import { DEFAULT_SETUP, MATERIALS, RATES, placePuck, restart, setPuck, setTarget, setupOf, timeOf, type DiskSetup, type Material } from "@/models/rotating-disk";
 import { LAYERS, TABS, decodeDiskShare, encodeDiskShare, type Frame, type Layer, type Tab } from "@/models/rotating-disk-serialization";
 
 const REFERENCES = [
@@ -58,7 +58,8 @@ export default function RotatingDiskLab({ locale = "zh-TW", share }: { locale?: 
   const [tab, setTab] = useState<Tab>(shared?.tab ?? "speed");
   const [layers, setLayers] = useState<Layer[]>(shared?.layers ?? EXPLORE_LAYERS);
   const [frame, setFrame] = useState<Frame>(shared?.frame ?? "ground");
-  const concept = useDisk(CONCEPT[tab].setup, !shared);
+  // The concept bench stays still until it is shown, and starts afresh each time.
+  const concept = useDisk(CONCEPT[tab].setup, false);
   const [selected, setSelected] = useState<number | null>(1);
   const [generation, setGeneration] = useState(0);
   const disk = mode === "explore" ? explore : concept;
@@ -70,7 +71,7 @@ export default function RotatingDiskLab({ locale = "zh-TW", share }: { locale?: 
       className="disk-lab"
       title={locale === "en" ? "Rotating Disk" : "旋轉圓盤"}
       mode={mode}
-      onMode={(next) => { disk.setPlaying(false); setMode(next); setSelected(1); }}
+      onMode={(next) => { disk.setPlaying(false); setMode(next); setSelected(1); if (next === "concepts") concept.load(CONCEPT[tab].setup, true); }}
       encode={() => encodeDiskShare({ setup: setupOf(explore.state), layers, mode, tab, frame })}
       badShare={share !== undefined && !shared}
       onReset={() => {
@@ -138,7 +139,7 @@ function Bench({ disk, mode, tab, setTab, layers, setLayers, frame, setFrame, se
 
   const time = (
     <TimeBar playing={disk.playing} onPlay={disk.setPlaying} t={timeOf(sim)} onStep={(d) => (d > 0 ? disk.stepForward() : disk.stepBack())} stepSize={`${STEP_SECONDS} s`} canStepBack
-      onRestart={() => { disk.setPlaying(false); disk.edit(restore); }} rate={disk.rate} rates={RATES} onRate={disk.setRate} />
+      onRestart={() => { disk.setPlaying(false); disk.edit(restart); }} rate={disk.rate} rates={RATES} onRate={disk.setRate} />
   );
   const centripetal = puck && (
     <CentripetalEquation w={Math.abs(sim.target)} r={puck.home.r} onChange={(c: Change) => {
@@ -207,7 +208,7 @@ function Bench({ disk, mode, tab, setTab, layers, setLayers, frame, setFrame, se
               {tab === "friction" && puck && <><TargetSpeed disk={disk} /><PuckReadout sim={sim} puck={puck} />{critical}</>}
               {tab === "tangential" && puck && <>
                 <TargetSpeed disk={disk} /><MotorPush disk={disk} /><PuckReadout sim={sim} puck={puck} />
-                <p className="sx-formula-main disk-formula"><var className="sx-sym">f</var> = <var className="sx-sym">m</var><var className="sx-sym">r</var>√(ω<sup>4</sup> + α<sup>2</sup>)</p>
+                <p className="sx-formula-main disk-formula">{typeset(<><span>f</span><i>=</i><span>m</span><span>r</span><Root><span>ω</span><sup>4</sup><i>+</i><span>α</span><sup>2</sup></Root></>)}</p>
               </>}
               {tab === "frames" && <><TargetSpeed disk={disk} />{puck && <PuckReadout sim={sim} puck={puck} />}</>}
               <DiskReadout sim={sim} />

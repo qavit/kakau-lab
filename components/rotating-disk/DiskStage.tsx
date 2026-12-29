@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, type ReactNode, type RefObject } from "react";
+import { useMemo, useRef, type ReactNode, type RefObject } from "react";
 import { useT } from "@/components/circular-motion/explore/locale";
 import { Stage3D, standardViews, type DragInfo, type StageLabel } from "@/components/stage3d";
 import { toGround } from "@/lib/science/rotatingDisk";
@@ -23,9 +23,11 @@ export default function DiskStage({ id, disk, layers, frame, selected, onSelect,
   const tr = useT();
   const anchors = useMemo<Anchors>(() => ({}), []);
   const sim = disk.state;
-  const views = useMemo(() => standardViews(0.6, [0, 0, -0.03]), []);
+  const views = useMemo(() => standardViews(0.54, [0, 0, -0.03]), []);
   const input: SceneInput = { sim, layers, frame, selected };
   const ground = (x: number, y: number) => (frame === "disk" ? toGround(x, y, sim.theta) : ([x, y] as const));
+  /** The sim as the drag found it: a second finger cancels a drag and puts the puck back. */
+  const before = useRef(sim);
   const puckId = (drag: DragInfo) => (drag.id.startsWith("puck-") ? Number(drag.id.slice(5)) : null);
 
   const labels: StageLabel[] = [
@@ -51,6 +53,7 @@ export default function DiskStage({ id, disk, layers, frame, selected, onSelect,
           onStart: (drag) => {
             const n = puckId(drag);
             if (n !== null) onSelect(n);
+            before.current = sim;
             return true;
           },
           onMove: (drag) => {
@@ -61,7 +64,11 @@ export default function DiskStage({ id, disk, layers, frame, selected, onSelect,
           },
           onEnd: (drag) => {
             const n = puckId(drag);
-            if (n !== null) { disk.edit((s) => dropPuck(s, n)); return; }
+            if (n !== null) {
+              const was = before.current.pucks.find((p) => p.id === n);
+              disk.edit((s) => (drag.cancelled && was ? { ...s, pucks: s.pucks.map((p) => (p.id === n ? was : p)) } : dropPuck(s, n)));
+              return;
+            }
             if (drag.cancelled) return;
             const [x, y] = [drag.world[0], drag.world[1]];
             const r2 = x * x + y * y;

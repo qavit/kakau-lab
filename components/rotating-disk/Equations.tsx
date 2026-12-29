@@ -9,7 +9,7 @@ import { DISK } from "@/lib/science/rotatingDisk";
 import { centripetalRange, criticalRange, criticalW, solveCentripetal, solveCritical, type Bounds, type Centripetal, type Critical } from "@/models/rotating-disk-relations";
 
 export type Change = Partial<{ w: number; r: number; mu: number }>;
-const Root = ({ children }: { children: React.ReactNode }) => (
+export const Root = ({ children }: { children: React.ReactNode }) => (
   <span className="sx-root" role="group" aria-label="√">
     <svg viewBox="0 0 10 100" preserveAspectRatio="none" aria-hidden><path d="M0.5 62 L3 56 L6 98 L10 0.5" vectorEffect="non-scaling-stroke" /></svg>
     <span>{children}</span>

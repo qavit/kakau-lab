@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { advance, createDisk, dropPuck, holdPuck, placePuck, removePuck, restore, setPuck, setTarget, setupOf, MAX_PUCKS } from "../models/rotating-disk.ts";
+import { advance, createDisk, dropPuck, holdPuck, placePuck, removePuck, restart, restore, setPuck, setTarget, setupOf, MAX_PUCKS } from "../models/rotating-disk.ts";
 import { decodeDiskShare, encodeDiskShare } from "../models/rotating-disk-serialization.ts";
 import { centripetalRange, criticalRange, solveCentripetal, solveCritical, criticalW } from "../models/rotating-disk-relations.ts";
 
@@ -36,6 +36,7 @@ test("place, hold, drop, remove, restore", () => {
   assert.ok(Math.abs(s.pucks.find((p) => p.id === 2).r - 0.2) < 1e-12);
   assert.equal(removePuck(s, 2).pucks.some((p) => p.id === 2), false);
   const back = restore(run(setTarget(s, 8), 8, 20));
+  assert.equal(restart(setTarget(s, 8)).target, 8);
   assert.equal(back.omega, 0);
   assert.equal(back.target, 0);
   assert.ok(back.pucks.every((p) => p.state === "stuck" && p.trail.length === 0));

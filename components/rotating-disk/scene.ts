@@ -22,6 +22,7 @@ const circle = (radius: number, material: THREE.Material, z = 0) => {
   const points = Array.from({ length: 97 }, (_, i) => new THREE.Vector3(radius * Math.cos((i * Math.PI) / 48), radius * Math.sin((i * Math.PI) / 48), z));
   const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), material);
   line.computeLineDistances();
+  line.raycast = () => {}; // a line's pick threshold is a whole world unit: it must never catch a drag
   return line;
 };
 /** A flat ribbon along a path, so that marks stay visible at any pixel ratio. */
@@ -58,7 +59,9 @@ export function buildDisk(context: BuildContext, anchors: Anchors, probe: Probe)
   for (let r = 0.1; r < DISK.radius; r += 0.1) disk.add(circle(r, guide, 0.001));
   for (let i = 0; i < 12; i += 1) {
     const a = (i * Math.PI) / 6;
-    disk.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0.45 * Math.cos(a), 0.45 * Math.sin(a), 0.001), new THREE.Vector3(DISK.radius * Math.cos(a), DISK.radius * Math.sin(a), 0.001)]), guide));
+    const tick = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0.45 * Math.cos(a), 0.45 * Math.sin(a), 0.001), new THREE.Vector3(DISK.radius * Math.cos(a), DISK.radius * Math.sin(a), 0.001)]), guide);
+    tick.raycast = () => {};
+    disk.add(tick);
   }
   const marker = new THREE.Mesh(new THREE.CircleGeometry(0.018, 24), flat("#7a3b12"));
   marker.position.set(0.47, 0, 0.002);
@@ -78,6 +81,7 @@ export function buildDisk(context: BuildContext, anchors: Anchors, probe: Probe)
     notch.position.z = 0.52;
     body.add(notch);
     const trail = new THREE.Mesh(new THREE.BufferGeometry(), flat("#ffffff"));
+    trail.raycast = () => {};
     disk.add(trail);
     const path = new THREE.Mesh(new THREE.BufferGeometry(), flat("#ffffff"));
     const arrows = {
@@ -172,7 +176,7 @@ export function buildDisk(context: BuildContext, anchors: Anchors, probe: Probe)
         if (on("friction") && k.friction) {
           show("friction", k.friction[0], k.friction[1], SCALE.friction, 0);
           const max = (puck.state === "slide" ? sim.kappa : 1) * puck.mu * puck.m * DISK.g * SCALE.friction;
-          slot.limit.visible = max > 0;
+          slot.limit.visible = chosen && max > 0; // one limit circle at a time, for the chosen puck
           slot.limit.scale.set(max, max, 1);
           slot.limit.position.set(k.x, k.y, origin[2]);
           (slot.limit.material as THREE.LineDashedMaterial).color.set(colors.friction);
@@ -181,8 +185,7 @@ export function buildDisk(context: BuildContext, anchors: Anchors, probe: Probe)
         if (on("relative") && puck.state === "slide") show("relative", k.relx, k.rely, SCALE.velocity, 0.012);
         if (on("acceleration")) show("acceleration", k.ax, k.ay, SCALE.acceleration, 0.018);
       });
-      anchors.axle = [0, 0, 0.11];
-    },
+          },
     dispose() { slots.forEach((s) => s.remove?.()); },
   };
 }
