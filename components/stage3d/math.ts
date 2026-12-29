@@ -93,6 +93,10 @@ export function sampleVelocity(samples: { t: number; world: Vec3 }[], now: numbe
   return dt < 0.008 ? [0, 0, 0] : (last.world.map((x, i) => (x - first.world[i]) / dt) as Vec3);
 }
 
+/** Lines and points are not surfaces: three's raycaster gives them a threshold of one world unit, which would make a
+ *  draggable that contains one catch presses from all over the stage. (Fat `Line2` lines are meshes and still count.) */
+export const isSurface = (object: object) => !("isLine" in object && object.isLine) && !("isPoints" in object && object.isPoints);
+
 export interface LabelBox { x: number; y: number; w: number; h: number; priority?: number }
 type Rect = { left: number; top: number; width: number; height: number };
 
