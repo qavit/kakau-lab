@@ -1,6 +1,6 @@
 /** State of the playground: one setup and where the bob is on its circle. A parameter change is another steady
  *  state, not a transient; the phase is kept so the bob does not jump round. */
-import { ANGLE, MASS, solveConical, validateSetup, type Drive, type Setup } from "../lib/science/conicalPendulum.ts";
+import { ANGLE, MASS, solveConical, validateSetup, type Setup } from "../lib/science/conicalPendulum.ts";
 
 export const RATES = [0.1, 0.25, 0.5, 1, 2] as const;
 export const STEPS_PER_PERIOD = 24;

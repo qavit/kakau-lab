@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { solveConical, type Setup } from "@/lib/science/conicalPendulum";
 import { DEFAULT_HELD, RELATIONS, rangeOf, solveFor, type Relation, type Var } from "@/models/conical-relations";
 import { useT } from "@/components/circular-motion/explore/locale";
+import { Term } from "@/components/periodic/explain";
 import { useTrend } from "@/components/spring-oscillator/ported/operation";
 import { Frac, ParamSlider, Sym, fmt, sign } from "@/components/spring-oscillator/ported/parts";
 import { DEG, INFO, numbers, show, type Q } from "./quantities";
@@ -37,7 +38,7 @@ export function QuantitySlider({ id, setup, held, onSetup, lockable, onHold, loc
   const shown = value ?? 0;
   const [lo, hi] = raw ? [toScreen(id, raw[0]), toScreen(id, raw[1])] : [shown, shown];
   return <ParamSlider q={info.q} name={name} label={`${name} ${info.sym}${info.sub ? `_${info.sub}` : ""}`}
-    term={<span>{name} <S id={id as Q} /></span>}
+    term={<span><Term k={info.term}>{name}</Term> <S id={id as Q} /></span>}
     value={shown} min={lo} max={hi} step={info.step} text={show(id as Q, value)} held={locked} disabled={!locked && (raw === null || hi - lo < 1e-9)}
     onHold={lockable ? onHold : undefined} onChange={(x) => onSetup(solveFor(setup, held, id, toModel(id, x)))} />;
 }
