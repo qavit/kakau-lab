@@ -16,15 +16,15 @@ test("registry numbers are unique", () => {
   assert.equal(new Set(numbers).size, numbers.length);
 });
 
-test("registry numbers 01 through 11 are all present", () => {
+test("registry numbers 01 through 12 are all present", () => {
   const numbers = new Set(labRegistry.map((lab) => lab.number));
-  for (let n = 1; n <= 11; n += 1) {
+  for (let n = 1; n <= 12; n += 1) {
     assert.ok(numbers.has(String(n).padStart(2, "0")), `missing number ${n}`);
   }
 });
 
-test("inventory holds labs 01-11 plus the uncatalogued FBD", () => {
-  assert.equal(labRegistry.length, 12);
+test("inventory holds labs 01-12 plus the uncatalogued FBD", () => {
+  assert.equal(labRegistry.length, 13);
   const fbd = labRegistry.find((lab) => lab.id === "fbd");
   assert.ok(fbd);
   assert.equal(fbd.number, undefined);
@@ -45,6 +45,7 @@ test("maturity and visibility matrix is exact", () => {
     electrostatics: "stable/public",
     "hydrogen-atom": "prototype/unlisted",
     "doppler-effect": "prototype/unlisted",
+    "uniform-circular-motion": "prototype/unlisted",
     fbd: "prototype/unlisted",
   });
 });
@@ -54,7 +55,7 @@ test("catalogLabs selects exactly the five public non-prototype labs in product 
     catalogLabs().map((lab) => lab.id),
     ["solar-sphere", "standard-atmosphere-profile", "projectile-motion", "two-source-interference", "electrostatics"],
   );
-  const excluded = ["magnetic-field-superposition", "planetary-wind-systems", "valley-bedding", "coriolis-effect", "hydrogen-atom", "doppler-effect", "fbd"];
+  const excluded = ["magnetic-field-superposition", "planetary-wind-systems", "valley-bedding", "coriolis-effect", "hydrogen-atom", "doppler-effect", "uniform-circular-motion", "fbd"];
   assert.deepEqual(unlistedLabs().map((lab) => lab.id).sort(), [...excluded].sort());
 });
 
@@ -151,4 +152,20 @@ test("model 11 is the unlisted Doppler prototype: reachable by URL, never catalo
   }
   const sitemap = await readFile(new URL("../app/sitemap.ts", import.meta.url), "utf8");
   assert.doesNotMatch(sitemap, /doppler/);
+});
+
+test("model 12 is the unlisted UCM prototype: reachable by URL, never catalogued or sitemapped", async () => {
+  const model12 = labRegistry.find((lab) => lab.number === "12");
+  assert.ok(model12);
+  assert.equal(model12.id, "uniform-circular-motion");
+  assert.deepEqual(model12.implementation, { app: "kakau-lab", route: "/circular-motion" });
+  assert.equal(model12.maturity, "prototype");
+  assert.equal(model12.visibility, "unlisted");
+  assert.equal(catalogLabs().includes(model12), false);
+  for (const file of ["../app/circular-motion/page.tsx", "../app/en/circular-motion/page.tsx"]) {
+    const source = await readFile(new URL(file, import.meta.url), "utf8");
+    assert.match(source, /robots: \{ index: false/, file);
+  }
+  const sitemap = await readFile(new URL("../app/sitemap.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(sitemap, /circular-motion/);
 });

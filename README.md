@@ -84,6 +84,7 @@ CI 會在每個 PR 與 push 到 `main` 時執行 lint 與 `npm test`。部署只
 |---|---|
 | [`docs/architecture.md`](docs/architecture.md) | 平台分層、相依方向、各模型的設計取捨、Kakau Lab／Web 邊界 |
 | [`docs/deployment.md`](docs/deployment.md) | Cloudflare Worker 部署、CI/CD、失敗處理、Rollback |
+| [`docs/lab-interaction-patterns.md`](docs/lab-interaction-patterns.md) | 跨模型互動設計參考規格（物理量視覺、互動方程式、解說、比較、時間與視角） |
 | [`docs/ci-cd-v1-closeout.md`](docs/ci-cd-v1-closeout.md) | CI/CD v1 結案紀錄 |
 | [`docs/i18n-foundation.md`](docs/i18n-foundation.md) | 多語系基礎 |
 | [`VERSIONING.md`](VERSIONING.md) / [`CHANGELOG.md`](CHANGELOG.md) | 版本定義與對外變更紀錄 |
