@@ -60,16 +60,16 @@ export function solveConical(setup: Setup): Solution {
 }
 
 export type Vec3 = [x: number, y: number, z: number];
-/** Position, velocity, acceleration and the forces at azimuth φ. World axes: support at the origin, y up;
- *  counter-clockwise seen from above is positive (x = r cos φ, z = −r sin φ). */
+/** Position, velocity, acceleration and the forces at azimuth φ. World axes: support at the origin, z up;
+ *  counter-clockwise seen from above is positive (x = r cos φ, y = r sin φ). */
 export function vectorsAt(s: Solution, phase: number) {
   const c = Math.cos(phase), n = Math.sin(phase);
-  const position: Vec3 = [s.radius * c, -s.depth, -s.radius * n];
-  const velocity: Vec3 = [-s.speed * n, 0, -s.speed * c];
-  const acceleration: Vec3 = [-s.acceleration * c, 0, s.acceleration * n];
+  const position: Vec3 = [s.radius * c, s.radius * n, -s.depth];
+  const velocity: Vec3 = [-s.speed * n, s.speed * c, 0];
+  const acceleration: Vec3 = [-s.acceleration * c, -s.acceleration * n, 0];
   /** Along the string, towards the support. */
   const tension: Vec3 = [(-s.tension * position[0]) / s.length, (-s.tension * position[1]) / s.length, (-s.tension * position[2]) / s.length];
-  const weight: Vec3 = [0, -s.weight, 0];
+  const weight: Vec3 = [0, 0, -s.weight];
   const net: Vec3 = [tension[0] + weight[0], tension[1] + weight[1], tension[2] + weight[2]];
   return { position, velocity, acceleration, tension, weight, net };
 }

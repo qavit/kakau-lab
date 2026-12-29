@@ -77,11 +77,11 @@ test("components, resultant and directions", () => {
     const v = vectorsAt(s, phase);
     near(Math.hypot(...v.position), s.length);
     v.net.forEach((x, i) => near(x, s.mass * v.acceleration[i], 1e-9));
-    near(v.net[1], 0);
-    assert.ok(v.acceleration[0] * v.position[0] + v.acceleration[2] * v.position[2] < 0, "towards the axis");
-    assert.ok(v.tension[1] > 0 && v.weight[1] < 0);
-    near(v.velocity[0] * v.position[0] + v.velocity[2] * v.position[2], 0);
-    assert.ok(v.position[2] * v.velocity[0] - v.position[0] * v.velocity[2] > 0, "counter-clockwise seen from above (+y)");
+    near(v.net[2], 0);
+    assert.ok(v.acceleration[0] * v.position[0] + v.acceleration[1] * v.position[1] < 0, "towards the axis");
+    assert.ok(v.tension[2] > 0 && v.weight[2] < 0);
+    near(v.velocity[0] * v.position[0] + v.velocity[1] * v.position[1], 0);
+    assert.ok(v.position[0] * v.velocity[1] - v.position[1] * v.velocity[0] > 0, "counter-clockwise seen from above (+z)");
   }
 });
 
