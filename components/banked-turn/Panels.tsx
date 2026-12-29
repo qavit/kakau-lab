@@ -22,13 +22,14 @@ const INFO = {
   v0: { sym: "v₀", q: "v", unit: "m/s", digits: 1, name: ["理想車速", "Design speed"] },
   a: { sym: "a", q: "a", unit: "m/s²", digits: 2, name: ["向心加速度", "Centripetal acceleration"] },
 } as const;
+const names = (id: Id): [string, string] => [...INFO[id].name];
 const unitText = (id: Id) => (INFO[id].unit === "°" ? "°" : INFO[id].unit && ` ${INFO[id].unit}`);
 const show = (id: Id, x: number) => `${fmt(x, INFO[id].digits)}${unitText(id)}`;
 
 /** A plain slider of one independent quantity. */
 export function Quantity({ id, setup, onChange }: { id: "r" | "theta" | "v" | "mu" | "m"; setup: Setup; onChange: Change }) {
   const tr = useT();
-  const name = tr(...INFO[id].name);
+  const name = tr(...names(id));
   const range = RANGES[id];
   return <ParamSlider q={INFO[id].q} name={name} label={`${name} ${INFO[id].sym}`} value={setup[id]} min={range.min} max={range.max} step={range.step}
     text={show(id, setup[id])} onChange={(next) => onChange({ [id]: next })} />;
@@ -43,11 +44,11 @@ export function Lockable({ relation, setup, onChange, holds, setHolds }: { relat
   const trend = useTrend({ u: at.u, w: at.w, y: at.y });
   const sym = (slot: Slot, text?: string) => {
     const id = ids[slot];
-    return <Sym q={INFO[id].q} name={tr(...INFO[id].name)} trend={trend[slot]} held={held === slot} onHold={() => setHolds({ ...holds, [relation]: slot })}>{text ?? INFO[id].sym}</Sym>;
+    return <Sym q={INFO[id].q} name={tr(...names(id))} trend={trend[slot]} held={held === slot} onHold={() => setHolds({ ...holds, [relation]: slot })}>{text ?? INFO[id].sym}</Sym>;
   };
   const slider = (slot: Slot) => {
     const id = ids[slot];
-    const name = tr(...INFO[id].name);
+    const name = tr(...names(id));
     const locked = held === slot;
     const range = locked ? null : relationRange(relation, at, held, slot);
     const step = id === "r" ? 1 : id === "a" ? 0.01 : 0.1;

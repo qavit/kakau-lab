@@ -216,7 +216,8 @@ export default function BankStage({ setup, state, phase, layers, onChange, bar }
     { id: "v", at: layers.includes("velocity") && state.feasible && setup.v > 0 ? t.v : null, text: "v", q: "velocity", priority: 2 },
     { id: "a", at: () => (layers.includes("acceleration") && state.feasible && setup.v > 0 && (!forces || inSection()) ? t.a : null), text: "a", q: "acceleration", priority: 1 },
     { id: "slip", at: state.feasible ? null : add(add(roadPoint(setup.r, theta, phase, state.kind === "slides-down" ? -0.9 : 0.9), t.basis.forward, 0.85), [0, 0, 1], 0.2), text: tr("起滑方向", "slide would start"), q: "omega", priority: 4 },
-    { id: "centre", at: () => (inSection() ? add(t.at, t.basis.radial, -1.9) : [0, 0, 0.75]), text: inSection() ? tr("← 圓心", "← centre") : tr("圓心", "centre") },
+    { id: "centre", at: () => (inSection() ? null : [0, 0, 0.75]), text: tr("圓心", "centre") },
+    { id: "inwards", at: () => (inSection() ? add(t.at, t.basis.radial, -1.9) : null), text: tr("← 圓心", "← centre") },
     { id: "r", at: () => (inSection() ? null : add(times(roadPoint(setup.r, theta, phase, 0), 0.55), [0, 0, 0.15])), text: `r = ${setup.r.toFixed(0)} m`, q: "radius" },
     { id: "theta", at: () => (inSection() ? add(add(foot, t.basis.radial, 1.15), [0, 0, 1], 0.42 * Math.sin(theta) + 0.12) : add(roadPoint(setup.r, theta, BANK_AT, HALF_WIDTH), [0, 0, 0.45])), text: `θ = ${setup.theta.toFixed(1)}°`, q: "theta", priority: 2 },
   ];
