@@ -121,10 +121,13 @@ export default function Stage3D<S>(props: Stage3DProps<S>) {
     <div ref={root} className={`sx-stage sx-viewer s3 ${className}${full ? " is-full" : ""}`} data-stage3d={id}>
       {!problem && (
         <div className="s3-toolbar" data-obstacle>
+          {/* one row that scrolls sideways, so large text never stacks buttons over the scene */}
+          <div className="s3-row">
           <div className="s3-views" role="group" aria-label={tr("視角", "View")}>
             {views.map((v) => <button key={v.id} type="button" className="s3-chip" data-view-id={v.id} aria-pressed={ui.view === v.id} onClick={() => setView(v.id)}>{tr(...v.label)}</button>)}
           </div>
           <button type="button" className="s3-chip" aria-pressed={ui.projection === "orthographic"} onClick={() => setProjection(ui.projection === "orthographic" ? "perspective" : "orthographic")}>{tr("正交投影", "Orthographic")}</button>
+          </div>
           {full ? button(tr("離開全螢幕", "Exit full screen"), leave, <Minimize2 size={20} aria-hidden />) : button(tr("全螢幕", "Full screen"), enter, <Maximize2 size={20} aria-hidden />)}
         </div>
       )}
