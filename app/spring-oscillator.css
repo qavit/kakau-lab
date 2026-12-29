@@ -1,7 +1,7 @@
 /* Spring oscillator. Sections up to "spring drawing" are ported from UCM
  * (feat/circular-motion-ucm, app/circular-motion/explore/explore.css, b48f8df + working tree of 2026-12-29),
  * renamed ex- → sx- so that the two routes never share a selector. Tokens from lab-c2.css. */
-.sx { display: block; min-height: 100dvh; padding: .5rem clamp(.75rem, 2vw, 1.5rem) 2rem; max-width: 84rem; margin: 0 auto; }
+.sx { display: block; min-height: 100dvh; padding: .5rem clamp(.75rem, 2vw, 1.5rem) 2rem; max-width: 112rem; margin: 0 auto; }
 .sx-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; border-bottom: 1px solid var(--lc-border); padding-bottom: .5rem; }
 .sx h1 { margin: 0; font-size: 1.25rem; }
 .sx h2 { margin: 0 0 .5rem; font-size: 1rem; }
@@ -16,7 +16,7 @@
 .sx-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .sx-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; align-items: start; }
 .sx-main, .sx-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: .625rem; min-width: 0; }
-@media (min-width: 62rem) { .sx-grid { grid-template-columns: minmax(0, 1fr) 24rem; } }
+@media (min-width: 62rem) { .sx-grid { grid-template-columns: minmax(0, 1fr) clamp(24rem, 28vw, 32rem); } }
 .sx-stage { border-radius: .875rem; background: radial-gradient(circle at 50% 40%, #0d2b41, #081c2c); touch-action: none; user-select: none; }
 .sx-stage svg { display: block; width: 100%; height: auto; max-height: 58dvh; }
 .sx-square svg { max-height: 62dvh; aspect-ratio: 1; margin: 0 auto; }
@@ -486,3 +486,19 @@ html[data-mode="dark"] .sx { --q-velocity: #5cc2ff; --q-acceleration: #ff7fa0; -
 /* SP-18: every control is at least 44 px on every screen (UCM compacts them for fine pointers; not taken). */
 .sx :is(.sx-head nav > *, .sx-btn, .sx-modes button, .sx-seg button, .sx-view-btn, select, .sx-pick) { min-height: 2.75rem; }
 .sx .sx-view-btn { height: 2.75rem; min-width: 2.75rem; }
+
+/* The physics is the page: the scene keeps its own height, formulas and readings lead the panel. */
+.sx .sx-scene svg { max-height: none; }
+.sx .spring-coil { stroke-width: 3; }
+.sx .sx-side .spring-table :is(th, td) { font-size: .9375rem; padding: .375rem .25rem; }
+.sx .sx-formula-main { font-size: 2.5rem; }
+@supports (font-size: 1cqi) { .sx .sx-formula-main { font-size: clamp(2rem, 12cqi, 3rem); } }
+.sx .sx-subst b { font-size: 1.625rem; }
+.sx .sx-relations { gap: 0; border-bottom: 1px solid var(--lc-border); }
+.sx .sx-relations button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; box-shadow: none; color: var(--lc-muted); }
+.sx .sx-relations button[aria-pressed="true"] { border-bottom-color: var(--lc-accent); background: none; box-shadow: none; color: var(--lc-text); }
+/* from UCM b0467f1: the comparison table follows the screen width, so large text cannot push it out of its card */
+@media (max-width: 36rem) { .sx .sx-sub .sx-table { font-size: min(.875rem, 3.6vw); } .sx .sx-sub .sx-table :is(th, td, small, b, span) { font-size: min(1em, 3.6vw); } .sx .sx-sub .sx-table :is(th, td) { padding-inline: .15em; } }
+/* three relations share one panel: smaller, so their sliders stay within reach */
+.sx .sx-equation:has(.sx-root) .sx-formula-main { font-size: 2rem; }
+@media (max-width: 36rem) { .sx .sx-timectl { gap: .25rem; } .sx .sx-timectl .sx-btn { padding: 0 .5rem; min-width: 2.75rem; } }

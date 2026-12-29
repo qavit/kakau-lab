@@ -16,7 +16,7 @@ export function useWidth<T extends Element>() {
   return [ref, width] as const;
 }
 
-export const BLOCK = 44;
+export const BLOCK = 56;
 const PAD = 32;
 export const pxPerMetre = (width: number) => (width - 2 * PAD) / 0.4;
 export const xToPx = (width: number, x: number) => width / 2 + x * pxPerMetre(width);

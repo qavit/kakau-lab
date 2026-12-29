@@ -9,7 +9,7 @@ import { DASH, Glyph, xToPx } from "./shared";
 export const PAPER_SPEED = 70; // CSS px per simulated second
 
 /** Paper pulled downwards under a pen at each block: newest at the top, same horizontal scale as the track. */
-export const paperSpan = (width: number) => (width < 600 ? 4 : 5);
+export const paperSpan = (width: number) => (width < 600 ? 3 : 4);
 
 export default function StripChart({ top, width, experiment, copy, marks, onMarks }: {
   top: number;

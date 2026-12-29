@@ -18,7 +18,7 @@ import { Table } from "./Concepts";
 import { springCopy } from "./copy";
 import type { Marks } from "./measure";
 import { Glyph, useWidth } from "./shared";
-import { Term } from "./ported/explain";
+import { Note, Term } from "./ported/explain";
 import { useLocale, useT } from "./ported/locale";
 import { fmt } from "./ported/parts";
 import { SecondaryNav, SubView, useSecondary } from "./ported/secondary";
@@ -245,7 +245,6 @@ export default function Explore({ experiment, setExperiment, layers, setLayers, 
               <th scope="col" className="q-v" data-q="v"><Term k="velocity">{typeset(<span>v (m/s)</span>)}</Term></th>
               <th scope="col" className="q-a" data-q="a"><Term k="acceleration">{typeset(<span>a (m/s²)</span>)}</Term></th>
               <th scope="col" data-q="A"><Term k="amplitude">{typeset(<span>A (m)</span>)}</Term></th>
-              <th scope="col" className="q-T" data-q="T"><Term k="period">{typeset(<span>T (s)</span>)}</Term></th>
             </tr></thead>
             <tbody>
               {oscillators.map((o) => {
@@ -258,8 +257,7 @@ export default function Explore({ experiment, setExperiment, layers, setLayers, 
                     <td>{x.toFixed(3)}</td>
                     <td>{v === null ? copy.held : v.toFixed(2)}</td>
                     <td>{a === null ? "—" : a.toFixed(2)}</td>
-                    <td>{A === null ? "—" : A.toFixed(3)}</td>
-                    <td>{period(o).toFixed(2)}{A === 0 ? ` (${copy.still})` : ""}</td>
+                    <td>{A === null ? "—" : A.toFixed(3)}{A === 0 ? ` (${copy.still})` : ""}</td>
                   </tr>
                 );
               })}
@@ -287,8 +285,8 @@ export default function Explore({ experiment, setExperiment, layers, setLayers, 
           <div className="sx-seg sx-relations" role="group" aria-label={tr("關係式", "Relation")}>
             {RELATIONS.map((r) => <button key={r} type="button" aria-pressed={relation === r} onClick={() => setRelation(r)}>{relationName(r, tr)}</button>)}
           </div>
-          <Equation relation={relation} value={quantities} onChange={equate}
-            note={tr("改 x：暫停，由該位置靜止起算。改 A：保持目前相位，x、v 依比例縮放。只改 m、k：保留目前的 x 與 A。這些是重新設定，不是自然演化。手持中 A 以「在此放手」計。", "Changing x pauses and starts from rest there. Changing A keeps the phase and scales x and v. Changing only m or k keeps x and A. These are new settings, not natural motion. While held, A means “if released here”.")} />
+          <Equation relation={relation} value={quantities} onChange={equate} />
+          <Note>{tr("改 x：暫停，由該位置靜止起算。改 A：保持目前相位，x、v 依比例縮放。只改 m、k：保留目前的 x 與 A。這些是重新設定，不是自然演化。手持中 A 以「在此放手」計。", "Changing x pauses and starts from rest there. Changing A keeps the phase and scales x and v. Changing only m or k keeps x and A. These are new settings, not natural motion. While held, A means “if released here”.")}</Note>
           {relation !== "system" && <details>
             <summary>{copy.mass}、{copy.stiffness}</summary>
             {(["m", "k"] as const).map((q) => (
@@ -298,7 +296,7 @@ export default function Explore({ experiment, setExperiment, layers, setLayers, 
           </details>}
           <InitialConditions key={selected.id} oscillator={selected} copy={copy} onApply={(x0, v0) => change((e) => applyInitial(e, selected.id, x0, v0))} />
         </section>
-        <p className="sx-muted">{copy.hint}</p>
+        <Note>{copy.hint}</Note>
       </aside>
     </div>
   );

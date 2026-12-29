@@ -190,7 +190,8 @@ test("SP-17 keyboard: move, release, add, remove; explanation cards open", async
   await button(page, "移除 丙").press("Enter");
   await expect(page.getByRole("slider", { name: /^振子/ })).toHaveCount(2);
   await button(page, "解說").press("Enter");
-  await page.locator(".spring-table").getByRole("button", { name: /T \(s\)/ }).press("Enter");
+  await button(page, "週期與頻率").press("Enter");
+  await page.locator(".sx-equation button.sx-term", { hasText: "週期" }).first().press("Enter");
   await expect(page.getByRole("dialog", { name: "週期的說明" })).toContainText("這是本模型的結果");
 });
 

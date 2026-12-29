@@ -154,7 +154,6 @@ export default function Concepts({ concept, setConcept, tab, setTab, playing, se
         <ParamSlider q="A" name={tr("振幅", "amplitude")} label={tr("振幅 A", "Amplitude A")} value={concept.A} min={0} max={AMPLITUDE_MAX} step={0.001} text={`${fmt(concept.A, 3)} m`} onChange={(A) => apply({ A })} />
         <ParamSlider q="phase" name={tr("相位常數", "phase constant")} label={tr("相位常數 φ", "Phase constant φ")} value={concept.phi} min={-Math.PI} max={Math.PI} step={0.01} text={concept.A > 0 ? angleText(concept.phi, unit) : "—"} onChange={(phi) => setConcept((c) => setPhase(c, phi))} />
       </div>}
-      <p className="sx-muted" data-testid="reconfigure">{tr("拖動滑塊或改 x：以該位置由靜止重新起算（A、φ、t 重設）。改 m、k：換成另一個系統，保留目前的 x、A 與 t，φ 隨之改變。都不是運動過程。", "Dragging the block or changing x restarts from rest there (A, φ and t reset). Changing m or k switches to another system, keeping x, A and t, so φ changes. Neither is motion.")}</p>
       {tab === "force" && <Equation relation="force" value={value} onChange={apply} />}
       {tab === "period" && <Equation relation="system" value={value} onChange={apply} />}
       {tab === "motion" && <>
@@ -170,6 +169,7 @@ export default function Concepts({ concept, setConcept, tab, setTab, playing, se
           <div key={name as string}><dt>{typeset(<span>{name as string}</span>)}</dt><dd data-testid={`now-${name}`}>{fmt(v as number, 3)} {u as string}</dd></div>
         ))}
       </dl>
+      <p className="sx-muted" data-testid="reconfigure">{tr("拖動滑塊或改 x：以該位置由靜止重新起算（A、φ、t 重設）。改 m、k：換成另一個系統，保留目前的 x、A 與 t，φ 隨之改變。都不是運動過程。", "Dragging the block or changing x restarts from rest there (A, φ and t reset). Changing m or k switches to another system, keeping x, A and t, so φ changes. Neither is motion.")}</p>
     </section>
   );
 
