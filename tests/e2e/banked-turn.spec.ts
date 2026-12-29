@@ -21,7 +21,7 @@ const azimuth = async (page: Page) => Number(await stage(page).getAttribute("dat
 
 async function open(page: Page, query = "", path = PATH) {
   await page.goto(path + query);
-  await expect(page.locator(".sx-modes")).toBeVisible();
+  await expect(page.locator(".sx-head")).toBeVisible();
   await page.waitForLoadState("networkidle");
 }
 const noOverflow = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);

@@ -26,7 +26,7 @@ export interface PeriodicShellProps {
   badShare?: boolean;
   onReset: () => void;
   glossary: Glossary;
-  /** Rendered at the end of the tool row (a settings menu). */
+  /** Rendered in the header before the theme button (a settings menu). */
   settings?: ReactNode;
   theory: { paragraphs: string[]; version: string; references: readonly (readonly [name: string, url: string])[] };
   children: ReactNode;
@@ -64,20 +64,18 @@ export default function PeriodicShell(props: PeriodicShellProps) {
             <h1>{title}</h1>
           </div>
           <nav aria-label={tr("頁面功能", "Page")}>
+            <button type="button" className="sx-nav" aria-pressed={explain} aria-label={tr("解說", "Explain")} title={tr("解說", "Explain")} onClick={() => setExplain(!explain)}><CircleHelp size={18} aria-hidden /><span>{tr("解說", "Explain")}</span></button>
             {/* The other language is a full page load: the setup travels in the address. */}
             <a className="sx-nav" href={localizedPath(other, path)} hrefLang={otherLang} lang={otherLang} aria-label={tr("English version", "中文版")}
               onClick={(event) => { event.preventDefault(); location.assign(address(other)); }}>{tr("EN", "中")}</a>
             <button type="button" className="sx-nav" aria-label={tr("分享", "Share")} title={tr("分享", "Share")} onClick={() => void share()}><Share2 size={18} aria-hidden /><span>{tr("分享", "Share")}</span></button>
             <button type="button" className="sx-nav" aria-label={tr("重設", "Reset")} title={tr("重設", "Reset")} onClick={() => { setNotice(""); props.onReset(); }}><RotateCcw size={18} aria-hidden /><span>{tr("重設", "Reset")}</span></button>
+            {props.settings}
             <ThemeToggle locale={locale} />
           </nav>
         </header>
 
         <ExplainRoot on={explain} glossary={props.glossary}>
-          <div className="sx-modes">
-            <button type="button" className="sx-btn" aria-pressed={explain} onClick={() => setExplain(!explain)}><CircleHelp size={18} aria-hidden />{tr("解說", "Explain")}</button>
-            {props.settings}
-          </div>
           <p className="sx-muted" role="status" data-testid="share-status">{messages[notice]}</p>
           {props.children}
 

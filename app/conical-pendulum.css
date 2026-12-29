@@ -27,7 +27,7 @@ html[data-mode="dark"] .sx.cp { --q-theta: #9bd7dd; --q-w: #ffd60a; --q-T: #c3a6
 .cp-layers { display: flex; flex-wrap: wrap; gap: .375rem; }
 .cp-now { margin: 0; }
 .cp-more { justify-self: end; }
-.sx.cp > .sx-secondary, .sx.cp .sx-modes + p + .sx-secondary { margin-top: .25rem; }
+.sx.cp > .sx-secondary { margin-top: .25rem; }
 .cp-figures { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); align-items: start; }
 .cp-figure { margin: 0; padding: .5rem; }
 .sx.cp .cp-figure svg { width: 100%; height: auto; max-height: 52dvh; }

@@ -14,7 +14,7 @@ const legacy = (data: object) => `?s=${Buffer.from(JSON.stringify({ v: 1, model:
 
 async function open(page: Page, query = "") {
   await page.goto(PATH + query);
-  await expect(page.locator(".sx-modes")).toBeVisible();
+  await expect(page.locator(".sx-head")).toBeVisible();
   // hydration: the drawing takes its measured width
   await page.waitForLoadState("networkidle");
 }

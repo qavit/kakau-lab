@@ -15,7 +15,7 @@ const point = (page: Page, p: number[]) => stage(page).evaluate((el, p) => (el a
 
 async function open(page: Page, query = "", path = PATH) {
   await page.goto(path + query);
-  await expect(page.locator(".sx-modes")).toBeVisible();
+  await expect(page.locator(".sx-head")).toBeVisible();
   await page.waitForLoadState("networkidle");
   await expect(stage(page)).toHaveAttribute("data-frames", /\d+/);
 }

@@ -74,20 +74,18 @@ export default function SpringOscillatorLab({ locale = "zh-TW", share }: { local
             <h1>{copy.title}</h1>
           </div>
           <nav aria-label={tr("頁面功能", "Page")}>
+            <button type="button" className="sx-nav" aria-pressed={explain} aria-label={tr("解說", "Explain")} title={tr("解說", "Explain")} onClick={() => setExplain(!explain)}><CircleHelp size={18} aria-hidden /><span>{tr("解說", "Explain")}</span></button>
             {/* The other language is a full page load: the state travels in the address. */}
             <a className="sx-nav" href={localizedPath(other, "/spring-oscillator")} hrefLang={other === "en" ? "en" : "zh-Hant"} lang={other === "en" ? "en" : "zh-Hant"} aria-label={tr("English version", "中文版")}
               onClick={(event) => { event.preventDefault(); location.assign(`${localizedPath(other, "/spring-oscillator")}?s=${code()}`); }}>{tr("EN", "中")}</a>
             <button type="button" className="sx-nav" aria-label={copy.share} title={copy.share} onClick={() => void shareLink()}><Share2 size={18} aria-hidden /><span>{copy.share}</span></button>
             <button type="button" className="sx-nav" aria-label={copy.reset} title={copy.reset} onClick={reset}><RotateCcw size={18} aria-hidden /><span>{copy.reset}</span></button>
+            <SettingsMenu />
             <ThemeToggle locale={locale} />
           </nav>
         </header>
 
         <ExplainRoot on={explain}>
-          <div className="sx-modes">
-            <button type="button" className="sx-btn" aria-pressed={explain} onClick={() => setExplain(!explain)}><CircleHelp size={18} aria-hidden />{tr("解說", "Explain")}</button>
-            <SettingsMenu />
-          </div>
           <Explore key={generation} experiment={experiment} setExperiment={setExperiment} layers={layers} setLayers={setLayers} scales={scales} setScales={setScales} notice={notice} setNotice={setNotice} initialRelation={legacy ? FORMER_PAGES[legacy.tab].relation : undefined} />
 
           <details className="sx-theory">
