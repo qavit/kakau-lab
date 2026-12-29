@@ -16,15 +16,15 @@ test("registry numbers are unique", () => {
   assert.equal(new Set(numbers).size, numbers.length);
 });
 
-test("registry numbers 01 through 14 are all present", () => {
+test("registry numbers 01 through 15 are all present", () => {
   const numbers = new Set(labRegistry.map((lab) => lab.number));
-  for (let n = 1; n <= 14; n += 1) {
+  for (let n = 1; n <= 15; n += 1) {
     assert.ok(numbers.has(String(n).padStart(2, "0")), `missing number ${n}`);
   }
 });
 
-test("inventory holds labs 01-14 plus the uncatalogued FBD", () => {
-  assert.equal(labRegistry.length, 15);
+test("inventory holds the numbered labs plus the uncatalogued FBD", () => {
+  assert.equal(labRegistry.length, 16);
   const fbd = labRegistry.find((lab) => lab.id === "fbd");
   assert.ok(fbd);
   assert.equal(fbd.number, undefined);
@@ -47,6 +47,7 @@ test("maturity and visibility matrix is exact", () => {
     "doppler-effect": "prototype/unlisted",
     "uniform-circular-motion": "prototype/unlisted",
     "spring-oscillator": "prototype/unlisted",
+    "conical-pendulum": "prototype/unlisted",
     "rotating-disk": "prototype/unlisted",
     fbd: "prototype/unlisted",
   });
@@ -57,7 +58,7 @@ test("catalogLabs selects exactly the five public non-prototype labs in product 
     catalogLabs().map((lab) => lab.id),
     ["solar-sphere", "standard-atmosphere-profile", "projectile-motion", "two-source-interference", "electrostatics"],
   );
-  const excluded = ["magnetic-field-superposition", "planetary-wind-systems", "valley-bedding", "coriolis-effect", "hydrogen-atom", "doppler-effect", "uniform-circular-motion", "spring-oscillator", "rotating-disk", "fbd"];
+  const excluded = ["magnetic-field-superposition", "planetary-wind-systems", "valley-bedding", "coriolis-effect", "hydrogen-atom", "doppler-effect", "uniform-circular-motion", "spring-oscillator", "conical-pendulum", "rotating-disk", "fbd"];
   assert.deepEqual(unlistedLabs().map((lab) => lab.id).sort(), [...excluded].sort());
 });
 
@@ -170,6 +171,21 @@ test("model 12 is the unlisted UCM prototype: reachable by URL, never catalogued
   }
   const sitemap = await readFile(new URL("../app/sitemap.ts", import.meta.url), "utf8");
   assert.doesNotMatch(sitemap, /circular-motion/);
+});
+
+test("model 15 is the unlisted conical pendulum prototype: reachable by URL, never catalogued or sitemapped", async () => {
+  const model15 = labRegistry.find((lab) => lab.number === "15");
+  assert.ok(model15);
+  assert.equal(model15.id, "conical-pendulum");
+  assert.deepEqual(model15.implementation, { app: "kakau-lab", route: "/conical-pendulum" });
+  assert.equal(`${model15.status}/${model15.maturity}/${model15.visibility}`, "published/prototype/unlisted");
+  assert.equal(catalogLabs().includes(model15), false);
+  for (const file of ["../app/conical-pendulum/page.tsx", "../app/en/conical-pendulum/page.tsx"]) {
+    const source = await readFile(new URL(file, import.meta.url), "utf8");
+    assert.match(source, /robots: \{ index: false/, file);
+  }
+  const sitemap = await readFile(new URL("../app/sitemap.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(sitemap, /conical/);
 });
 
 test("model 14 is the unlisted rotating-disk prototype: reachable by URL, never catalogued or sitemapped", async () => {
