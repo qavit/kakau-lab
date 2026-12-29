@@ -1,5 +1,7 @@
 # 圓錐擺產品規格
 
+狀態（2026-12-29）：工程交付完成；unlisted release 已部署；科學驗收僅 AI 複審與自動檢查，**無真人科學審查**；**未公開發布**。見[週期運動系列發布紀錄](periodic-series-release-20261229.md)。
+
 適用：`/conical-pendulum`、`/en/conical-pendulum`。Registry：編號 15，`published`／`prototype`／`unlisted`，兩頁 `noindex`，不入 sitemap、目錄與首頁。
 
 依 [共通互動設計規格](../lab-interaction-patterns.md)，體驗基準同[彈簧振子](spring-oscillator-product-spec.md)與[等速圓周運動](ucm-product-spec.md)。自由探索的遊樂場：沒有預測、作答、任務、分數或解鎖。

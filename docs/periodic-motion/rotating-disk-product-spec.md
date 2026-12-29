@@ -1,5 +1,7 @@
 # 旋轉圓盤產品規格
 
+狀態（2026-12-29）：工程交付完成；unlisted release 已部署；科學驗收僅 AI 複審與自動檢查，**無真人科學審查**；**未公開發布**。見[週期運動系列發布紀錄](periodic-series-release-20261229.md)。
+
 適用：`/rotating-disk`、`/en/rotating-disk`。Registry：編號 14，`published`／`prototype`／`unlisted`，兩頁 `noindex`。
 模型版本 `disk-kinetic-1`。版面與互動依 [共通互動設計規格](../lab-interaction-patterns.md)。
 
