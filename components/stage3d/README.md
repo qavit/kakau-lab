@@ -51,7 +51,8 @@ pass the same time bar you render under the stage), `initialProjection?`, `class
   added on top. The first view is the default. Camera state is remembered per `id` while the page lives.
 - **drag** — `onStart(info)` (return `false` to give the gesture to the camera), `onMove`, `onEnd`. `info`: `id`,
   `world`/`start` (on the drag plane), `ray`, `point` (stage px), `velocity` (world units per **wall** second, last
-  100 ms; zero if the pointer had stopped), `samples`, `cancelled`, `pointerType`. Options: `plane` (default horizontal
+  100 ms; zero if the pointer had stopped), `samples`, `cancelled`, `pointerType`. A second finger within the first 10 px
+  turns a touch drag into a pinch: `onEnd` then has `cancelled: true` (undo anything `onStart` did). Options: `plane` (default horizontal
   through the object; `"view"`; `{point, normal}`; or a function), `priority`, `radius` (extra hit radius in px,
   default 22; use `0` for a large surface such as a disk). Dragging does **not** need the object to move — update state.
   Every drag needs a keyboard equivalent in your controls; the stage does not provide one.
