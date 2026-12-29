@@ -1,6 +1,26 @@
 # 水平彈簧振子｜向 UCM 整合版對齊（2026-12-29）
 
-狀態：SPRING OSCILLATOR — UCM-ALIGNED EXPERIENCE READY FOR OWNER ACCEPTANCE（未達標與未驗證事項見 §7）。未合併、未部署；路由仍為不列入目錄、`noindex` 的 `/spring-oscillator`。
+狀態：SPRING OSCILLATOR — UCM-ALIGNED EXPERIENCE RELEASE CANDIDATE READY FOR OWNER APPROVAL（收斂輪結果見 §0；未達標與未驗證事項見 §7）。未合併、未部署；路由仍為不列入目錄、`noindex` 的 `/spring-oscillator`。
+
+## 0. 限時收斂輪（2026-12-29，基準改為已合併的 UCM）
+
+UCM PR #58 於 17:06 合併（`df89807`）。本分支以 merge commit 併入 `main`，衝突只在 registry 與其測試（12 圓周運動、13 彈簧，兩者都保留）。以下內容取代 §1、§3、§5 中與「UCM 尚未合併」及舊測試數字有關的敘述。
+
+**版面與視覺**：頁面最大寬度 84rem → 112rem，右欄隨螢幕加寬；滑塊、彈簧、每列高度放大，走紙改為桌面 4 s、手機 3 s（規格要求 ≥ 3 s）；主畫面表格只留 x、v、a、A（T 與完整數據在比較視圖）；公式分頁改底線樣式、公式放大；操作說明只在「解說」出現。認識物理量頁的重新配置揭露保留常駐，移到面板下方。
+
+**重用**：`locale.tsx` 改為直接引用 UCM 模組，複本已刪。`operation.ts`、`linked.ts` 與 UCM 版只差 class 前綴；`secondary`、`viewer`、`explain`、`typeset`、`parts` 另有差異。共用它們需修改 UCM 程式，本輪未做。
+
+**結果（併入 `main` 後的樹）**
+
+| 項目 | 結果 |
+| --- | --- |
+| `npm test`（含 production build） | 575／575 |
+| `npm run lint` | 0 errors，2 個既有 warnings |
+| `tsc --noEmit` | 4 個既有錯誤，彈簧 0 |
+| 彈簧 E2E（Chromium、Firefox、WebKit、手機模擬） | 28／28，含 SP-07 的 10% 容差 |
+| 圓周運動 E2E（Chromium 桌面與手機） | 116／116 |
+
+全站 E2E 本輪未重跑；本輪版面修改未再做獨立複審（物理引擎與求解器未改）。
 
 ## 1. 參照版本
 
@@ -34,7 +54,7 @@ UCM 尚未驗收且工作樹仍在收尾，因此不合併其分支：需要的�
 
 ## 3. 重用與專屬
 
-重用（移植自 UCM，行為不改）：`ported/operation.ts`（操作期間與增減方向）、`linked.ts`（公式↔圖形突顯）、`typeset.tsx`、`locale.tsx`、`explain.tsx`、`viewer.tsx`、`secondary.tsx`、`parts.tsx`（`Sym`、`ParamSlider`）、數學字型 `public/fonts/ucm/`（同路徑，日後合併不衝突）、探索版樣式。
+重用（移植自 UCM，行為不改）：`ported/operation.ts`（操作期間與增減方向）、`linked.ts`（公式↔圖形突顯）、`typeset.tsx`、`explain.tsx`、`viewer.tsx`、`secondary.tsx`、`parts.tsx`（`Sym`、`ParamSlider`）、數學字型 `public/fonts/ucm/`（同路徑，日後合併不衝突）、探索版樣式。
 
 彈簧專屬：`models/spring-relations.ts`、`models/spring-concept.ts`、`Equations.tsx`、`ConceptFigure.tsx`、`Concepts.tsx`、`Explore.tsx`、`Graph.tsx`。
 
