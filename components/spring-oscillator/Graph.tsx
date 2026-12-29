@@ -32,7 +32,7 @@ export default function Graph({ series, x, y, xLabel, yLabel, cursor }: {
         <text className="spring-tick" x={W - R} y={13} textAnchor="end">{clipped ? tr("超出刻度　", "off scale　") : ""}{xLabel}</text>
         {paths}
         {cursor !== undefined && cursor >= x[0] && cursor <= x[1] && <g data-testid="cursor">
-          <line x1={px(cursor)} x2={px(cursor)} y1={T} y2={H - B} stroke="#c3a6ff" strokeWidth={1.5} />
+          <line x1={px(cursor)} x2={px(cursor)} y1={T} y2={H - B} stroke="var(--st-t)" strokeWidth={1.5} />
           {series.map((s) => <circle key={s.label} cx={px(cursor)} cy={py(s.at(cursor))} r={4} fill={s.color} />)}
         </g>}
       </svg>

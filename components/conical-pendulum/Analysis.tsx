@@ -4,7 +4,7 @@ import { GRAVITY, LENGTH, criticalOmega, omegaForAngle, solveConical, type Setup
 import { useT } from "@/components/circular-motion/explore/locale";
 import { DEG, numbers, show } from "./quantities";
 import { S } from "./Symbol";
-import { STAGE } from "./visual";
+import { STAGE_SVG as STAGE } from "./visual";
 
 /** A symbol with its subscript set as one: "F_T cos θ". */
 function Name({ text }: { text: string }) {

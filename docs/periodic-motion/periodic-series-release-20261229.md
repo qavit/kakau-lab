@@ -59,3 +59,7 @@ Registry 與其測試的衝突取聯集解決。合併後 `672aba7` 除 `docs/` 
 7. 學生試用。
 
 模型別限制：圓錐擺極短繩大角度時 3D 擁擠；彎道手機斜視圖的車與向量偏小、半徑經壓縮；圓盤沒有獨立的 N／mg 受力圖。各模型複審修正後未做第二輪複審。
+
+## 後續部署：應用模型資訊架構與參考圓
+
+PR #66（merge `63de750`）、#67 合併後部署：Deploy workflow run 52557708388，`3f407ed`，Worker 版本 `d641735c-d1ae-49e2-8dca-a53d9ab8f3b7`。回復：`npx wrangler rollback 63bd6af1-3a2d-45bf-bbda-b61b92df49db`。維持 unlisted／noindex。正式站自動化查驗（Chromium 桌機與手機、亮暗、中英，共 40 項）三輪通過；部署後第一次查驗有一次靜態資源 404，之後未再出現。

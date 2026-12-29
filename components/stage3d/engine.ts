@@ -1,6 +1,7 @@
 /* The imperative half of the 3D stage: renderer, camera, gestures, picking, label placement. It never changes model
  * state and keeps no clock of its own: a frame is drawn only when something asks for one. */
 import * as THREE from "three";
+import { paint } from "./palette.ts";
 import type { ReactNode } from "react";
 import {
   FOV, NO_ADJUST, RAD, cameraPose, compose, isSurface, keyAction, layoutLabels, orbitBy, panBy, sampleVelocity, zoomBy,
@@ -188,6 +189,7 @@ export function createEngine(root: HTMLElement, host: HTMLElement, memory: Memor
     const { o, pose } = place();
     cb.render({ camera, width, height, view: view().id, projection: memory.projection, pixel: (2 * pose.halfHeight) / height, reducedMotion: motion.matches, color });
     scene.updateMatrixWorld();
+    paint(scene, style);
     renderer.render(scene, camera);
     placeLabels();
     frames += 1;
