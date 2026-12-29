@@ -31,7 +31,7 @@ export function Quantity({ id, setup, onChange }: { id: "r" | "theta" | "v" | "m
   const tr = useT();
   const name = tr(...names(id));
   const range = RANGES[id];
-  return <ParamSlider q={INFO[id].q} name={name} label={`${name} ${INFO[id].sym}`} value={setup[id]} min={range.min} max={range.max} step={range.step}
+  return <ParamSlider q={INFO[id].q} name={name} label={`${name} ${INFO[id].sym}`} term={<span>{name} <var className="sx-sym">{INFO[id].sym}</var></span>} value={setup[id]} min={range.min} max={range.max} step={range.step}
     text={show(id, setup[id])} onChange={(next) => onChange({ [id]: next })} />;
 }
 
@@ -52,7 +52,7 @@ export function Lockable({ relation, setup, onChange, holds, setHolds }: { relat
     const locked = held === slot;
     const range = locked ? null : relationRange(relation, at, held, slot);
     const step = id === "r" ? 1 : id === "a" ? 0.01 : 0.1;
-    return <ParamSlider key={id} q={INFO[id].q} name={name} label={`${name} ${INFO[id].sym}`} value={at[slot]} min={range?.[0] ?? at[slot]} max={range?.[1] ?? at[slot]} step={step}
+    return <ParamSlider key={id} q={INFO[id].q} name={name} label={`${name} ${INFO[id].sym}`} term={<span>{name} <var className="sx-sym">{INFO[id].sym}</var></span>} value={at[slot]} min={range?.[0] ?? at[slot]} max={range?.[1] ?? at[slot]} step={step}
       text={show(id, at[slot])} held={locked} disabled={!locked && !range} onHold={() => setHolds({ ...holds, [relation]: slot })}
       onChange={(next) => { const change = relationSolve(relation, setup, held, slot, next); if (change) onChange(change); }} />;
   };

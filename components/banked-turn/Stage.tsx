@@ -17,9 +17,9 @@ const RADIUS_AT = -2.6;
 const add = (a: Vec3, b: Vec3, k = 1): Vec3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const times = (a: Vec3, k: number): Vec3 => [a[0] * k, a[1] * k, a[2] * k];
 
-/** Drawn length per newton: the weight is 1.6 units unless a larger force would leave the stage. */
+/** Drawn length per newton: the weight is 2.2 units unless a larger force would leave the stage. */
 function forceScale(state: BankState) {
-  return Math.min(1.6 / state.weight, 2.6 / Math.max(state.normal, Math.abs(state.friction), state.resultant));
+  return Math.min(2.2 / state.weight, 3.2 / Math.max(state.normal, Math.abs(state.friction), state.resultant));
 }
 /** The points of the vector arrows' tips, shared by the drawing and the labels. */
 function tips({ setup, state, phase }: Scene) {
@@ -98,7 +98,12 @@ function build({ scene, addDraggable, track }: BuildContext, seen: (view: string
     road.add(lathe([[outer[0], 0], outer], bank, from, length));
     road.add(lathe([inner, [inner[0], 0]], bank, from, length));
     road.add(lathe([[inner[0], 0], [outer[0], 0]], bank, from, length));
-    if (slice !== null) return;
+    if (slice !== null) {
+      // outline of the cut face
+      const corner = ([rho, z]: [number, number]): Vec3 => [rho * Math.cos(slice), rho * Math.sin(slice), z];
+      road.add(line([inner, outer, [outer[0], 0], [inner[0], 0], inner].map((p) => corner(p as [number, number])), paint));
+      return;
+    }
     const ring = (s2: number, lift = 0.012) => Array.from({ length: 145 }, (_, i): Vec3 => add(roadPoint(r, theta, (i / 144) * Math.PI * 2, s2), [0, 0, lift]));
     road.add(line(ring(-HALF_WIDTH * 0.92), paint), line(ring(HALF_WIDTH * 0.92), paint), line(ring(0), dashes));
   };
@@ -193,13 +198,13 @@ export default function BankStage({ setup, state, phase, layers, onChange, bar }
   const data: Scene = { setup, state, phase, layers };
   const t = tips(data);
   const az = deg(phase) - 90;
-  const span = 6.6;
+  const span = 6.2;
   const views: ViewPreset[] = [
-    { id: "oblique", label: ["斜視", "Oblique"], azimuth: -70, elevation: 33, span, target: [0, 0, 0.4] },
+    { id: "oblique", label: ["斜視", "Oblique"], azimuth: -55, elevation: 33, span, target: [0, 0, 0.4] },
     { id: "top", label: ["俯視", "Top"], azimuth: -90, elevation: 90, span: 7.2, target: [0, 0, 0] },
     { id: "side", label: ["側視", "Side"], azimuth: -90, elevation: 0, span, target: [0, 0, 0.8] },
     { id: "follow", label: ["跟車", "Follow car"], azimuth: -90, elevation: 20, span: 2.4, target: [0, 0, 0], follow: () => ({ azimuth: az, target: t.at }) },
-    { id: "section", label: ["徑向截面", "Cross-section"], azimuth: -90, elevation: 0, span: 2.5, target: [0, 0, 0], follow: () => ({ azimuth: az, target: t.at }) },
+    { id: "section", label: ["徑向截面", "Cross-section"], azimuth: -90, elevation: 0, span: 3.3, target: [0, 0, 0], follow: () => ({ azimuth: az, target: t.at }) },
   ];
   const forces = layers.includes("forces");
   const need = state.feasible ? "" : tr("所需 ", "required ");
@@ -210,8 +215,8 @@ export default function BankStage({ setup, state, phase, layers, onChange, bar }
   const inSection = () => drawn.current === "section";
   const labels: StageLabel[] = [
     { id: "N", at: forces ? t.N : null, text: `${need}N`, q: "normal", priority: 5 },
-    { id: "mg", at: forces ? t.mg : null, text: "mg", q: "gravity", priority: 5 },
-    { id: "f", at: forces ? (Math.abs(state.friction) < 5 ? add(t.at, t.basis.upSlope, 0.6) : t.f) : null, text: Math.abs(state.friction) < 5 ? "f = 0" : `${need}f`, q: "force", priority: 4 },
+    { id: "mg", at: () => (forces && drawn.current !== "top" ? t.mg : null), text: "mg", q: "gravity", priority: 5 },
+    { id: "f", at: forces ? (Math.abs(state.friction) < 5 ? add(t.at, t.basis.upSlope, 0.6) : t.f) : null, text: Math.abs(state.friction) < 5 ? "f = 0" : `${need}f`, q: "force", priority: 4, offset: [22, -10] },
     { id: "net", at: forces && state.feasible && state.resultant >= 5 ? t.net : null, text: tr("合力 ΣF", "resultant ΣF"), q: "acceleration", priority: 3 },
     { id: "v", at: layers.includes("velocity") && state.feasible && setup.v > 0 ? t.v : null, text: "v", q: "velocity", priority: 2 },
     { id: "a", at: () => (layers.includes("acceleration") && state.feasible && setup.v > 0 && (!forces || inSection()) ? t.a : null), text: "a", q: "acceleration", priority: 1 },
@@ -221,7 +226,11 @@ export default function BankStage({ setup, state, phase, layers, onChange, bar }
     { id: "r", at: () => (inSection() ? null : add(times(roadPoint(setup.r, theta, phase, 0), 0.55), [0, 0, 0.15])), text: `r = ${setup.r.toFixed(0)} m`, q: "radius" },
     { id: "theta", at: () => (inSection() ? add(add(foot, t.basis.radial, 1.15), [0, 0, 1], 0.42 * Math.sin(theta) + 0.12) : add(roadPoint(setup.r, theta, BANK_AT, HALF_WIDTH), [0, 0, 0.45])), text: `θ = ${setup.theta.toFixed(1)}°`, q: "theta", priority: 2 },
   ];
+  /** what a cancelled drag (a second finger turned it into a pinch) gives back */
+  const before = useRef<Partial<Setup>>({});
   const drag: DragHandlers = {
+    onStart() { before.current = { r: setup.r, theta: setup.theta }; },
+    onEnd(info) { if (info.cancelled) onChange(before.current); },
     onMove(info) {
       const rho = Math.hypot(info.world[0], info.world[1]);
       if (info.id === "bank") {

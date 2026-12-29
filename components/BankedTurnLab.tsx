@@ -70,8 +70,11 @@ export default function BankedTurnLab({ locale = "zh-TW", share }: { locale?: Lo
   const running = playing && state.feasible;
   const time = (
     <>
-      <TimeBar playing={running} onPlay={(p) => setPlaying(p && state.feasible)} t={clock.t} onStep={(d) => step(d * STEP_SECONDS)} stepSize={`${STEP_SECONDS} s`} canStepBack
-        onRestart={() => { setPlaying(false); setClock(START); }} rate={rate} rates={RATES} onRate={setRate} />
+      {/* nothing to play while the circle cannot be maintained: every time control is disabled with it */}
+      <fieldset className="bank-time" disabled={!state.feasible} aria-label={tr("時間控制", "Time controls")}>
+        <TimeBar playing={running} onPlay={(p) => setPlaying(p && state.feasible)} t={clock.t} onStep={(d) => step(d * STEP_SECONDS)} stepSize={`${STEP_SECONDS} s`} canStepBack
+          onRestart={() => { setPlaying(false); setClock(START); }} rate={rate} rates={RATES} onRate={setRate} />
+      </fieldset>
       {!state.feasible && <p className="sx-muted" data-testid="no-play">{tr("無法維持圓周運動，播放已停用。", "The circle cannot be maintained; playback is off.")}</p>}
     </>
   );
