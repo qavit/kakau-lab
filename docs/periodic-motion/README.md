@@ -1,6 +1,6 @@
 # 週期運動系列：Scientific Model Map 與 UCM 工程就緒包（2026-12-12，Stage 0）
 
-> 2026-12-29：UCM 現行規格 [ucm-product-spec.md](ucm-product-spec.md)，release candidate 驗收包 [ucm-release-20261229.md](ucm-release-20261229.md)。以下為 Stage 0 歷史內容。
+> 2026-12-29：UCM 現行規格 [ucm-product-spec.md](ucm-product-spec.md)，發布紀錄 [ucm-release-20261229.md](ucm-release-20261229.md)。以下為 Stage 0 歷史內容。
 
 狀態：**規劃與技術證據，不是實作**。未改任何產品程式、registry、測試或部署。本文件只含科學與工程技術內容；產能、人力、策略判斷留在 Notion，不放公開 repo。
 基準：`main` = `origin/main` = `4673350`（fix(interference): contain enlarged summary formulas (#54)）。
