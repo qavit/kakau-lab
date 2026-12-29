@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  FOV, NO_ADJUST, RAD, ZOOM, arrowDims, cameraPose, compose, halfHeight, keyAction, layoutLabels, offsetDir, orbitBy,
+  FOV, NO_ADJUST, RAD, ZOOM, arrowDims, cameraPose, compose, halfHeight, isSurface, keyAction, layoutLabels, offsetDir, orbitBy,
   panBy, rightDir, sampleVelocity, upDir, zoomBy,
 } from "../components/stage3d/math.ts";
 
@@ -97,4 +97,21 @@ test("labels stay inside the stage, off each other and off the buttons", () => {
     rects.slice(i + 1).forEach((s) => assert.ok(!overlap(r, s)));
     assert.ok(!overlap(r, { l: toolbar.left, t: toolbar.top, w: toolbar.width, h: toolbar.height }));
   });
+});
+
+test("a line or points inside a draggable is not a surface to pick; meshes and fat lines are", async () => {
+  const THREE = await import("three");
+  const { Line2 } = await import("three/examples/jsm/lines/Line2.js");
+  const group = new THREE.Group();
+  group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(1, 0, 0)])));
+  group.updateMatrixWorld();
+  // a ray passing 0.8 world units from the line still "hits" it with three's default threshold
+  const ray = new THREE.Raycaster(new THREE.Vector3(0.5, 0.8, 5), new THREE.Vector3(0, 0, -1));
+  const hits = ray.intersectObject(group, true);
+  assert.equal(hits.length, 1);
+  assert.equal(hits.filter((h) => isSurface(h.object)).length, 0);
+  assert.equal(isSurface(new THREE.LineSegments()), false);
+  assert.equal(isSurface(new THREE.Points()), false);
+  assert.equal(isSurface(new THREE.Mesh()), true);
+  assert.equal(isSurface(new Line2()), true);
 });

@@ -69,6 +69,8 @@ Mouse: drag = orbit, right/middle or Shift+drag = pan, Ctrl/⌘+wheel (any wheel
 orbit, two fingers pinch zoom and pan; the canvas takes all touches (`touch-action: none`), the page scrolls from
 outside the stage (height is capped at 62dvh). Keyboard, canvas focused: arrows orbit, Shift+arrows pan, `+`/`-` zoom,
 `0` reset. Buttons: views, projection, zoom, reset view, full screen.
+Views and projection share one sideways-scrolling row; zoom/reset sit in a row on narrow screens. Lines and points are
+ignored by picking (give a draggable a mesh or a `radius`).
 
 Stage quantity colours (dark surface, both themes): `--q-velocity --q-acceleration --q-time --q-omega --q-angle
 --q-theta --q-force --q-kinetic --q-potential --q-arc --q-s`. Define others on `.your-lab .s3`.

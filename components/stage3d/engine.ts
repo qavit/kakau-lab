@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import type { ReactNode } from "react";
 import {
-  FOV, NO_ADJUST, RAD, cameraPose, compose, keyAction, layoutLabels, orbitBy, panBy, sampleVelocity, zoomBy,
+  FOV, NO_ADJUST, RAD, cameraPose, compose, isSurface, keyAction, layoutLabels, orbitBy, panBy, sampleVelocity, zoomBy,
   type Adjust, type Orbit, type Projection, type Vec3,
 } from "./math.ts";
 
@@ -169,7 +169,7 @@ export function createEngine(root: HTMLElement, host: HTMLElement, memory: Memor
       if (!p || p[0] < -20 || p[0] > width + 20 || p[1] < -20 || p[1] > height + 20) { el.style.visibility = "hidden"; continue; }
       found.push({ el, box: { x: p[0] + (label.offset?.[0] ?? 0), y: p[1] + (label.offset?.[1] ?? 0), w: el.offsetWidth, h: el.offsetHeight, priority: label.priority } });
     }
-    const r = root.getBoundingClientRect();
+    const r = canvas.getBoundingClientRect();
     const obstacles = [...root.querySelectorAll<HTMLElement>("[data-obstacle]")].map((el) => {
       const b = el.getBoundingClientRect();
       return { left: b.left - r.left, top: b.top - r.top, width: b.width, height: b.height };
@@ -254,7 +254,7 @@ export function createEngine(root: HTMLElement, host: HTMLElement, memory: Memor
     let best: { id: string; priority: number; distance: number } | null = null;
     for (const [id, d] of draggables) {
       if (!visible(d.object)) continue;
-      const surface = raycaster.intersectObject(d.object, true)[0];
+      const surface = raycaster.intersectObject(d.object, true).find((hit) => isSurface(hit.object));
       let distance = surface ? 0 : Infinity;
       if (!surface) {
         const q = projectObject(d.object);
