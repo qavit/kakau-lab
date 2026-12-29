@@ -23,7 +23,7 @@ export default function ThemeToggle({ locale = "zh-TW", variant = "menu" }: { lo
   // button reads as pressed, so the server render assumes "system" and the client corrects it.
   const mode = useSyncExternalStore(subscribeTheme, readStoredTheme, () => "system" as const);
 
-  if (variant === "menu") return <ThemeMenu mode={mode} text={text} />;
+  if (variant === "menu") return <ThemeMenu mode={mode} text={text} locale={locale} />;
 
   return (
     <div className="theme-switcher" role="group" aria-label={text.label}>
@@ -46,7 +46,7 @@ export default function ThemeToggle({ locale = "zh-TW", variant = "menu" }: { lo
   );
 }
 
-function ThemeMenu({ mode, text }: { mode: (typeof targets)[number]; text: (typeof copy)[Locale] }) {
+function ThemeMenu({ mode, text, locale }: { mode: (typeof targets)[number]; text: (typeof copy)[Locale]; locale: Locale }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -106,7 +106,7 @@ function ThemeMenu({ mode, text }: { mode: (typeof targets)[number]; text: (type
         ref={trigger}
         type="button"
         className="theme-menu__trigger"
-        aria-label={`${text.label}：${text[mode]}`}
+        aria-label={`${text.label}${locale === "en" ? ": " : "："}${text[mode]}`}
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
         onClick={() => setOpen((value) => !value)}

@@ -2,7 +2,7 @@
 
 import { fmt } from "./ported/parts";
 import { typeset } from "./ported/typeset";
-import { useT } from "./ported/locale";
+import { useT } from "@/components/circular-motion/explore/locale";
 
 export interface Series { q: string; label: string; color: string; dash?: string; at: (x: number) => number }
 const W = 640, H = 190, L = 46, R = 8, T = 22, B = 26;

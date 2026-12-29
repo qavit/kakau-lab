@@ -4,7 +4,7 @@
 // components/circular-motion/explore/viewer.tsx. Keep behaviour in step; see docs/audits.
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from "react";
 import { House, Maximize2, Minimize2, ZoomIn, ZoomOut } from "lucide-react";
-import { useT } from "./locale";
+import { useT } from "@/components/circular-motion/explore/locale";
 
 export type Box = [x: number, y: number, w: number, h: number];
 interface View { z: number; x: number; y: number }

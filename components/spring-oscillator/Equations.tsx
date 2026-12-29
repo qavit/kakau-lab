@@ -7,7 +7,7 @@ import {
   type Pair, type Product, type ProductBox, type Slot, type SystemVar,
 } from "@/models/spring-relations";
 import { Term } from "./ported/explain";
-import { useT, type Pick } from "./ported/locale";
+import { useT, type Pick } from "@/components/circular-motion/explore/locale";
 import { useTrend } from "./ported/operation";
 import { Frac, ParamSlider, Sym, fmt, sign } from "./ported/parts";
 import { typeset } from "./ported/typeset";

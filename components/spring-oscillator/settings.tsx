@@ -3,7 +3,7 @@
 // Ported from UCM (feat/circular-motion-ucm): components/circular-motion/explore/settings.tsx, angle unit only.
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Settings } from "lucide-react";
-import { useT } from "./ported/locale";
+import { useT } from "@/components/circular-motion/explore/locale";
 
 export type AngleUnit = "rad" | "deg";
 const CHANGED = "kakau-spring-settings";

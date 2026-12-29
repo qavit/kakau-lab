@@ -7,7 +7,7 @@ import type { Tab } from "@/models/spring-oscillator-serialization";
 import { Arrow } from "./SpringStage";
 import { BLOCK, DASH, Glyph, pxPerMetre } from "./shared";
 import Viewer, { type Box } from "./ported/viewer";
-import { useT } from "./ported/locale";
+import { useT } from "@/components/circular-motion/explore/locale";
 import { fmt } from "./ported/parts";
 import { typeset } from "./ported/typeset";
 import { Q } from "./visual";

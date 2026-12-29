@@ -4,7 +4,7 @@
 // components/circular-motion/explore/secondary.tsx. Keep behaviour in step; see docs/audits.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, Columns3, Waypoints } from "lucide-react";
-import { useT } from "./locale";
+import { useT } from "@/components/circular-motion/explore/locale";
 
 /* Comparisons and analyses are opened on request, one at a time, in the full width of the page. The concept view
  * that owns them keeps its own state, so going back finds it as it was; nothing closed is drawn or computed. */

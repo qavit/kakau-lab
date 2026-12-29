@@ -1,7 +1,5 @@
 "use client";
 
-// Ported from UCM (feat/circular-motion-ucm, b48f8df + working tree of 2026-12-29):
-// components/circular-motion/explore/locale.tsx. Keep behaviour in step; see docs/audits.
 import { createContext, useContext } from "react";
 import type { Locale } from "@/lib/i18n";
 

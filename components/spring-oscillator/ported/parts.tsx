@@ -4,7 +4,7 @@
 // components/circular-motion/explore/equation.tsx — Sym, sign and ParamSlider. The UCM solver was not taken.
 import type { ReactNode } from "react";
 import { Lock, LockOpen } from "lucide-react";
-import { useT } from "./locale";
+import { useT } from "@/components/circular-motion/explore/locale";
 import type { Trend } from "./operation";
 import { typeset } from "./typeset";
 

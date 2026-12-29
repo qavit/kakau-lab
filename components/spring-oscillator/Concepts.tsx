@@ -11,7 +11,7 @@ import ConceptFigure, { PERIOD_PRESETS } from "./ConceptFigure";
 import Equation, { type Change } from "./Equations";
 import Graph, { type Series } from "./Graph";
 import { Term } from "./ported/explain";
-import { useT, type Pick } from "./ported/locale";
+import { useT, type Pick } from "@/components/circular-motion/explore/locale";
 import { ParamSlider, fmt } from "./ported/parts";
 import { SecondaryNav, SubView, Preset, useSecondary } from "./ported/secondary";
 import { typed, typeset } from "./ported/typeset";

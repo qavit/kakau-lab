@@ -19,7 +19,7 @@ import { springCopy } from "./copy";
 import type { Marks } from "./measure";
 import { Glyph, useWidth } from "./shared";
 import { Note, Term } from "./ported/explain";
-import { useLocale, useT } from "./ported/locale";
+import { useLocale, useT } from "@/components/circular-motion/explore/locale";
 import { fmt } from "./ported/parts";
 import { SecondaryNav, SubView, useSecondary } from "./ported/secondary";
 import { typeset } from "./ported/typeset";

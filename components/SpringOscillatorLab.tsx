@@ -10,7 +10,7 @@ import Explore from "@/components/spring-oscillator/Explore";
 import { springCopy } from "@/components/spring-oscillator/copy";
 import { ExplainRoot } from "@/components/spring-oscillator/ported/explain";
 import { useLinkedHighlight } from "@/components/spring-oscillator/ported/linked";
-import { LocaleCtx } from "@/components/spring-oscillator/ported/locale";
+import { LocaleCtx } from "@/components/circular-motion/explore/locale";
 import { useOperationListeners } from "@/components/spring-oscillator/ported/operation";
 import { typeset } from "@/components/spring-oscillator/ported/typeset";
 import { SettingsMenu } from "@/components/spring-oscillator/settings";

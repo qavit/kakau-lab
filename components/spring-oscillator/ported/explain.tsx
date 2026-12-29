@@ -6,7 +6,7 @@ import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState
 import { X } from "lucide-react";
 import { GLOSSARY as G, type GlossaryEntry as Entry, type TermId as TermKey } from "../glossary";
 import { typeset } from "./typeset";
-import { useT } from "./locale";
+import { useT } from "@/components/circular-motion/explore/locale";
 
 const GLOSSARY = G["zh-TW"];
 const GLOSSARY_EN = G.en;
