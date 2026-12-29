@@ -271,13 +271,23 @@ export function createEngine(root: HTMLElement, host: HTMLElement, memory: Memor
   };
 
   const pointers = new Map<number, [number, number]>();
-  let drag: { pointer: number; id: string; plane: Plane; info: DragInfo } | null = null;
+  let drag: { pointer: number; id: string; plane: Plane; info: DragInfo; from: [number, number] } | null = null;
   let tap: { pointer: number; from: [number, number] } | null = null;
   let mode: "orbit" | "pan" = "orbit";
 
   const down = (e: PointerEvent) => {
-    if (e.button > 2 || drag) return;
+    if (e.button > 2) return;
     const p = local(e);
+    if (drag) {
+      // A second finger before the first has really moved means a pinch, even if the first landed on a draggable.
+      const [x, y] = drag.info.point, from = drag.from;
+      if (e.pointerType !== "touch" || drag.info.pointerType !== "touch" || Math.hypot(x - from[0], y - from[1]) > 10) return;
+      const { pointer, info } = drag;
+      drag = null;
+      delete root.dataset.dragging;
+      cb.drag()?.onEnd?.({ ...info, velocity: [0, 0, 0], cancelled: true });
+      pointers.set(pointer, info.point);
+    }
     host.dataset.pointer = "";
     host.focus({ preventScroll: true });
     e.preventDefault();
@@ -293,7 +303,7 @@ export function createEngine(root: HTMLElement, host: HTMLElement, memory: Memor
       const world = intersect(ray, plane) ?? at;
       const info: DragInfo = { id, world, start: world, ray, point: p, velocity: [0, 0, 0], samples: [{ t: e.timeStamp, world }], cancelled: false, pointerType: e.pointerType };
       if (cb.drag()?.onStart?.(info) !== false) {
-        drag = { pointer: e.pointerId, id, plane, info };
+        drag = { pointer: e.pointerId, id, plane, info, from: p };
         root.dataset.dragging = id;
         invalidate();
         return;
