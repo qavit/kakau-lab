@@ -8,13 +8,14 @@ import {
   MAX_OSCILLATORS, RATES, addOscillator, amplitudeNow, applyInitial, clearTrace, drag, grab, positionAt, read, release,
   removeOscillator, restartAll, setPlaying, setRate, setSystem, stateAt, stepForward, tick, type Experiment, type Oscillator,
 } from "@/models/spring-oscillator";
-import { A_SCALES, LAYERS, V_SCALES, type Layer } from "@/models/spring-oscillator-serialization";
+import { A_SCALES, LAYERS, TABS, V_SCALES, type Layer, type Tab } from "@/models/spring-oscillator-serialization";
 import InitialConditions from "./InitialConditions";
 import SpringStage, { ROW_HEIGHT, VECTOR_SCALE } from "./SpringStage";
 import StripChart, { PAPER_SPEED, paperSpan } from "./StripChart";
 import TimeGraphs from "./TimeGraphs";
 import Equation, { RELATIONS, relationName, type Change, type Relation } from "./Equations";
-import { Table } from "./Concepts";
+import { Compare, DefinitionCard, ForceEnergyGraphs, Table } from "./Concepts";
+import type { Concept } from "@/models/spring-concept";
 import { springCopy } from "./copy";
 import type { Marks } from "./measure";
 import { Glyph, useWidth } from "./shared";
@@ -27,13 +28,16 @@ import Viewer from "./ported/viewer";
 
 const FULL_ENERGY = 0.5 * STIFFNESS.max * 0.2 ** 2; // J
 
+const TAB_OF: Record<Relation, Tab> = { force: "force", system: "period", accel: "motion", vmax: "motion", energy: "energy" };
+
 interface Props {
   experiment: Experiment; setExperiment: Dispatch<SetStateAction<Experiment>>;
   layers: Layer[]; setLayers: (l: Layer[]) => void; scales: { v: number; a: number }; setScales: (s: { v: number; a: number }) => void;
   notice: string; setNotice: (n: string) => void;
+  initialRelation?: Relation;
 }
 
-export default function Explore({ experiment, setExperiment, layers, setLayers, scales, setScales, notice, setNotice }: Props) {
+export default function Explore({ experiment, setExperiment, layers, setLayers, scales, setScales, notice, setNotice, initialRelation = "force" }: Props) {
   const locale = useLocale();
   const tr = useT();
   const copy = springCopy[locale];
@@ -41,7 +45,7 @@ export default function Explore({ experiment, setExperiment, layers, setLayers, 
   const [sound, setSound] = useState(false);
   const [paper, setPaper] = useState(true);
   const [picked, setPicked] = useState(0);
-  const [relation, setRelation] = useState<Relation>("force");
+  const [relation, setRelation] = useState<Relation>(initialRelation);
   const [coached, setCoached] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const audio = useRef<{ context: AudioContext; metronome: ReturnType<typeof createMetronome> } | null>(null);
@@ -137,6 +141,14 @@ export default function Explore({ experiment, setExperiment, layers, setLayers, 
   };
   const quantities = { m: selected.m, k: selected.k, x: read(selected, t).x, A: amplitudeNow(selected, t) ?? Math.abs(read(selected, t).x) };
 
+  /** The selected oscillator as one motion starting now, for the single-quantity views. */
+  const now = ((): Concept => {
+    const { x, v } = read(selected, t);
+    const A = amplitudeNow(selected, t) ?? Math.abs(x);
+    const theta = Math.atan2(-(v ?? 0) / Math.sqrt(selected.k / selected.m), x);
+    return { m: selected.m, k: selected.k, A, theta, phi: theta };
+  })();
+
   const rows = oscillators.length * ROW_HEIGHT;
   const height = rows + (paper ? paperSpan(width) * PAPER_SPEED + 6 : 0);
   const scene = (withPaper: boolean) => (
@@ -177,6 +189,10 @@ export default function Explore({ experiment, setExperiment, layers, setLayers, 
   const measure = marks && (
     <div className="spring-measure sx-card">
       <p><strong>Δt = {Math.abs(marks[1] - marks[0]).toFixed(2)} s</strong> <span>{copy.measureHint}</span></p>
+      {marks[0] !== marks[1] && oscillators.map((o) => {
+        const [a, b] = [positionAt(o, marks[0]), positionAt(o, marks[1])];
+        return a === null || b === null ? null : <p key={o.id} data-testid="average">{copy.names[o.id]} {tr("平均速度", "average velocity")} Δx/Δt = {((b - a) / (marks[1] - marks[0])).toFixed(3)} m/s</p>;
+      })}
       {marks.map((mark, i) => (
         <label key={i}>{i === 0 ? copy.lineA : copy.lineB}
           <input data-param type="range" min={0} max={t} step={0.01} value={mark} onKeyDown={markKey(i)}
@@ -195,7 +211,7 @@ export default function Explore({ experiment, setExperiment, layers, setLayers, 
   if (secondary.panel) {
     const analysis = secondary.panel === "analysis";
     return (
-      <SubView panel={secondary.panel} subject={tr("自由探索", "Explore")} close={() => { secondary.close(); setMarks(null); }} time={<>{transport}{measure}</>}
+      <SubView panel={secondary.panel} subject={tr("彈簧振子", "Spring oscillator")} close={() => { secondary.close(); setMarks(null); }} time={<>{transport}{measure}</>}
         state={oscillators.map((o) => `${copy.names[o.id]} m ${fmt(o.m)} kg, k ${fmt(o.k, 1)} N/m`).join("；")}>
         {analysis ? <>
           <div className="sx-transport">
@@ -203,11 +219,14 @@ export default function Explore({ experiment, setExperiment, layers, setLayers, 
             <label className="sx-rate">{copy.aScale}<select value={scales.a} onChange={(e) => setScales({ ...scales, a: Number(e.target.value) })}>{A_SCALES.map((s) => <option key={s} value={s}>±{s} m/s²</option>)}</select></label>
           </div>
           <div className="sx-card sx-graphs"><TimeGraphs experiment={experiment} copy={copy} scales={scales} marks={marks} onMarks={setMarks} /></div>
+          <details className="sx-card"><summary>{tr("力與能量圖", "Force and energy graphs")}（{copy.names[selected.id]}）</summary><ForceEnergyGraphs concept={now} /></details>
+          <details className="sx-card"><summary>{tr("定義與導出", "Definitions and derivations")}</summary>{TABS.map((tab) => <DefinitionCard key={tab} tab={tab} />)}</details>
         </> : <>
           {scene(false)}
           <Table caption={tr("各組的系統參數與大小", "Parameters and sizes of each oscillator")}
             columns={[{ q: "m", label: "m (kg)" }, { q: "k", label: "k (N/m)", digits: 1 }, { q: "T", label: "T (s)", digits: 3 }, { q: "A", label: "A (m)", digits: 3 }, { q: "v", label: "vmax (m/s)", digits: 3 }, { q: "a", label: "amax (m/s²)" }, { q: "E", label: "E (J)", digits: 3 }]}
             rows={oscillators.map((o) => { const A = amplitudeNow(o, t) ?? Math.abs(read(o, t).x); const w = Math.sqrt(o.k / o.m); return { name: identity(o), values: [o.m, o.k, period(o), A, w * A, w * w * A, 0.5 * o.k * A * A] }; })} />
+          <details className="sx-card"><summary>{tr("單一量比較", "One quantity at a time")}（{copy.names[selected.id]}）</summary>{TABS.map((tab) => <Compare key={tab} tab={tab} concept={now} />)}</details>
         </>}
       </SubView>
     );
@@ -287,6 +306,7 @@ export default function Explore({ experiment, setExperiment, layers, setLayers, 
           </div>
           <Equation relation={relation} value={quantities} onChange={equate} />
           <Note>{tr("改 x：暫停，由該位置靜止起算。改 A：保持目前相位，x、v 依比例縮放。只改 m、k：保留目前的 x 與 A。這些是重新設定，不是自然演化。手持中 A 以「在此放手」計。", "Changing x pauses and starts from rest there. Changing A keeps the phase and scales x and v. Changing only m or k keeps x and A. These are new settings, not natural motion. While held, A means “if released here”.")}</Note>
+          <details><summary>{tr("定義與導出", "Definition and derivation")}</summary><DefinitionCard tab={TAB_OF[relation]} /></details>
           {relation !== "system" && <details>
             <summary>{copy.mass}、{copy.stiffness}</summary>
             {(["m", "k"] as const).map((q) => (

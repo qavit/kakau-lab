@@ -2,10 +2,11 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { CircleHelp, Hand, RotateCcw, Ruler, Share2 } from "lucide-react";
+import { CircleHelp, RotateCcw, Share2 } from "lucide-react";
 import KakauLabMark from "@/components/KakauLabMark";
 import ThemeToggle from "@/components/ThemeToggle";
-import Concepts from "@/components/spring-oscillator/Concepts";
+import type { Relation } from "./spring-oscillator/Equations";
+import type { Concept as SpringMotion } from "@/models/spring-concept";
 import Explore from "@/components/spring-oscillator/Explore";
 import { springCopy } from "@/components/spring-oscillator/copy";
 import { ExplainRoot } from "@/components/spring-oscillator/ported/explain";
@@ -16,9 +17,8 @@ import { typeset } from "@/components/spring-oscillator/ported/typeset";
 import { SettingsMenu } from "@/components/spring-oscillator/settings";
 import { localizedPath, type Locale } from "@/lib/i18n";
 import { SHM_MODEL_VERSION } from "@/lib/science/springOscillator";
-import { initialConcept } from "@/models/spring-concept";
 import { createExperiment, experimentFrom } from "@/models/spring-oscillator";
-import { decodeSpringShare, encodeSpringShare, type Layer, type Mode, type Tab } from "@/models/spring-oscillator-serialization";
+import { decodeSpringShare, encodeSpringShare, type Layer, type Tab } from "@/models/spring-oscillator-serialization";
 
 const REFERENCES = [
   ["OpenStax, University Physics Volume 1, §15.1 Simple Harmonic Motion", "https://openstax.org/books/university-physics-volume-1/pages/15-1-simple-harmonic-motion"],
@@ -26,17 +26,24 @@ const REFERENCES = [
   ["OpenStax, University Physics Volume 1, §15.3 Comparing Simple Harmonic Motion and Circular Motion", "https://openstax.org/books/university-physics-volume-1/pages/15-3-comparing-simple-harmonic-motion-and-circular-motion"],
 ] as const;
 
+const FORMER_PAGES: Record<Tab, { layers: Layer[]; relation: Relation }> = {
+  displacement: { layers: ["circle"], relation: "force" },
+  force: { layers: ["force"], relation: "force" },
+  period: { layers: [], relation: "system" },
+  motion: { layers: ["velocity", "acceleration"], relation: "vmax" },
+  energy: { layers: ["energy"], relation: "energy" },
+};
+const startOf = ({ m, k, A, theta }: SpringMotion) => ({ m, k, x0: A * Math.cos(theta), v0: -A * Math.sqrt(k / m) * Math.sin(theta) });
+
 export default function SpringOscillatorLab({ locale = "zh-TW", share }: { locale?: Locale; share?: string | string[] }) {
   const copy = springCopy[locale];
   const tr = <T,>(zh: T, en: T) => (locale === "en" ? en : zh);
   const shared = useMemo(() => (typeof share === "string" ? decodeSpringShare(share) : null), [share]);
-  const [experiment, setExperiment] = useState(() => (shared ? experimentFrom(shared.osc) : createExperiment()));
-  const [layers, setLayers] = useState<Layer[]>(shared?.layers ?? []);
+  // A link made on one of the former quantity pages opens that page's motion with its layers and relation.
+  const legacy = shared?.view?.mode === "concepts" ? shared.view : null;
+  const [experiment, setExperiment] = useState(() => (legacy ? experimentFrom([startOf(legacy.concept)]) : shared ? experimentFrom(shared.osc) : createExperiment()));
+  const [layers, setLayers] = useState<Layer[]>(legacy ? FORMER_PAGES[legacy.tab].layers : shared?.layers ?? []);
   const [scales, setScales] = useState(shared?.scales ?? { v: 1, a: 5 });
-  const [mode, setMode] = useState<Mode>(shared?.view?.mode ?? "explore");
-  const [tab, setTab] = useState<Tab>(shared?.view?.tab ?? "displacement");
-  const [concept, setConcept] = useState(shared?.view?.concept ?? initialConcept);
-  const [conceptPlaying, setConceptPlaying] = useState(false);
   const [notice, setNotice] = useState<string>(share !== undefined && !shared ? copy.badShare : "");
   const [explain, setExplain] = useState(false);
   const [generation, setGeneration] = useState(0);
@@ -45,7 +52,7 @@ export default function SpringOscillatorLab({ locale = "zh-TW", share }: { local
 
   const code = () => encodeSpringShare({
     osc: experiment.oscillators.map((o) => ({ m: o.m, k: o.k, x0: o.start.x, v0: o.start.v })),
-    layers, scales, view: { mode, tab, concept },
+    layers, scales,
   });
   const shareLink = async () => {
     const url = `${location.origin}${localizedPath(locale, "/spring-oscillator")}?s=${code()}`;
@@ -53,13 +60,8 @@ export default function SpringOscillatorLab({ locale = "zh-TW", share }: { local
     try { await navigator.clipboard.writeText(url); setNotice(copy.shared); } catch { setNotice(copy.copyFailed); }
   };
   const reset = () => {
-    setExperiment(createExperiment()); setConcept(initialConcept); setConceptPlaying(false); setLayers([]); setScales({ v: 1, a: 5 });
+    setExperiment(createExperiment()); setLayers([]); setScales({ v: 1, a: 5 });
     setNotice(""); setGeneration(generation + 1);
-  };
-  const choose = (next: Mode) => {
-    setMode(next);
-    setConceptPlaying(false);
-    setExperiment((e) => (e.playing ? { ...e, playing: false } : e));
   };
   const other: Locale = locale === "en" ? "zh-TW" : "en";
 
@@ -83,17 +85,10 @@ export default function SpringOscillatorLab({ locale = "zh-TW", share }: { local
 
         <ExplainRoot on={explain}>
           <div className="sx-modes">
-            <div className="sx-seg sx-mode" role="group" aria-label={tr("模式", "Mode")}>
-              <button type="button" aria-pressed={mode === "concepts"} onClick={() => choose("concepts")}><Ruler size={18} aria-hidden />{tr("認識物理量", "Quantities")}</button>
-              <button type="button" aria-pressed={mode === "explore"} onClick={() => choose("explore")}><Hand size={18} aria-hidden />{tr("自由探索", "Explore")}</button>
-            </div>
             <button type="button" className="sx-btn" aria-pressed={explain} onClick={() => setExplain(!explain)}><CircleHelp size={18} aria-hidden />{tr("解說", "Explain")}</button>
             <SettingsMenu />
           </div>
-          {mode === "concepts" && notice && <p className="spring-status" role="status">{notice}</p>}
-          {mode === "concepts"
-            ? <Concepts key={generation} concept={concept} setConcept={setConcept} tab={tab} setTab={setTab} playing={conceptPlaying} setPlaying={setConceptPlaying} scales={scales} setScales={setScales} />
-            : <Explore key={generation} experiment={experiment} setExperiment={setExperiment} layers={layers} setLayers={setLayers} scales={scales} setScales={setScales} notice={notice} setNotice={setNotice} />}
+          <Explore key={generation} experiment={experiment} setExperiment={setExperiment} layers={layers} setLayers={setLayers} scales={scales} setScales={setScales} notice={notice} setNotice={setNotice} initialRelation={legacy ? FORMER_PAGES[legacy.tab].relation : undefined} />
 
           <details className="sx-theory">
             <summary>{copy.theory}</summary>

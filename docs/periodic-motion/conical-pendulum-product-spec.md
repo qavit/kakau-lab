@@ -4,13 +4,13 @@
 
 適用：`/conical-pendulum`、`/en/conical-pendulum`。Registry：編號 15，`published`／`prototype`／`unlisted`，兩頁 `noindex`，不入 sitemap、目錄與首頁。
 
-依 [共通互動設計規格](../lab-interaction-patterns.md)，體驗基準同[彈簧振子](spring-oscillator-product-spec.md)與[等速圓周運動](ucm-product-spec.md)。自由探索的遊樂場：沒有預測、作答、任務、分數或解鎖。
+依 [共通互動設計規格](../lab-interaction-patterns.md)，體驗基準同[彈簧振子](spring-oscillator-product-spec.md)與[等速圓周運動](ucm-product-spec.md)。定位為**應用模型**（[共通規格 §4](../lab-interaction-patterns.md)），開啟即是互動探索工作區：沒有預測、作答、任務、分數或解鎖。
 
 ## 1. 內容範圍
 
-- **認識物理量**（一頁一概念，一次改一個量）：擺角・半徑・深度、張力・重力・合力、角速度與臨界值、週期、速度・向心加速度。
-- **自由探索**：拖曳擺球、所有滑桿、圖層開關、互動方程式（四組關係）。
-- **次級視圖**（一次一個，Esc 返回）：「大小與關係比較」「圖形與推導分析」。
+- 拖曳擺球、所有滑桿、圖層開關、互動方程式（四組關係，附解說與臨界角速度）。沒有模式切換。
+- 定義與關係（含 h = L cos θ、v = ωR、a = ω²R）收在解說模式與進階分析的推導。
+
 - 播放／暫停、前後單步（1/24 週期）、倍率 0.1–2、重設、分享、中英、亮暗、解說模式。
 
 ## 2. 物理模型 `conical-analytic-1`
@@ -57,7 +57,7 @@
 
 ## 6. 分享
 
-`?s=`：`{v:1, model:"conical-analytic-1", setup:{length,mass,drive}, layers, mode, concept}`，base64url，長度上限 1000。只含起始設定；開啟時暫停於 t = 0；壞字串、未知版本、超範圍整包拒絕並告知。
+`?s=`：`{v:1, model:"conical-analytic-1", setup:{length,mass,drive}, layers, mode, concept}`，base64url，長度上限 1000。只含起始設定；`mode: "concepts"` 的舊連結仍可開啟，套用當時那一頁的圖層與關係式。開啟時暫停於 t = 0；壞字串、未知版本、超範圍整包拒絕並告知。
 
 ## 7. 尚待驗證
 

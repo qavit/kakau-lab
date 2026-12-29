@@ -12,10 +12,6 @@ export const layerName = (l: Layer, tr: Pick) => ({
   friction: tr("摩擦力", "Friction force"), ring: tr("臨界半徑", "Critical radius"), trail: tr("盤面痕跡", "Mark on the disk"), path: tr("地面路徑", "Path over the ground"),
   velocity: tr("速度（地面系）", "Velocity (ground)"), relative: tr("相對盤面速度", "Velocity relative to disk"), acceleration: tr("加速度（地面系）", "Acceleration (ground)"),
 })[l];
-export const tabName = (t: Tab, tr: Pick) => ({
-  speed: tr("角速度與速度", "ω and speed"), centripetal: tr("向心加速度", "Centripetal"), friction: tr("靜摩擦力", "Static friction"),
-  tangential: tr("切向加速度", "Tangential"), frames: tr("兩個參考系", "Two frames"),
-})[t];
 export const tabText = (t: Tab, tr: Pick) => ({
   speed: [tr("同一個盤上每一點的角速度 ω 相同，離轉軸越遠，速率 v = ωr 越大。速度沿切線。", "Every point of the disk has the same angular velocity ω; farther from the axle the speed v = ωr is larger. Velocity is tangent.")],
   centripetal: [tr("圓片跟著盤等速轉動時，速度方向一直改變，需要指向轉軸的加速度 a = ω²r。", "A puck turning steadily with the disk keeps changing direction, so it needs an acceleration a = ω²r towards the axle.")],

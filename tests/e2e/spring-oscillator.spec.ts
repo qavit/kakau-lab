@@ -9,14 +9,12 @@ const play = (page: Page) => page.locator(".spring-play");
 const step = (page: Page) => page.getByRole("button", { name: "前進 0.1 秒" });
 const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: typeof name === "string" });
 const analysis = (page: Page) => button(page, "圖形與推導分析");
-const concepts = async (page: Page, tab?: RegExp) => {
-  await button(page, "認識物理量").click();
-  if (tab) await page.getByRole("group", { name: "物理量" }).getByRole("button", { name: tab }).click();
-};
+const relation = (page: Page, name: string) => page.getByRole("group", { name: "關係式" }).getByRole("button", { name, exact: true }).click();
+const legacy = (data: object) => `?s=${Buffer.from(JSON.stringify({ v: 1, model: "shm-horizontal-2", ...data })).toString("base64url")}`;
 
 async function open(page: Page, query = "") {
   await page.goto(PATH + query);
-  await expect(page.locator(".sx-mode")).toBeVisible();
+  await expect(page.locator(".sx-modes")).toBeVisible();
   // hydration: the drawing takes its measured width
   await page.waitForLoadState("networkidle");
 }
@@ -25,9 +23,9 @@ async function center(page: Page, n = 0) {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2, box };
 }
 
-test("SP-19 opens paused in free exploration with two oscillators and nothing to answer @cross-browser @mobile", async ({ page }) => {
+test("SP-19 opens paused straight into the workspace with two oscillators and nothing to answer @cross-browser @mobile", async ({ page }) => {
   await open(page);
-  await expect(button(page, "自由探索")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: /認識物理量|自由探索/ })).toHaveCount(0);
   await expect(page.getByRole("slider", { name: /^振子/ })).toHaveCount(2);
   await expect(play(page)).toHaveText("播放");
   await expect(page.locator("input[required], input[type=radio]")).toHaveCount(0);
@@ -166,14 +164,6 @@ test("SP-16 a share link restores the starting conditions and the view; a bad on
   await open(page, url.search);
   expect(await x(page)).toBeCloseTo(0.1, 3);
   expect(await time(page)).toBe(0);
-  await concepts(page, /能量/);
-  await page.getByRole("slider", { name: "振幅 A" }).fill("0.15");
-  await button(page, "分享").click();
-  await open(page, new URL(page.url()).search);
-  await expect(button(page, "認識物理量")).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("slider", { name: "振幅 A" })).toHaveValue("0.15");
-  await button(page, "自由探索").click();
-  expect(await x(page)).toBeCloseTo(0.1, 3);
   await open(page, "?s=broken");
   await expect(page.locator(".spring-status")).toContainText("已載入預設狀態");
 });
@@ -197,7 +187,7 @@ test("SP-17 keyboard: move, release, add, remove; explanation cards open", async
 
 test("equations link their sliders; a held quantity stays and the trend arrow goes away afterwards @cross-browser", async ({ page }) => {
   await open(page);
-  await concepts(page, /週期/);
+  await relation(page, "週期與頻率");
   const m = page.getByRole("slider", { name: "質量 m" }), k = page.getByRole("slider", { name: "彈力常數 k" }), T = page.getByRole("slider", { name: "週期 T" });
   await expect(m).toBeDisabled(); // m held by default
   await expect(page.getByTestId("eq-T")).toContainText("1.147 s");
@@ -222,46 +212,49 @@ test("equations link their sliders; a held quantity stays and the trend arrow go
 
 test("force, velocity and energy equations agree with the model", async ({ page }) => {
   await open(page);
-  await concepts(page, /彈力/);
   await page.getByRole("slider", { name: "位移 x" }).fill("0.1");
   await expect(page.getByTestId("eq-F")).toContainText("-1.20 N");
-  await expect(page.getByTestId("now-F")).toHaveText("-1.200 N");
-  await concepts(page, /能量/);
+  await relation(page, "總能量");
   await page.getByRole("slider", { name: "振幅 A" }).fill("0.2");
   await expect(page.getByTestId("eq-E")).toContainText("0.240 J");
-  const bar = async (n: string) => Number((await page.getByTestId(`bar-${n}`).textContent())!.match(/([\d.]+) J/)![1]);
-  expect(Math.abs((await bar("K")) + (await bar("U")) - (await bar("E")))).toBeLessThanOrEqual(0.0015);
 });
 
-test("the five quantity views play, step and keep their state across secondary views @cross-browser", async ({ page }) => {
+test("definitions, graphs and comparisons of the former quantity pages are in the workspace @cross-browser", async ({ page }) => {
   await open(page);
-  await concepts(page);
-  for (const tab of [/位移/, /彈力/, /週期/, /速度/, /能量/]) {
-    await page.getByRole("group", { name: "物理量" }).getByRole("button", { name: tab }).click();
-    for (const panel of ["大小與關係比較", "圖形與推導分析"]) {
-      await button(page, panel).click();
-      await expect(page.locator(".sx-sub h2")).toContainText(panel);
-      await button(page, "返回").click();
-      await expect(button(page, panel)).toBeFocused();
-    }
-  }
-  const clock = page.getByTestId("clock-t");
-  await button(page, "重設時間").click();
-  await button(page, "前進 0.1 秒").click();
-  await expect(clock).toHaveText("0.10 s");
-  await button(page, /^播放$/).click();
-  await expect.poll(async () => parseFloat((await clock.textContent())!)).toBeGreaterThan(0.4);
-  await button(page, /^暫停$/).click();
-  const at = await clock.textContent();
-  await button(page, "自由探索").click();
-  await concepts(page);
-  await expect(clock).toHaveText(at!);
+  await page.getByText("定義與導出").click();
+  await expect(page.getByRole("region", { name: "物理量定義" })).toContainText("虎克定律");
+  await relation(page, "總能量");
+  await expect(page.getByRole("region", { name: "物理量定義" })).toContainText("K = ½mv²");
+  await analysis(page).click();
+  await page.getByText(/力與能量圖/).click();
+  await expect(page.getByText("是折返點")).toBeVisible();
+  await page.getByText("定義與導出").click();
+  await expect(page.getByRole("region", { name: "物理量定義" })).toHaveCount(5);
+  await button(page, "返回").click();
+  await button(page, "大小與關係比較").click();
+  await page.getByText(/單一量比較/).click();
+  await expect(page.locator("caption", { hasText: "總能量與 A² 成正比" })).toBeVisible();
+  await button(page, "返回").click();
+  await button(page, "量測 Δt").click();
+  await step(page).click();
+  await button(page, "量測 Δt").click();
+  await button(page, "量測 Δt").click();
+  await expect(page.getByTestId("average").first()).toContainText("m/s");
 });
 
-test("free exploration comparison, camera and settings", async ({ page }) => {
+test("a link made on a former quantity page opens the same motion in the workspace @cross-browser", async ({ page }) => {
+  const concept = { m: 0.4, k: 12, A: 0.15, theta: 0, phi: 0 };
+  await open(page, legacy({ osc: [{ m: 0.4, k: 12, x0: 0.05, v0: 0 }], layers: [], scales: { v: 1, a: 5 }, view: { mode: "concepts", tab: "energy", concept } }));
+  expect(await x(page)).toBeCloseTo(0.15, 3);
+  await expect(page.getByRole("slider", { name: /^振子/ })).toHaveCount(1);
+  await expect(page.getByTestId("eq-E")).toContainText("0.135 J");
+  await expect(button(page, "能量條")).toHaveAttribute("aria-pressed", "true");
+});
+
+test("workspace comparison, camera and settings", async ({ page }) => {
   await open(page);
   await button(page, "大小與關係比較").click();
-  await expect(page.locator(".sx-table tbody tr")).toHaveCount(2);
+  await expect(page.locator(".sx-table tbody tr:visible")).toHaveCount(2);
   // the stages are redrawn at the sub view's own width: one unit of the drawing is one screen pixel
   await expect.poll(() => page.locator(".sx-scene > svg").evaluate((s) => Math.abs((s as SVGSVGElement).viewBox.baseVal.width - s.getBoundingClientRect().width))).toBeLessThanOrEqual(1);
   await button(page, "返回").click();
@@ -273,20 +266,21 @@ test("free exploration comparison, camera and settings", async ({ page }) => {
   await expect(svg).toHaveAttribute("viewBox", home!);
   await button(page, "全螢幕").click();
   await button(page, "離開全螢幕").click();
-  await concepts(page, /位移/);
+  await page.getByText("初始條件 甲").click();
   await button(page, "設定").click();
   await page.getByRole("radio", { name: "度", exact: true }).check();
-  await expect(page.getByTestId("eq-x")).toContainText("°");
+  await expect(page.getByText(/φ = .*°/)).toBeVisible();
 });
 
 test("language switch keeps the state; reduced motion does not start by itself", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page);
-  await concepts(page, /能量/);
+  await relation(page, "總能量");
   await page.getByRole("slider", { name: "振幅 A" }).fill("0.15");
   await page.getByRole("link", { name: "English version" }).click();
   await page.waitForURL(/\/en\/spring-oscillator\?s=/);
-  await expect(page.getByRole("slider", { name: "Amplitude A" })).toHaveValue("0.15");
+  await page.getByRole("group", { name: "Relation" }).getByRole("button", { name: "Energy", exact: true }).click();
+  expect(Number(await page.getByRole("slider", { name: "Amplitude A" }).inputValue())).toBeCloseTo(0.15, 3);
   await expect(page.getByTestId("model-version")).toHaveCount(1);
 });
 
@@ -306,10 +300,8 @@ test("@a11y spring oscillator has no serious or critical axe violations, light a
     await analysis(page).click();
     await scan("analysis");
     await button(page, "返回").click();
-    for (const tab of [/位移/, /週期/, /能量/]) {
-      await concepts(page, tab);
-      await scan(`${tab}`);
-    }
+    await page.getByText("定義與導出").click();
+    await scan("definitions");
     await button(page, "大小與關係比較").click();
     await scan("compare");
   }
@@ -332,24 +324,12 @@ for (const [width, height] of [[1366, 768], [1280, 720], [768, 1024], [390, 844]
         .evaluateAll((all) => all.filter((e) => e.getBoundingClientRect().height < 43.9).map((e) => `${Math.round(e.getBoundingClientRect().height)} ${e.getAttribute("aria-label") ?? e.textContent} .${e.className} <${e.parentElement!.className}`));
       expect(await small()).toEqual([]);
       await info.attach(`${width}-explore-${path}`, { body: await page.screenshot(), contentType: "image/png" });
-      await page.locator(".sx-mode button").first().click();
-      for (let n = 0; n < 5; n += 1) {
-        await page.locator(".sx-concepts button").nth(n).click();
-        expect(await overflow()).toBeLessThanOrEqual(0);
-        expect(await small()).toEqual([]);
-        await info.attach(`${width}-concept${n}-${path}`, { body: await page.screenshot(), contentType: "image/png" });
-      }
     }
     // text at 200 %
     await page.goto(PATH);
     await page.waitForLoadState("networkidle");
     await page.addStyleTag({ content: "html { font-size: 200%; }" });
     expect(await overflow()).toBeLessThanOrEqual(0);
-    await page.locator(".sx-mode button").first().click();
-    for (let n = 0; n < 5; n += 1) {
-      await page.locator(".sx-concepts button").nth(n).click();
-      expect(await overflow()).toBeLessThanOrEqual(0);
-    }
     await info.attach(`${width}-200`, { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
   });
 }

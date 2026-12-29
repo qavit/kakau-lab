@@ -21,16 +21,16 @@ const azimuth = async (page: Page) => Number(await stage(page).getAttribute("dat
 
 async function open(page: Page, query = "", path = PATH) {
   await page.goto(path + query);
-  await expect(page.locator(".sx-mode")).toBeVisible();
+  await expect(page.locator(".sx-modes")).toBeVisible();
   await page.waitForLoadState("networkidle");
 }
 const noOverflow = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 
-test("opens paused in free exploration with a 3D road and nothing to answer @cross-browser", async ({ page }) => {
+test("opens paused straight into the workspace with a 3D road and nothing to answer @cross-browser", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await open(page);
-  await expect(button(page, "自由探索")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: /認識物理量|自由探索/ })).toHaveCount(0);
   await expect(stage(page).locator("canvas")).toBeVisible();
   await expect(stage(page)).toHaveAttribute("data-view", "oblique");
   await expect(time(page)).toHaveText("t = 0.00 s");
@@ -221,24 +221,11 @@ test("share restores the starting setup paused; bad strings fail closed; reset r
   await expect(speed(page)).toHaveValue("15");
 });
 
-test("the four quantity pages each show their own controls", async ({ page }) => {
-  await open(page);
-  await button(page, "認識物理量").click();
-  const tab = (name: string) => page.getByRole("group", { name: "物理量" }).getByRole("button", { name, exact: true });
-  await expect(slider(page, "向心加速度 a")).toBeVisible();
-  await tab("理想車速").click();
+test("a link made on a former quantity page opens the matching relation", async ({ page }) => {
+  const data = { v: 1, model: "bank-static-1", setup: { r: 80, theta: 20, mu: 0.2, v: 30, m: 1000 }, mode: "concepts", tab: "design", layers: ["forces"] };
+  await open(page, `?s=${Buffer.from(JSON.stringify(data)).toString("base64url")}`);
   await expect(situation(page)).toHaveAttribute("data-kind", "design");
-  await expect(speed(page)).toHaveCount(0);
-  await bank(page).fill("35");
-  await expect(situation(page)).toHaveAttribute("data-kind", "design");
-  await tab("摩擦力方向").click();
-  await button(page, "車速設為理想車速 v₀").click();
-  await expect(page.getByTestId("friction-value")).toHaveText("0.00 kN");
-  await tab("可行速率").click();
-  await expect(mu(page)).toBeVisible();
-  // the exploration keeps its own experiment
-  await button(page, "自由探索").click();
-  await expect(bank(page)).toHaveValue("20");
+  await expect(page.getByRole("group", { name: "關係式" }).getByRole("button", { name: "理想車速" })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("comparison and analysis open one at a time and Esc returns", async ({ page }) => {
@@ -281,8 +268,6 @@ for (const scheme of ["light", "dark"] as const) {
     await check();
     await speed(page).fill("30");
     await button(page, "解說").click();
-    await check();
-    await button(page, "認識物理量").click();
     await check();
     await button(page, "大小與關係比較").click();
     await check();

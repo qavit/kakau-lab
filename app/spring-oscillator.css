@@ -251,7 +251,7 @@ html[data-mode="dark"] .sx { --q-omega: #ffd60a; --q-acceleration: #ff7fa0; }
 .sx-equation:has(> .sx-eq-who) .sx-subst b { font-size: 1.25rem; }
 
 /* Navigation: the mode is a compact switch, the quantity is a row of tabs. */
-.sx-modes { align-items: center; }
+.sx-modes { align-items: center; justify-content: flex-end; }
 .sx-modes .sx-mode { flex: 0 1 26rem; margin-right: auto; gap: 0; padding: .2rem; border-radius: .875rem; background: color-mix(in srgb, var(--lc-muted) 14%, transparent); }
 .sx .sx-modes .sx-mode button { border-color: transparent; background: none; box-shadow: none; }
 .sx .sx-modes .sx-mode button[aria-pressed="true"] { background: var(--lc-raised); border-color: var(--lc-accent); }

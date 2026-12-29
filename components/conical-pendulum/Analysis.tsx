@@ -146,6 +146,8 @@ export default function Analysis({ setup }: { setup: Setup }) {
           <li>{tr("兩式相除、消去 m（θ > 0）：", "Divide, m drops out (θ > 0): ")}<S id="w" /><sup>2</sup> = <var>g</var> / (<S id="L" /> cos <S id="theta" />) = <var>g</var> / <S id="h" /></li>
           <li>{tr("週期：", "Period: ")}<S id="T" /> = 2π / <S id="w" /> = 2π√(<S id="h" /> / <var>g</var>)</li>
           <li>{tr("cos θ ≤ 1，所以要有圓錐解必須 ", "cos θ ≤ 1, so a cone needs ")}<S id="w" /> &gt; √(<var>g</var> / <S id="L" />)</li>
+          <li>{tr("軌道半徑與深度：", "Orbit radius and depth: ")}<S id="R" /> = <S id="L" /> sin <S id="theta" />, <S id="h" /> = <S id="L" /> cos <S id="theta" /></li>
+          <li>{tr("速率與向心加速度（速率不變、方向一直改變，加速度指向圓心）：", "Speed and centripetal acceleration (the speed is constant, the direction keeps changing, the acceleration points to the centre): ")}<S id="v" /> = <S id="w" /><S id="R" />, <S id="a" /> = <S id="w" /><sup>2</sup><S id="R" /></li>
         </ol>
         <p className="sx-muted">g = {GRAVITY} m/s². {s.kind === "conical"
           ? tr(`目前 h = ${show("h", n.h)}，g/h = ${(GRAVITY / s.depth).toFixed(2)} (rad/s)²。`, `Now h = ${show("h", n.h)}, g/h = ${(GRAVITY / s.depth).toFixed(2)} (rad/s)².`)

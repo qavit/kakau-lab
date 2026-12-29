@@ -15,7 +15,7 @@ const point = (page: Page, p: number[]) => stage(page).evaluate((el, p) => (el a
 
 async function open(page: Page, query = "", path = PATH) {
   await page.goto(path + query);
-  await expect(page.locator(".sx-mode")).toBeVisible();
+  await expect(page.locator(".sx-modes")).toBeVisible();
   await page.waitForLoadState("networkidle");
   await expect(stage(page)).toHaveAttribute("data-frames", /\d+/);
 }
@@ -25,11 +25,11 @@ async function still(page: Page) {
   await button(page, "回到起點").click();
 }
 
-test("opens in free exploration with three pucks and nothing to answer @cross-browser @mobile", async ({ page }) => {
+test("opens straight into the workspace with three pucks and nothing to answer @cross-browser @mobile", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await open(page);
-  await expect(button(page, "自由探索")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: /認識物理量|自由探索/ })).toHaveCount(0);
   for (const n of [1, 2, 3]) await expect(chip(page, n)).toHaveAttribute("data-state", "stuck");
   await expect(page.locator("input[required], input[type=radio]")).toHaveCount(0);
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
@@ -242,21 +242,27 @@ test("reset restores the default scene", async ({ page }) => {
   for (const n of [1, 2, 3]) await expect(chip(page, n)).toHaveAttribute("data-state", "stuck");
 });
 
-test("concept tabs and secondary views; Escape returns @mobile", async ({ page }) => {
+const legacy = (data: object) => `?s=${Buffer.from(JSON.stringify({ v: 1, model: "disk-kinetic-1", ...data })).toString("base64url")}`;
+
+test("explanations and secondary views carry the quantity text; Escape returns @mobile", async ({ page }) => {
   await open(page);
-  await button(page, "認識物理量").click();
-  for (const [name, id] of [["角速度與速度", "speed"], ["向心加速度", "centripetal"], ["靜摩擦力", "friction"], ["切向加速度", "tangential"], ["兩個參考系", "frames"]]) {
-    await page.getByRole("group", { name: "物理量" }).getByRole("button", { name }).click();
-    await expect(page.getByTestId(`concept-${id}`)).toBeVisible();
-  }
   await button(page, "解說").click();
-  await expect(page.getByTestId("concept-frames")).toContainText("同一段運動");
-  for (const name of ["大小與關係比較", "圖形與推導分析"]) {
-    await button(page, name).click();
-    await expect(page.getByRole("region", { name: new RegExp(name) })).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(button(page, name)).toBeFocused();
-  }
+  await expect(page.locator("main")).toContainText("同一段運動");
+  await button(page, "圖形與推導分析").click();
+  await expect(page.getByRole("region", { name: /圖形與推導分析/ })).toContainText("加速越猛");
+  await page.keyboard.press("Escape");
+  await button(page, "大小與關係比較").click();
+  await expect(page.getByTestId("compare-1")).toContainText("v = ωr");
+  await page.keyboard.press("Escape");
+  await expect(button(page, "大小與關係比較")).toBeFocused();
+});
+
+test("a link made on a former quantity page opens that scene in the workspace", async ({ page }) => {
+  await page.goto(PATH + legacy({ setup: { omega: 0, alphaMax: 1.2, kappa: 0.8, pucks: [{ mu: 0.4, m: 0.2, r: 0.18, phi: 0 }] }, layers: [], mode: "concepts", tab: "speed", frame: "ground" }));
+  await expect(speed(page)).toHaveValue("2");
+  await expect(chip(page, 2)).toBeVisible();
+  await expect(chip(page, 3)).toHaveCount(0);
+  await expect(page.getByRole("checkbox", { name: "速度（地面系）", exact: true })).toBeChecked();
 });
 
 test("English route and language link carry the setup @cross-browser", async ({ page }) => {
@@ -286,8 +292,6 @@ for (const colorScheme of ["light", "dark"] as const) {
       expect(violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
     };
     await check();
-    await button(page, "認識物理量").click();
-    await check();
     await button(page, "大小與關係比較").click();
     await check();
     await page.keyboard.press("Escape");
@@ -302,7 +306,7 @@ test("200% text: no horizontal overflow, controls still work @mobile", async ({ 
   const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(await overflow()).toBeLessThanOrEqual(1);
   await speed(page).fill("2");
-  await button(page, "認識物理量").click();
+  await button(page, "解說").click();
   expect(await overflow()).toBeLessThanOrEqual(1);
 });
 

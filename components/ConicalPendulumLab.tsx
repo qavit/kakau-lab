@@ -2,15 +2,14 @@
 
 import { useMemo, useState } from "react";
 import PeriodicShell from "@/components/periodic/PeriodicShell";
-import { SecondaryNav, SubView, useSecondary } from "@/components/spring-oscillator/ported/secondary";
+import { SubView, useSecondary } from "@/components/spring-oscillator/ported/secondary";
 import { CONICAL_MODEL_VERSION, solveConical, type Setup } from "@/lib/science/conicalPendulum";
 import type { Locale } from "@/lib/i18n";
 import { DEFAULT_SETUP, createExperiment } from "@/models/conical-pendulum";
 import type { Relation } from "@/models/conical-relations";
-import { DEFAULT_LAYERS, decodeConicalShare, encodeConicalShare, type Concept, type Layer, type Mode } from "@/models/conical-serialization";
+import { DEFAULT_LAYERS, decodeConicalShare, encodeConicalShare, type Concept, type Layer } from "@/models/conical-serialization";
 import Analysis from "./conical-pendulum/Analysis";
 import Compare, { type Group } from "./conical-pendulum/Compare";
-import Concepts from "./conical-pendulum/Concepts";
 import Explore from "./conical-pendulum/Explore";
 import { GLOSSARY } from "./conical-pendulum/glossary";
 import { numbers, show } from "./conical-pendulum/quantities";
@@ -20,14 +19,22 @@ const REFERENCES = [
   ["Wikipedia, Conical pendulum", "https://en.wikipedia.org/wiki/Conical_pendulum"],
 ] as const;
 
+const FORMER_PAGES: Record<Concept, { layers: Layer[]; relation: Relation }> = {
+  geometry: { layers: ["cone", "orbit", "radius", "length", "angle"], relation: "radius" },
+  forces: { layers: ["tension", "weight", "net", "components", "angle"], relation: "tension" },
+  rate: { layers: ["orbit", "cone", "angle"], relation: "rate" },
+  period: { layers: ["orbit", "radius", "length"], relation: "period" },
+  motion: { layers: ["orbit", "radius", "velocity", "acceleration"], relation: "rate" },
+};
+
 export default function ConicalPendulumLab({ locale = "zh-TW", share }: { locale?: Locale; share?: string | string[] }) {
   const tr = <T,>(zh: T, en: T) => (locale === "en" ? en : zh);
   const shared = useMemo(() => (typeof share === "string" ? decodeConicalShare(share) : null), [share]);
+  // A link made on one of the former quantity pages opens with that page's layers and relation.
+  const legacy = shared?.mode === "concepts" ? FORMER_PAGES[shared.concept] : null;
   const [experiment, setExperiment] = useState(() => createExperiment(shared?.setup));
-  const [layers, setLayers] = useState<Layer[]>(shared?.layers ?? DEFAULT_LAYERS);
-  const [mode, setMode] = useState<Mode>(shared?.mode ?? "explore");
-  const [concept, setConcept] = useState<Concept>(shared?.concept ?? "geometry");
-  const [relation, setRelation] = useState<Relation>("rate");
+  const [layers, setLayers] = useState<Layer[]>(legacy?.layers ?? shared?.layers ?? DEFAULT_LAYERS);
+  const [relation, setRelation] = useState<Relation>(legacy?.relation ?? "rate");
   const [reference, setReference] = useState<Setup>(shared?.setup ?? DEFAULT_SETUP);
   const [group, setGroup] = useState<Group>("omega");
   const [generation, setGeneration] = useState(0);
@@ -35,15 +42,15 @@ export default function ConicalPendulumLab({ locale = "zh-TW", share }: { locale
 
   const pause = () => setExperiment((e) => (e.playing ? { ...e, playing: false } : e));
   const reset = () => {
-    setExperiment(createExperiment()); setLayers(DEFAULT_LAYERS); setConcept("geometry"); setRelation("rate");
+    setExperiment(createExperiment()); setLayers(DEFAULT_LAYERS); setRelation("rate");
     setReference(DEFAULT_SETUP); setGroup("omega"); close(); setGeneration(generation + 1);
   };
   const n = numbers(solveConical(experiment.setup));
 
   return (
     <PeriodicShell locale={locale} path="/conical-pendulum" className="cp" title={tr("圓錐擺", "Conical pendulum")}
-      mode={mode} onMode={(next) => { pause(); close(); setMode(next); }} badShare={share !== undefined && !shared}
-      encode={() => encodeConicalShare({ setup: experiment.setup, layers, mode, concept })} onReset={reset} glossary={GLOSSARY}
+      badShare={share !== undefined && !shared}
+      encode={() => encodeConicalShare({ setup: experiment.setup, layers, mode: "explore", concept: "geometry" })} onReset={reset} glossary={GLOSSARY}
       theory={{
         version: CONICAL_MODEL_VERSION,
         references: REFERENCES,
@@ -65,10 +72,7 @@ export default function ConicalPendulumLab({ locale = "zh-TW", share }: { locale
               ? <Compare setup={experiment.setup} reference={reference} pin={() => setReference(experiment.setup)} group={group} setGroup={setGroup} />
               : <Analysis setup={experiment.setup} />}
           </SubView>
-        : mode === "concepts"
-          ? <><SecondaryNav panels={["compare", "analysis"]} open={(p) => { pause(); open(p); }} />
-              <Concepts key={generation} experiment={experiment} setExperiment={setExperiment} concept={concept} setConcept={(c) => { pause(); setConcept(c); }} /></>
-          : <Explore key={generation} experiment={experiment} setExperiment={setExperiment} layers={layers} setLayers={setLayers} relation={relation} setRelation={setRelation} open={(p) => { pause(); open(p); }} />}
+        : <Explore key={generation} experiment={experiment} setExperiment={setExperiment} layers={layers} setLayers={setLayers} relation={relation} setRelation={setRelation} open={(p) => { pause(); open(p); }} />}
     </PeriodicShell>
   );
 }
