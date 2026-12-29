@@ -2,7 +2,7 @@
 
 import { OctagonX } from "lucide-react";
 import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import PeriodicShell, { type Mode } from "@/components/periodic/PeriodicShell";
+import PeriodicShell from "@/components/periodic/PeriodicShell";
 import TimeBar from "@/components/periodic/TimeBar";
 import { Note, type Glossary } from "@/components/periodic/explain";
 import { useLocale, useT } from "@/components/circular-motion/explore/locale";
@@ -10,16 +10,16 @@ import { SecondaryNav, SubView, useSecondary } from "@/components/spring-oscilla
 import { typeset } from "@/components/spring-oscillator/ported/typeset";
 import { fmt } from "@/components/spring-oscillator/ported/parts";
 import DiskStage from "@/components/rotating-disk/DiskStage";
-import { CentripetalEquation, CriticalEquation, Root, type Change } from "@/components/rotating-disk/Equations";
-import { DiskControls, DiskReadout, MotorPush, PuckControls, PuckReadout, TargetSpeed } from "@/components/rotating-disk/Panels";
+import { CentripetalEquation, CriticalEquation, type Change } from "@/components/rotating-disk/Equations";
+import { DiskControls, MotorPush, PuckControls, TargetSpeed } from "@/components/rotating-disk/Panels";
 import { AnalysisView, CompareView } from "@/components/rotating-disk/Views";
-import { layerName, stateName, tabName, tabText } from "@/components/rotating-disk/copy";
+import { layerName, tabText } from "@/components/rotating-disk/copy";
 import { screenToDisk, type Probe } from "@/components/rotating-disk/scene";
 import { STEP_SECONDS, useDisk, type Disk } from "@/components/rotating-disk/useDisk";
-import { DISK_MODEL_VERSION, kinematics, overLimit } from "@/lib/science/rotatingDisk";
+import { DISK_MODEL_VERSION } from "@/lib/science/rotatingDisk";
 import type { Locale } from "@/lib/i18n";
 import { DEFAULT_SETUP, MATERIALS, RATES, placePuck, restart, setPuck, setTarget, setupOf, placedRadius, timeOf, type DiskSetup, type Material } from "@/models/rotating-disk";
-import { LAYERS, TABS, decodeDiskShare, encodeDiskShare, type Frame, type Layer, type Tab } from "@/models/rotating-disk-serialization";
+import { LAYERS, decodeDiskShare, encodeDiskShare, type Frame, type Layer, type Tab } from "@/models/rotating-disk-serialization";
 
 const REFERENCES = [
   ["MIT OpenCourseWare, 8.01SC Classical Mechanics, Chapter 9: Circular Motion Dynamics", "https://ocw.mit.edu/courses/8-01sc-classical-mechanics-fall-2016/mit8_01scs22_chapter9.pdf"],
@@ -44,7 +44,8 @@ const GLOSSARY: Glossary = {
 };
 
 const EXPLORE_LAYERS: Layer[] = ["friction", "trail"];
-const CONCEPT: Record<Tab, { setup: DiskSetup; layers: Layer[] }> = {
+/** Setups of the former quantity pages, kept so that links made on them still open as they were. */
+const FORMER_PAGES: Record<Tab, { setup: DiskSetup; layers: Layer[] }> = {
   speed: { setup: { ...DEFAULT_SETUP, omega: 2, pucks: [{ mu: 1, m: 0.2, r: 0.15, phi: 0 }, { mu: 1, m: 0.2, r: 0.4, phi: 0 }] }, layers: ["velocity"] },
   centripetal: { setup: { ...DEFAULT_SETUP, omega: 3, pucks: [{ mu: 1, m: 0.2, r: 0.3, phi: 0 }] }, layers: ["velocity", "acceleration"] },
   friction: { setup: { ...DEFAULT_SETUP, omega: 2, pucks: [{ mu: 0.4, m: 0.2, r: 0.3, phi: 0 }] }, layers: ["friction", "ring", "trail"] },
@@ -54,16 +55,12 @@ const CONCEPT: Record<Tab, { setup: DiskSetup; layers: Layer[] }> = {
 
 export default function RotatingDiskLab({ locale = "zh-TW", share }: { locale?: Locale; share?: string | string[] }) {
   const shared = useMemo(() => (typeof share === "string" ? decodeDiskShare(share) : null), [share]);
-  const explore = useDisk(shared?.setup ?? DEFAULT_SETUP, !shared);
-  const [mode, setMode] = useState<Mode>(shared?.mode ?? "explore");
-  const [tab, setTab] = useState<Tab>(shared?.tab ?? "speed");
-  const [layers, setLayers] = useState<Layer[]>(shared?.layers ?? EXPLORE_LAYERS);
+  const legacy = shared?.mode === "concepts" ? FORMER_PAGES[shared.tab] : null;
+  const disk = useDisk(legacy?.setup ?? shared?.setup ?? DEFAULT_SETUP, !shared);
+  const [layers, setLayers] = useState<Layer[]>(legacy?.layers ?? shared?.layers ?? EXPLORE_LAYERS);
   const [frame, setFrame] = useState<Frame>(shared?.frame ?? "ground");
-  // The concept bench stays still until it is shown, and starts afresh each time.
-  const concept = useDisk(CONCEPT[tab].setup, false);
   const [selected, setSelected] = useState<number | null>(1);
   const [generation, setGeneration] = useState(0);
-  const disk = mode === "explore" ? explore : concept;
 
   return (
     <PeriodicShell
@@ -71,13 +68,11 @@ export default function RotatingDiskLab({ locale = "zh-TW", share }: { locale?: 
       path="/rotating-disk"
       className="disk-lab"
       title={locale === "en" ? "Rotating Disk" : "旋轉圓盤"}
-      mode={mode}
-      onMode={(next) => { disk.setPlaying(false); setMode(next); setSelected(1); if (next === "concepts") concept.load(CONCEPT[tab].setup, true); }}
-      encode={() => encodeDiskShare({ setup: setupOf(explore.state), layers, mode, tab, frame })}
+      encode={() => encodeDiskShare({ setup: setupOf(disk.state), layers, mode: "explore", tab: "speed", frame })}
       badShare={share !== undefined && !shared}
       onReset={() => {
-        explore.load(DEFAULT_SETUP, false); concept.load(CONCEPT.speed.setup, false);
-        setTab("speed"); setLayers(EXPLORE_LAYERS); setFrame("ground"); setSelected(1); setGeneration(generation + 1);
+        disk.load(DEFAULT_SETUP, false);
+        setLayers(EXPLORE_LAYERS); setFrame("ground"); setSelected(1); setGeneration(generation + 1);
       }}
       glossary={GLOSSARY}
       theory={{
@@ -94,14 +89,13 @@ export default function RotatingDiskLab({ locale = "zh-TW", share }: { locale?: 
         references: REFERENCES,
       }}
     >
-      <Bench key={generation} disk={disk} mode={mode} tab={tab} setTab={(t) => { setTab(t); concept.load(CONCEPT[t].setup, true); setSelected(1); if (t !== "frames") setFrame("ground"); }}
-        layers={layers} setLayers={setLayers} frame={frame} setFrame={setFrame} selected={selected} setSelected={setSelected} />
+      <Bench key={generation} disk={disk} layers={layers} setLayers={setLayers} frame={frame} setFrame={setFrame} selected={selected} setSelected={setSelected} />
     </PeriodicShell>
   );
 }
 
-function Bench({ disk, mode, tab, setTab, layers, setLayers, frame, setFrame, selected, setSelected }: {
-  disk: Disk; mode: Mode; tab: Tab; setTab: (t: Tab) => void; layers: Layer[]; setLayers: (l: Layer[]) => void;
+function Bench({ disk, layers, setLayers, frame, setFrame, selected, setSelected }: {
+  disk: Disk; layers: Layer[]; setLayers: (l: Layer[]) => void;
   frame: Frame; setFrame: (f: Frame) => void; selected: number | null; setSelected: (id: number | null) => void;
 }) {
   const tr = useT();
@@ -113,9 +107,7 @@ function Bench({ disk, mode, tab, setTab, layers, setLayers, frame, setFrame, se
   const placed = useRef(0);
   const [flick, setFlick] = useState("");
   const sim = disk.state;
-  const concepts = mode === "concepts";
-  const shownLayers = concepts ? CONCEPT[tab].layers : layers;
-  const puck = sim.pucks.find((p) => p.id === selected) ?? (concepts ? sim.pucks[0] ?? null : null);
+  const puck = sim.pucks.find((p) => p.id === selected) ?? null;
 
   const add = (material: Material, r: number, phi: number) => {
     setSelected(sim.nextId);
@@ -162,23 +154,17 @@ function Bench({ disk, mode, tab, setTab, layers, setLayers, frame, setFrame, se
 
   return (
     <>
-      {concepts && (
-        <div className="sx-seg sx-concepts" role="group" aria-label={tr("物理量", "Quantity")}>
-          {TABS.map((t) => <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)}>{tabName(t, tr)}</button>)}
-        </div>
-      )}
       <div className="sx-grid">
         <div className="sx-main">
           <div className="sx-seg disk-frames" role="group" aria-label={tr("觀看的參考系", "Viewing frame")}>
             <button type="button" aria-pressed={frame === "ground"} onClick={() => setFrame("ground")}>{tr("固定視角（地面慣性系）", "Fixed view (ground, inertial)")}</button>
             <button type="button" aria-pressed={frame === "disk"} onClick={() => setFrame("disk")}>{tr("隨盤旋轉（旋轉參考系）", "Riding the disk (rotating)")}</button>
           </div>
-          <DiskStage key={locale} id="rotating-disk" disk={disk} layers={shownLayers} frame={frame} selected={puck?.id ?? null} onSelect={setSelected} probe={probe} rootRef={stage} bar={time}
+          <DiskStage key={locale} id="rotating-disk" disk={disk} layers={layers} frame={frame} selected={puck?.id ?? null} onSelect={setSelected} probe={probe} rootRef={stage} bar={time}
             onFlick={(w) => setFlick(tr(`撥盤：目標轉速 ${fmt(w)} rad/s`, `Flick: target speed ${fmt(w)} rad/s`))}
             onBrake={() => setFlick(tr("煞停：目標轉速 0 rad/s", "Brake: target speed 0 rad/s"))} />
           <p className="sx-sr" role="status" data-testid="flick">{flick}</p>
           {time}
-          {!concepts && (
             <fieldset className="disk-layers">
               <legend className="sx-sr">{tr("圖層", "Layers")}</legend>
               {LAYERS.map((l) => (
@@ -188,8 +174,8 @@ function Bench({ disk, mode, tab, setTab, layers, setLayers, frame, setFrame, se
                 </label>
               ))}
             </fieldset>
-          )}
           {frame === "disk" && <p className="sx-muted" data-testid="frame-note">{tr("旋轉參考系：不畫虛構力（離心力、科氏力）。標為「地面」的速度與加速度是地面慣性系的量。", "Rotating frame: fictitious forces (centrifugal, Coriolis) are not drawn. Velocity and acceleration marked “ground” are measured in the inertial ground frame.")}</p>}
+          <Note>{typeset(<span>{tabText("frames", tr)[0]}</span>)}</Note>
           <div className="sx-chips">
             <button type="button" className="sx-btn" onClick={() => disk.edit((s) => setTarget(s, 0))}><OctagonX size={18} aria-hidden />{tr("停轉", "Stop disk")}</button>
           </div>
@@ -197,41 +183,13 @@ function Bench({ disk, mode, tab, setTab, layers, setLayers, frame, setFrame, se
         </div>
         <aside className="sx-side">
           <SecondaryNav panels={["compare", "analysis"]} open={open} />
-          {!concepts && <>
-            <DiskControls disk={disk} />
-            <PuckControls disk={disk} selected={selected} onSelect={setSelected} onTray={onTray} />
-            {puck && <details className="sx-card" open><summary>{tr("互動方程式", "Interactive equations")}</summary>{centripetal}{critical}</details>}
-          </>}
-          {concepts && (
-            <div className="sx-card disk-concept" data-testid={`concept-${tab}`}>
-              <h2>{tabName(tab, tr)}</h2>
-              <Note>{typeset(<span>{tabText(tab, tr)[0]}</span>)}</Note>
-              {tab === "speed" && <>
-                <TargetSpeed disk={disk} />
-                <dl className="sx-now">{sim.pucks.map((p) => {
-                  const k = kinematics(p, sim, sim.kappa);
-                  const riding = p.state === "stuck" && !overLimit(p, sim);
-                  return <div key={p.id} data-testid={`speed-${p.id}`}>
-                    <dt>{riding ? tr(`圓片 ${p.id}：v = ωr（r = ${fmt(k.r)} m）`, `Puck ${p.id}: v = ωr (r = ${fmt(k.r)} m)`)
-                      : p.state === "slide" ? tr(`圓片 ${p.id}：滑動中的實際速率（不是 ωr）`, `Puck ${p.id}: actual speed while sliding (not ωr)`)
-                        : p.state === "gone" ? tr(`圓片 ${p.id}：已滑出盤面`, `Puck ${p.id}: left the disk`)
-                          : tr(`圓片 ${p.id}：`, `Puck ${p.id}: `) + stateName(overLimit(p, sim) ? "over" : p.state, tr)}</dt>
-                    <dd className="q-v">{p.state === "stuck" || p.state === "slide" ? typeset(`${fmt(Math.hypot(k.vx, k.vy))} m/s`) : "—"}</dd>
-                  </div>;
-                })}</dl>
-              </>}
-              {tab === "centripetal" && centripetal}
-              {tab === "friction" && puck && <><TargetSpeed disk={disk} /><PuckReadout sim={sim} puck={puck} />{critical}</>}
-              {tab === "tangential" && puck && <>
-                <TargetSpeed disk={disk} /><MotorPush disk={disk} /><PuckReadout sim={sim} puck={puck} />
-                <p className="sx-formula-main disk-formula">{typeset(<><span>f</span><i>=</i><span>m</span><span>r</span><Root><span>ω</span><sup>4</sup><i>+</i><span>α</span><sup>2</sup></Root></>)}</p>
-              </>}
-              {tab === "frames" && <><TargetSpeed disk={disk} />{puck && <PuckReadout sim={sim} puck={puck} />}</>}
-              <DiskReadout sim={sim} />
-              <p className="sx-muted">{typeset(tr("按「放回原位」可以重來一次。", "“Put pucks back” starts this again."))}</p>
-              <button type="button" className="sx-btn" onClick={() => disk.load(CONCEPT[tab].setup, true)}>{tr("放回原位", "Put pucks back")}</button>
-            </div>
-          )}
+          <DiskControls disk={disk} />
+          <Note>{typeset(<span>{tabText("speed", tr)[0]}</span>)}</Note>
+          <PuckControls disk={disk} selected={selected} onSelect={setSelected} onTray={onTray} />
+          {puck && <details className="sx-card" open><summary>{tr("互動方程式", "Interactive equations")}</summary>
+            {centripetal}<Note>{typeset(<span>{tabText("centripetal", tr)[0]}</span>)}</Note>
+            {critical}<Note>{typeset(<span>{tabText("friction", tr)[0]}</span>)}</Note>
+          </details>}
         </aside>
       </div>
     </>

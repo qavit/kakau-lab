@@ -57,10 +57,6 @@
 .sx-readout .sx-compare { box-shadow: none; margin: .25rem 0; }
 .sx-readout .sx-compare :is(th, td) { padding: .3rem .25rem; }
 .sx-ruler + .sx-ruler { margin-top: .25rem; }
-.sx-modes { display: flex; gap: .75rem; margin-top: .5rem; }
-.sx-mode { flex: 1; }
-.sx-modes .sx-seg { flex-wrap: nowrap; }
-.sx-modes + .sx-grid { margin-top: .625rem; }
 .sx-measure { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 .sx-def { font-size: 1.0625rem; }
 .sx-table tr[data-role="set"] { background: var(--lc-accent-subtle); }
@@ -138,13 +134,12 @@ html[data-mode="dark"] .sx { --q-angle: #9bd7dd; --q-arc: #4ade9f; --q-time: #c3
 .sx .sx-timectl .sx-play { background: color-mix(in srgb, var(--q-time) 16%, transparent); }
 .sx .sx-timectl summary svg { color: var(--q-time); }
 .sx-toast { position: fixed; z-index: 40; left: 50%; bottom: 1.25rem; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 2rem); margin: 0; padding: .625rem 1rem; border-radius: 2rem; background: var(--lc-text); color: var(--lc-raised); font-size: .875rem; pointer-events: none; box-shadow: 0 .5rem 1.5rem #0006; }
-@media (max-width: 36rem) { .sx .sx-mode button { gap: .25rem; } }
 /* Symbols of physical quantities: a sans-serif face with true italics and Greek (subset of Noto Sans, OFL). */
 @font-face { font-family: "Kakau Math"; font-style: italic; font-weight: 400 800; font-display: swap; src: url("/fonts/ucm/noto-sans-math-italic.woff2") format("woff2"); }
 @font-face { font-family: "Kakau Math"; font-style: normal; font-weight: 400 800; font-display: swap; src: url("/fonts/ucm/noto-sans-math-upright.woff2") format("woff2"); }
 .sx var.sx-sym, .sx tspan.sx-sym { font-family: "Kakau Math", sans-serif; font-style: italic; }
 .sx var.sx-sym.up, .sx tspan.sx-sym.up { font-style: normal; }
-.sx-modes .sx-settings { position: relative; flex: none; }
+.sx .sx-settings { position: relative; flex: none; }
 .sx-settings-panel { position: absolute; right: 0; top: calc(100% + .25rem); z-index: 45; width: 13rem; margin: 0; padding: .625rem .75rem; border-radius: .75rem; border: 1px solid var(--lc-border-control); background: var(--lc-raised); color: var(--lc-text); box-shadow: 0 .5rem 2rem #0006; }
 .sx-settings-panel p { margin: 0 0 .25rem; font-size: .8125rem; color: var(--lc-muted); }
 .sx-settings-panel label { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; cursor: pointer; }
@@ -251,10 +246,6 @@ html[data-mode="dark"] .sx { --q-omega: #ffd60a; --q-acceleration: #ff7fa0; }
 .sx-equation:has(> .sx-eq-who) .sx-subst b { font-size: 1.25rem; }
 
 /* Navigation: the mode is a compact switch, the quantity is a row of tabs. */
-.sx-modes { align-items: center; }
-.sx-modes .sx-mode { flex: 0 1 26rem; margin-right: auto; gap: 0; padding: .2rem; border-radius: .875rem; background: color-mix(in srgb, var(--lc-muted) 14%, transparent); }
-.sx .sx-modes .sx-mode button { border-color: transparent; background: none; box-shadow: none; }
-.sx .sx-modes .sx-mode button[aria-pressed="true"] { background: var(--lc-raised); border-color: var(--lc-accent); }
 .sx :is(.sx-concepts, .sx-lenses) { gap: 0; border-bottom: 1px solid var(--lc-border); }
 .sx :is(.sx-concepts, .sx-lenses) button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; box-shadow: none; color: var(--lc-muted); }
 .sx :is(.sx-concepts, .sx-lenses) button[aria-pressed="true"] { border-bottom-color: var(--lc-accent); color: var(--lc-text); font-weight: 700; }
@@ -287,7 +278,7 @@ html[data-mode="dark"] .sx { --q-omega: #ffd60a; --q-acceleration: #ff7fa0; }
 .sx-dials [data-testid="own-dial"] { outline: 2px solid var(--lc-accent); border-radius: .5rem; }
 /* The substitution line is text, not a row of boxes: flex gaps would split "2π". */
 .sx-subst { display: block; text-align: center; }
-.sx .sx-btn[aria-pressed], .sx .sx-modes > .sx-btn { white-space: nowrap; }
+.sx .sx-btn[aria-pressed] { white-space: nowrap; }
 @media (max-width: 36rem) { .sx-secondary { justify-content: stretch; } .sx-secondary .sx-btn { flex: 1 1 0; } .sx-sub .sx-compare-rad { grid-template-columns: minmax(0, 1fr); } .sx-sub-head p { margin-left: 0; flex: 1 1 100%; } }
 
 .sx-side > .sx-secondary { margin: 0; justify-content: stretch; }
@@ -299,8 +290,6 @@ html[data-mode="dark"] .sx { --q-omega: #ffd60a; --q-acceleration: #ff7fa0; }
 .sx-subst b { white-space: nowrap; }
 
 /* Longer English labels and large text wrap instead of pushing the row off the screen. */
-.sx .sx-modes { flex-wrap: wrap; }
-.sx .sx-modes .sx-seg { flex-wrap: wrap; min-width: 0; }
 /* At large text the value moves under the name before the row can widen the page. */
 .sx .sx-param-head { grid-template-columns: minmax(0, 1fr) minmax(0, auto) auto; }
 .sx .sx-param-head > span:first-child { min-width: 0; overflow-wrap: anywhere; }
@@ -311,10 +300,9 @@ html[data-mode="dark"] .sx { --q-omega: #ffd60a; --q-acceleration: #ff7fa0; }
 .sx { padding-top: .25rem; }
 .sx .sx-head { padding-bottom: .25rem; gap: .25rem .5rem; }
 .sx h1 { font-size: 1.0625rem; }
-.sx .sx-modes { margin-top: .375rem; gap: .5rem; }
 /* Secondary actions read as text until they are on. */
-.sx .sx-modes > .sx-btn:not([aria-pressed="true"]), .sx .sx-settings > .sx-btn:not([aria-expanded="true"]) { border-color: transparent; background: none; color: var(--lc-body); }
-.sx .sx-modes > .sx-btn:hover, .sx .sx-settings > .sx-btn:hover { background: color-mix(in srgb, var(--lc-muted) 14%, transparent); }
+.sx .sx-settings > .sx-btn:not([aria-expanded="true"]) { border-color: transparent; background: none; color: var(--lc-body); }
+.sx .sx-settings > .sx-btn:hover { background: color-mix(in srgb, var(--lc-muted) 14%, transparent); }
 .sx .sx-secondary .sx-btn { background: none; border-color: var(--lc-border); }
 /* Tabs: a line under the chosen one, nothing else. */
 .sx .sx-seg:is(.sx-concepts, .sx-lenses) { margin-top: .25rem; }
@@ -353,7 +341,7 @@ html[data-mode="dark"] .sx { --q-omega: #ffd60a; --q-acceleration: #ff7fa0; }
 /* Held symbols keep a finger-sized target inside the tighter formula. */
 .sx .sx-formula-main button.sx-q::after { inset: -.2em -.3em; min-width: 2.75rem; left: 50%; right: auto; transform: translateX(-50%); }
 .sx .sx-formula-main button.sx-q { min-width: max(.75em, 1.9rem); }
-@media (max-width: 36rem) { .sx { padding-top: 0; } .sx .sx-modes { margin-top: .25rem; } .sx .sx-seg:is(.sx-concepts, .sx-lenses) { margin-top: .125rem; gap: 0; } }
+@media (max-width: 36rem) { .sx { padding-top: 0; } .sx .sx-seg:is(.sx-concepts, .sx-lenses) { margin-top: .125rem; gap: 0; } }
 /* At large text the time track takes its own line instead of shrinking to a dot. */
 .sx .sx-timectl { container-type: inline-size; }
 @container (max-width: 22rem) {
@@ -420,6 +408,9 @@ html[data-mode="dark"] .sx { --q-velocity: #5cc2ff; --q-acceleration: #ff7fa0; -
 
 /* ── spring layout ────────────────────────────────────────────────────── */
 .sx .sx-head nav .sx-nav { border: 0; background: none; font: inherit; font-size: .875rem; color: var(--lc-body); cursor: pointer; }
+.sx .sx-head nav .sx-nav[aria-pressed="true"] { background: color-mix(in srgb, var(--lc-muted) 18%, transparent); color: var(--lc-text); box-shadow: inset 0 0 0 1px var(--lc-accent); }
+.sx [data-testid="share-status"]:empty { margin: .5rem 0 0; }
+.sx-head + .sx-grid { margin-top: .5rem; }
 .sx .sx-stage { overflow: hidden; }
 .sx .sx-concept:not(.is-full) .sx-view-tools { top: 3.75rem; bottom: auto; }
 .sx .sx-view-tools { opacity: .85; }
@@ -484,7 +475,7 @@ html[data-mode="dark"] .sx { --q-velocity: #5cc2ff; --q-acceleration: #ff7fa0; -
 /* formula symbols are hold buttons: a full-size target without moving the letters */
 .sx .sx-formula-main button.sx-q { min-height: 2.75rem; min-width: 2.75rem; display: inline-flex; align-items: center; justify-content: center; }
 /* SP-18: every control is at least 44 px on every screen (UCM compacts them for fine pointers; not taken). */
-.sx :is(.sx-head nav > *, .sx-btn, .sx-modes button, .sx-seg button, .sx-view-btn, select, .sx-pick) { min-height: 2.75rem; }
+.sx :is(.sx-head nav > *, .sx-btn, .sx-seg button, .sx-view-btn, select, .sx-pick) { min-height: 2.75rem; }
 .sx .sx-view-btn { height: 2.75rem; min-width: 2.75rem; }
 
 /* The physics is the page: the scene keeps its own height, formulas and readings lead the panel. */

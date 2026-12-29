@@ -20,7 +20,7 @@ async function bobAt(page: Page, scope: Locator = stage(page)) {
 }
 const noOverflow = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
 
-test("loads unlisted with both modes, in Chinese and English @cross-browser", async ({ page }) => {
+test("loads unlisted straight into the workspace, in Chinese and English @cross-browser", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(String(error)));
   await open(page);
@@ -29,15 +29,10 @@ test("loads unlisted with both modes, in Chinese and English @cross-browser", as
   await expect(value(page, "theta")).toHaveText("30.0°");
   await expect(value(page, "T")).toHaveText("1.867 s");
   await expect(value(page, "FT")).toHaveText("5.66 N");
-  await button(page, "認識物理量").click();
-  for (const name of ["擺角・半徑・深度", "張力・重力・合力", "角速度與臨界", "週期", "速度・向心加速度"]) {
-    await page.getByRole("group", { name: "物理量" }).getByRole("button", { name, exact: true }).click();
-    await expect(page.locator(".sx-card input[type=range]")).toHaveCount(1);
-  }
+  await expect(page.getByRole("button", { name: /認識物理量|自由探索/ })).toHaveCount(0);
   await page.getByRole("link", { name: "English version" }).click();
   await page.waitForURL(/\/en\/conical-pendulum\?s=/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Conical pendulum");
-  await expect(page.getByRole("group", { name: "Quantity" }).getByRole("button", { name: "Velocity and acceleration" })).toHaveAttribute("aria-pressed", "true");
   await noOverflow(page);
   expect(errors).toEqual([]);
 });
@@ -335,9 +330,9 @@ test("the graph names both axes, quantities link to the figures, and the period 
     await expect(page.getByRole("img", { name: /剖面圖/ }).locator('[data-q="FT"]').first()).toHaveCSS("opacity", "0.35");
   }
   await page.keyboard.press("Escape");
-  await button(page, "認識物理量").click();
+  await expect(page.getByRole("region", { name: /圖形與推導分析/ })).toHaveCount(0);
   await button(page, "週期").click();
-  await expect(page.locator(".sx-card .sx-root")).toBeVisible();
+  await expect(page.locator(".sx-equation .sx-root")).toBeVisible();
 });
 
 test("compared pendulums of one shape are shown apart", async ({ page }) => {
@@ -370,8 +365,6 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.locator('[data-panel="analysis"]').click();
       await check(`${path} analysis`);
       await page.keyboard.press("Escape");
-      await page.locator(".sx-mode button").first().click();
-      await check(`${path} concepts`);
     }
   });
 }
@@ -390,7 +383,6 @@ test("200 % text does not overflow sideways, and controls stay 44 px @cross-brow
     await page.locator('[data-panel="analysis"]').click();
     await noOverflow(page);
     await page.keyboard.press("Escape");
-    await page.locator(".sx-mode button").first().click();
     await noOverflow(page);
   }
 });
@@ -433,4 +425,12 @@ test("phone: layout, touch drag of the bob, touch orbit and 200 % text @mobile",
   await expect(value(page, "theta")).toHaveText(theta!);
   await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
   await noOverflow(page);
+});
+
+test("a link made on a former quantity page opens its layers and relation", async ({ page }) => {
+  const data = { v: 1, model: "conical-analytic-1", setup: { length: 1.2, mass: 0.8, drive: { kind: "angle", theta: 0.7 } }, layers: [], mode: "concepts", concept: "forces" };
+  await open(page, `${PATH}?s=${Buffer.from(JSON.stringify(data)).toString("base64url")}`);
+  await expect(button(page, "張力")).toHaveAttribute("aria-pressed", "true");
+  await expect(button(page, "力的分量")).toHaveAttribute("aria-pressed", "true");
+  await expect(slider(page, "繩長 L")).toHaveValue("1.2");
 });

@@ -6,7 +6,7 @@ import { fmt } from "@/components/spring-oscillator/ported/parts";
 import { typeset } from "@/components/spring-oscillator/ported/typeset";
 import { DISK, criticalOmega, criticalRadius, frictionCheck, kinematics, overLimit } from "@/lib/science/rotatingDisk";
 import type { DiskState } from "@/models/rotating-disk";
-import { stateName } from "./copy";
+import { stateName, tabText } from "./copy";
 
 export function CompareView({ state }: { state: DiskState }) {
   const tr = useT();
@@ -28,7 +28,7 @@ export function CompareView({ state }: { state: DiskState }) {
             <line x1={(99.5 * check.max) / scale} x2={(99.5 * check.max) / scale} y1="0" y2="6" className="disk-limit" />
           </svg>
           <span>{typeset(`r = ${fmt(r, 3)} m · μs = ${fmt(p.mu)} · m = ${fmt(p.m)} kg`)}</span>
-          <span>{typeset(p.state === "stuck" ? tr(`需要 ${fmt(check.required)}／上限 ${fmt(check.max)} m/s²`, `need ${fmt(check.required)} / limit ${fmt(check.max)} m/s²`) : tr(`上限 ${fmt(check.max)} m/s²`, `limit ${fmt(check.max)} m/s²`))}{wc !== null && typeset(`　ωc = ${fmt(wc)} rad/s`)}</span>
+          <span>{typeset(p.state === "stuck" ? tr(`需要 ${fmt(check.required)}／上限 ${fmt(check.max)} m/s²`, `need ${fmt(check.required)} / limit ${fmt(check.max)} m/s²`) : tr(`上限 ${fmt(check.max)} m/s²`, `limit ${fmt(check.max)} m/s²`))}{wc !== null && typeset(`　ωc = ${fmt(wc)} rad/s`)}{p.state === "stuck" && !overLimit(p, state) && typeset(`　v = ωr = ${fmt(Math.abs(state.omega) * r)} m/s`)}</span>
         </div>
       ))}
     </div>
@@ -67,6 +67,8 @@ export function AnalysisView({ state }: { state: DiskState }) {
       <div className="sx-card disk-derive">
         <h2>{tr("推導", "Derivation")}</h2>
         {[
+          tabText("speed", tr)[0],
+          tabText("tangential", tr)[0],
           tr("相對盤面靜止：圓片與盤面點一起運動，需要的加速度有徑向 ω²r（指向轉軸）與切向 αr 兩部分，互相垂直。", "At rest on the disk: the puck moves with the disk point, needing a radial part ω²r (towards the axle) and a tangential part αr, perpendicular to each other."),
           tr("唯一的水平力是靜摩擦力：f = m·r·√(ω⁴+α²) ≤ μs·mg。質量兩邊都有，可以約掉。", "The only horizontal force is static friction: f = m·r·√(ω⁴+α²) ≤ μs·mg. Mass appears on both sides and cancels."),
           tr("α = 0 時臨界條件 ω²r = μs g，得 ωc = √(μs g / r)、rc = μs g / ω²。", "With α = 0 the limit is ω²r = μs g, giving ωc = √(μs g / r) and rc = μs g / ω²."),
