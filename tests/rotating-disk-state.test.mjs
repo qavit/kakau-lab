@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { advance, createDisk, dropPuck, holdPuck, placePuck, removePuck, restart, restore, setPuck, setTarget, setupOf, MAX_PUCKS } from "../models/rotating-disk.ts";
+import { advance, createDisk, dropPuck, holdPuck, placePuck, removePuck, restart, restore, setPuck, setTarget, setupOf, MAX_PUCKS, placedRadius, remember, rewind, cappedScale, ARROW_CAP } from "../models/rotating-disk.ts";
+import { kinematics, overLimit } from "../lib/science/rotatingDisk.ts";
 import { decodeDiskShare, encodeDiskShare } from "../models/rotating-disk-serialization.ts";
 import { centripetalRange, criticalRange, solveCentripetal, solveCritical, criticalW } from "../models/rotating-disk-relations.ts";
 
@@ -79,4 +80,39 @@ test("equations: one held quantity never moves; requests stop at the limit; the 
       }
     }
   }
+});
+
+test("a demand beyond static friction shows no friction force while the clock is stopped", () => {
+  let s = { ...createDisk(), omega: 8, target: 8 };
+  s = setPuck(s, 2, { r: 0.45 });
+  const puck = s.pucks[1];
+  assert.equal(overLimit(puck, s), true);
+  assert.equal(kinematics(puck, s, s.kappa).friction, null);
+  assert.equal(overLimit(s.pucks[0], { theta: 0, omega: 1, alpha: 0 }), false);
+  assert.notEqual(kinematics(s.pucks[0], { theta: 0, omega: 1, alpha: 0 }, s.kappa).friction, null);
+  assert.equal(advance(s, 1).pucks[1].state, "slide");
+});
+
+test("placed radius: where it rests, or where it was put once it is off that spot", () => {
+  const p = createDisk().pucks[0];
+  assert.equal(placedRadius({ ...p, r: 0.3 }), 0.3);
+  assert.equal(placedRadius({ ...p, state: "slide", x: 0.4 }), 0.18);
+});
+
+test("stepping back survives hand edits and never returns a held puck", () => {
+  const past = [];
+  let s = setTarget(createDisk(), 2);
+  remember(past, s);
+  s = advance(s, 100);
+  s = setPuck(s, 1, { mu: 0.9 }); // an edit keeps the history
+  remember(past, holdPuck(s, 1, 0.1, 0));
+  assert.equal(past.length, 1);
+  const back = rewind(past, s, 50);
+  assert.equal(back.steps, 0);
+  assert.equal(back.pucks[0].mu, 0.4);
+});
+
+test("no arrow is drawn longer than the cap", () => {
+  for (const [size, scale] of [[32, 0.025], [4, 0.12], [3.9, 0.2], [0.1, 0.2]]) assert.ok(size * cappedScale(size, scale) <= ARROW_CAP + 1e-12);
+  assert.equal(cappedScale(0.1, 0.2), 0.2);
 });

@@ -39,6 +39,8 @@ export interface DiskState {
 }
 
 export const clamp = (x: number, { min, max }: { min: number; max: number }) => Math.min(max, Math.max(min, x));
+/** Where the puck was put or came to rest; while it is off that spot, where it was put. */
+export const placedRadius = (p: DiskPuck) => (p.state === "stuck" ? p.r : p.home.r);
 export const timeOf = (s: DiskState) => s.steps * DISK.dt;
 
 const newPuck = (id: number, { mu, m, r, phi }: PuckSetup): DiskPuck => ({
@@ -139,4 +141,23 @@ export const setPuck = (s: DiskState, id: number, change: { mu?: number; m?: num
 export const restore = (s: DiskState): DiskState => ({ ...createDisk({ ...setupOf(s), omega: 0 }), pucks: s.pucks.map((p) => newPuck(p.id, { mu: p.mu, m: p.m, ...p.home })), nextId: s.nextId });
 /** The same experiment from t = 0: pucks where they were placed, disk at rest, the target speed kept. */
 export const restart = (s: DiskState): DiskState => ({ ...restore(s), target: s.target });
+/** History for stepping back. A puck in the hand is never recorded: rewinding must not leave one hanging. */
+export const HISTORY = 400;
+export function remember(past: DiskState[], s: DiskState) {
+  if (past[past.length - 1] === s || s.pucks.some((p) => p.state === "held")) return;
+  if (past.push(s) > HISTORY) past.shift();
+}
+/** The latest recorded state at least `count` steps before `s` (or the earliest there is). Consumes the history. */
+export function rewind(past: DiskState[], s: DiskState, count: number): DiskState {
+  const want = s.steps - count;
+  let found = s;
+  while (past.length && found.steps > want) found = past.pop()!;
+  return found;
+}
+
+/** The longest arrow drawn, world metres. */
+export const ARROW_CAP = 0.35;
+/** Drawing scale that keeps a quantity of size `magnitude` within the cap. */
+export const cappedScale = (magnitude: number, scale: number) => (magnitude * scale > ARROW_CAP ? ARROW_CAP / magnitude : scale);
+
 export const clearTrails = (s: DiskState): DiskState => ({ ...s, pucks: s.pucks.map((p) => ({ ...p, trail: [], path: [] })) });

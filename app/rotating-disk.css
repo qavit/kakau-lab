@@ -39,4 +39,4 @@ circle.disk-dot { fill: var(--lc-sunken); stroke: var(--lc-text); stroke-width: 
 .disk-lab .sx-figure-graph svg { display: block; max-width: 44rem; margin: 0 auto; }
 .disk-derive p { margin: .375rem 0; }
 /* A floated legend must not squeeze the first control beside it. */
-.disk-lab fieldset.sx-card > legend + * { clear: both; }
+.disk-lab fieldset.sx-card > legend ~ * { clear: both; }

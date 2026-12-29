@@ -190,13 +190,13 @@ test("equations: the held quantity stays while another moves", async ({ page }) 
   await open(page);
   await still(page);
   const group = page.getByRole("group", { name: "向心加速度關係" });
-  await group.getByRole("slider", { name: "角速度 ω" }).fill("4");
+  await group.getByRole("slider", { name: "目標／穩定角速度 ω" }).fill("4");
   await expect(page.getByTestId("eq-a")).toHaveText("2.88 m/s² = (4.00 rad/s)² × 0.180 m");
   await expect(group.getByRole("slider", { name: "離轉軸距離 r" })).toBeDisabled();
   await button(page, "暫停").click();
-  await group.getByRole("button", { name: "固定角速度", exact: true }).click();
-  await group.getByRole("slider", { name: "向心加速度 a" }).fill("4.8");
-  await expect(group.getByRole("slider", { name: "角速度 ω" })).toHaveValue("4");
+  await group.getByRole("button", { name: "固定目標／穩定角速度", exact: true }).click();
+  await group.getByRole("slider", { name: "穩定轉動的向心加速度 a" }).fill("4.8");
+  await expect(group.getByRole("slider", { name: "目標／穩定角速度 ω" })).toHaveValue("4");
   expect(await radius(page)).toBeCloseTo(0.3, 3);
   const critical = page.getByRole("group", { name: "臨界角速度關係" });
   await expect(critical.getByRole("slider", { name: "靜摩擦係數 μ" })).toBeDisabled();
@@ -320,5 +320,80 @@ test("full screen keeps the time bar and the state; Escape leaves", async ({ pag
   await expect(stage(page).getByRole("button", { name: "播放" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(button(page, "全螢幕")).toBeVisible();
+  expect(await time(page)).toBeCloseTo(0.05, 2);
+});
+
+test("a paused puck asked for more than friction can give says so and shows no static friction", async ({ page }) => {
+  await open(page);
+  await still(page);
+  await speed(page).fill("3");
+  await expect(page.getByTestId("disk-now")).toContainText("3.00 rad/s", { timeout: 20_000 });
+  await button(page, "暫停").click();
+  await page.getByRole("slider", { name: "放置半徑 r" }).fill("0.45");
+  await expect(page.getByTestId("puck-readout")).toContainText("超過靜摩擦上限");
+  await expect(page.getByTestId("friction")).toHaveCount(0);
+  await expect(page.getByTestId("friction-needed")).toBeVisible();
+});
+
+test("a puck off the disk has no ωr speed, and its position controls are off", async ({ page }) => {
+  await open(page);
+  await page.getByLabel("播放倍率").selectOption("2");
+  await speed(page).fill("4.2");
+  await expect(chip(page, 2)).toHaveAttribute("data-state", "gone", { timeout: 20_000 });
+  await chip(page, 2).click();
+  await expect(page.getByRole("slider", { name: "放置半徑 r" })).toBeDisabled();
+  await expect(page.getByRole("group", { name: "臨界角速度關係" }).getByRole("slider", { name: "離轉軸距離 r" })).toBeDisabled();
+  await button(page, "暫停").click();
+  await expect(page.getByTestId("puck-readout")).toContainText("已滑出盤面");
+});
+
+for (const view of ["固定視角", "隨盤旋轉"]) {
+  test(`holding the disk still brakes it (${view})`, async ({ page }) => {
+    await open(page);
+    await still(page);
+    await button(page, "俯視").click();
+    await speed(page).fill("2");
+    await expect(page.getByTestId("disk-now")).toContainText("2.00 rad/s", { timeout: 20_000 });
+    await button(page, "暫停").click();
+    await button(page, new RegExp(view)).click();
+    const p = await point(page, [0, -0.45, 0]);
+    await page.mouse.move(p.x, p.y);
+    await page.mouse.down();
+    await page.mouse.up(); // a short tap does nothing
+    await expect(speed(page)).toHaveValue("2");
+    await page.mouse.down();
+    await page.waitForTimeout(700);
+    await page.mouse.up();
+    await expect(speed(page)).toHaveValue("0");
+    await expect(page.getByTestId("flick")).toContainText("煞停");
+  });
+}
+
+test("riding the disk, a puck under a still finger stays there while the clock waits", async ({ page }) => {
+  await open(page);
+  await still(page);
+  await button(page, "俯視").click();
+  await speed(page).fill("1");
+  await button(page, /隨盤旋轉/).click();
+  await expect(page.getByTestId("frame-note")).toContainText("不畫虛構力");
+  await expect(button(page, "暫停")).toBeVisible();
+  const from = await at(page, "puck-1");
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 40, from.y + 30, { steps: 4 });
+  await page.waitForTimeout(600);
+  const held = await at(page, "puck-1");
+  expect(Math.hypot(held.x - from.x - 40, held.y - from.y - 30)).toBeLessThan(12);
+  await page.mouse.up();
+  await expect(button(page, "暫停")).toBeVisible(); // playing again
+});
+
+test("step back still works after a hand edit", async ({ page }) => {
+  await open(page);
+  await still(page);
+  await button(page, "前進一步").click();
+  await button(page, "前進一步").click();
+  await page.getByRole("slider", { name: "μs", exact: true }).fill("0.9");
+  await button(page, "後退一步").click();
   expect(await time(page)).toBeCloseTo(0.05, 2);
 });

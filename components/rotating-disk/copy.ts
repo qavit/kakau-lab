@@ -5,8 +5,8 @@ import type { Pick } from "@/components/circular-motion/explore/locale";
 
 export const materialName = (m: Material, tr: Pick) => ({ ice: tr("滑面圓片", "Slick puck"), wood: tr("一般圓片", "Plain puck"), rubber: tr("橡膠圓片", "Rubber puck") })[m];
 export const materialOf = (mu: number) => (Object.keys(MATERIALS) as Material[]).find((m) => MATERIALS[m] === mu);
-export const stateName = (s: PuckState | "critical", tr: Pick) => ({
-  stuck: tr("黏著（隨盤轉）", "Sticking"), critical: tr("臨界", "At the limit"), slide: tr("滑動中", "Sliding"), held: tr("手持（未接觸盤面）", "In the hand (no contact)"), gone: tr("已滑出盤面", "Left the disk"),
+export const stateName = (s: PuckState | "critical" | "over", tr: Pick) => ({
+  stuck: tr("相對盤面靜止", "At rest on the disk"), over: tr("超過靜摩擦上限（播放即起滑）", "Over the static limit (slides on play)"), critical: tr("臨界", "At the limit"), slide: tr("滑動中", "Sliding"), held: tr("手持（未接觸盤面）", "In the hand (no contact)"), gone: tr("已滑出盤面", "Left the disk"),
 })[s];
 export const layerName = (l: Layer, tr: Pick) => ({
   friction: tr("摩擦力", "Friction force"), ring: tr("臨界半徑", "Critical radius"), trail: tr("盤面痕跡", "Mark on the disk"), path: tr("地面路徑", "Path over the ground"),

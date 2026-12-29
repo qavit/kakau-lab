@@ -38,6 +38,10 @@ export function frictionCheck(r: number, mu: number, omega: number, alpha: numbe
   return { kind, required, max, radial: omega * omega * r, tangential: alpha * r };
 }
 
+/** A puck still marked as resting on the disk although the disk now asks for more than static friction can give
+ *  (the clock is stopped, or it was just put there). It starts to slide on the next step. */
+export const overLimit = (p: Puck, { omega, alpha }: Motion) => p.state === "stuck" && frictionCheck(p.r, p.mu, omega, alpha).kind === "slip";
+
 /** |ω| at which a puck at r reaches the static limit while the disk has angular acceleration α. */
 export function criticalOmega(mu: number, r: number, alpha = 0): number | null {
   if (!(r > 0)) return null;
@@ -104,7 +108,7 @@ export interface Kinematics {
   vx: number; vy: number; ax: number; ay: number;
   /** Velocity relative to the disk point below, in ground components. */
   relx: number; rely: number;
-  /** Friction force in newtons; null when no free-motion friction exists (hand-held or gone). */
+  /** Friction force in newtons; null when there is none to show: hand-held, gone, or a demand friction cannot meet. */
   friction: readonly [number, number] | null;
 }
 export function kinematics(p: Puck, { theta, omega, alpha }: Motion, kappa: number): Kinematics {
@@ -112,7 +116,7 @@ export function kinematics(p: Puck, { theta, omega, alpha }: Motion, kappa: numb
     const [x, y] = onDisk(p.r, p.phi, theta);
     const ax = -omega * omega * x - alpha * y;
     const ay = -omega * omega * y + alpha * x;
-    return { x, y, r: p.r, vx: -omega * y, vy: omega * x, ax, ay, relx: 0, rely: 0, friction: [p.m * ax, p.m * ay] };
+    return { x, y, r: p.r, vx: -omega * y, vy: omega * x, ax, ay, relx: 0, rely: 0, friction: overLimit(p, { theta, omega, alpha }) ? null : [p.m * ax, p.m * ay] };
   }
   const { x, y } = p;
   const r = Math.hypot(x, y);

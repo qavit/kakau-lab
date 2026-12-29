@@ -1,8 +1,8 @@
 /* The turntable as solids in world metres: x and y as in lib/science, z up, disk top at z = 0. It only reads state. */
 import * as THREE from "three";
 import { createArrow, type BuildContext, type Frame, type SceneHandle, type Vec3 } from "@/components/stage3d";
-import { DISK, criticalRadius, kinematics, toGround } from "@/lib/science/rotatingDisk";
-import { MATERIALS, MAX_PUCKS, type DiskState } from "@/models/rotating-disk";
+import { DISK, criticalRadius, kinematics, overLimit, toGround } from "@/lib/science/rotatingDisk";
+import { MATERIALS, MAX_PUCKS, cappedScale, type DiskState } from "@/models/rotating-disk";
 import type { Frame as RefFrame, Layer } from "@/models/rotating-disk-serialization";
 
 export const PUCK_HEIGHT = 0.03;
@@ -22,7 +22,6 @@ const circle = (radius: number, material: THREE.Material, z = 0) => {
   const points = Array.from({ length: 97 }, (_, i) => new THREE.Vector3(radius * Math.cos((i * Math.PI) / 48), radius * Math.sin((i * Math.PI) / 48), z));
   const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), material);
   line.computeLineDistances();
-  line.raycast = () => {}; // a line's pick threshold is a whole world unit: it must never catch a drag
   return line;
 };
 /** A flat ribbon along a path, so that marks stay visible at any pixel ratio. */
@@ -60,7 +59,6 @@ export function buildDisk(context: BuildContext, anchors: Anchors, probe: Probe)
   for (let i = 0; i < 12; i += 1) {
     const a = (i * Math.PI) / 6;
     const tick = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0.45 * Math.cos(a), 0.45 * Math.sin(a), 0.001), new THREE.Vector3(DISK.radius * Math.cos(a), DISK.radius * Math.sin(a), 0.001)]), guide);
-    tick.raycast = () => {};
     disk.add(tick);
   }
   const marker = new THREE.Mesh(new THREE.CircleGeometry(0.018, 24), flat("#7a3b12"));
@@ -170,20 +168,25 @@ export function buildDisk(context: BuildContext, anchors: Anchors, probe: Probe)
         const show = (name: keyof typeof slot.arrows, vx: number, vy: number, scale: number, lift: number) => {
           const a = slot.arrows[name];
           a.setColor(colors[name]);
-          a.set([origin[0], origin[1], origin[2] + lift], [vx * scale, vy * scale, 0]);
-          if (chosen && a.object.visible) anchors[name] = toWorld(k.x + vx * scale, k.y + vy * scale, origin[2] + lift);
+          const s = cappedScale(Math.hypot(vx, vy), scale);
+          a.set([origin[0], origin[1], origin[2] + lift], [vx * s, vy * s, 0]);
+          if (chosen && a.object.visible) anchors[name] = toWorld(k.x + vx * s, k.y + vy * s, origin[2] + lift);
         };
-        if (on("friction") && k.friction) {
-          show("friction", k.friction[0], k.friction[1], SCALE.friction, 0);
-          const max = (puck.state === "slide" ? sim.kappa : 1) * puck.mu * puck.m * DISK.g * SCALE.friction;
-          slot.limit.visible = chosen && max > 0; // one limit circle at a time, for the chosen puck
+        const over = overLimit(puck, sim);
+        if (on("friction")) {
+          // arrow and limit circle share one scale, so their comparison survives the cap
+          const limit = puck.mu * puck.m * DISK.g;
+          const scale = cappedScale(limit, SCALE.friction);
+          if (k.friction) show("friction", k.friction[0], k.friction[1], scale, 0);
+          const max = limit * scale;
+          slot.limit.visible = chosen && puck.state === "stuck"; // the static limit of the chosen puck, while at rest on the disk
           slot.limit.scale.set(max, max, 1);
           slot.limit.position.set(k.x, k.y, origin[2]);
           (slot.limit.material as THREE.LineDashedMaterial).color.set(colors.friction);
         }
         if (on("velocity")) show("velocity", k.vx, k.vy, SCALE.velocity, 0.006);
         if (on("relative") && puck.state === "slide") show("relative", k.relx, k.rely, SCALE.velocity, 0.012);
-        if (on("acceleration")) show("acceleration", k.ax, k.ay, SCALE.acceleration, 0.018);
+        if (on("acceleration") && !over) show("acceleration", k.ax, k.ay, SCALE.acceleration, 0.018);
       });
           },
     dispose() { slots.forEach((s) => s.remove?.()); },

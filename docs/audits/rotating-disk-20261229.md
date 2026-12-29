@@ -6,10 +6,10 @@
 
 | 項目 | 結果 |
 | --- | --- |
-| `npm test`（含 production build） | 600／600 |
+| `npm test`（含 production build） | 605／605 |
 | `npm run lint` | 0 errors，2 個既有 warnings |
 | `npx tsc --noEmit` | 只有 4 個既有錯誤 |
-| E2E desktop-chromium | 15／15 |
+| E2E desktop-chromium | 21／21 |
 | E2E firefox、webkit、mobile-chromium（`@cross-browser`／`@mobile`） | 18／18 |
 | axe（亮、暗；探索、認識、兩個次級視圖） | 無 serious／critical |
 
@@ -21,6 +21,10 @@ E2E 以本機 dev server 執行。手機為 Playwright 的 Pixel 5 模擬。
 - 起滑時刻對照含切向項的解析式，差 < 2 ms。
 - 靜止盤上滑行停止距離 v²/(2μk g)、起滑漸近式、κ = 0 直線、臨界兩側、參考值 ω_c、r_c。
 - 限制：兩套積分器由同一位作者（AI）寫成，使用相同的物理假設；這是數值交叉驗證，不是科學假設的獨立審查。重新黏著後的再起滑沒有獨立對照。
+
+## 獨立審查後的修正
+
+時鐘停止時超限的圓片不再顯示靜摩擦力；離盤或滑動中的圓片不再顯示 ω r；按住盤面半秒可煞停；旋轉視角圓片拖曳期間時鐘暫停，速度與加速度標為「地面」；位置滑桿與方程式在滑動／離盤時不移動圓片；後退一步可越過手動修改；箭頭上限 0.35 m；「黏著」改稱「相對盤面靜止」。
 
 ## 與規格的差異
 
@@ -43,7 +47,7 @@ E2E 以本機 dev server 執行。手機為 Playwright 的 Pixel 5 模擬。
 
 ## 技術債
 
-- `components/stage3d`：可拖曳群組內若含 `THREE.Line`，Line 的預設拾取門檻（1 世界單位）會使整個畫面都拾中該物件。本模型將線的 `raycast` 停用；建議在共用層處理。
+- Chromium 在浮動 legend 的 fieldset 內，滑桿停用／啟用時會保留過期的零高度；本頁以重新掛載位置滑桿避開。共用面板樣式宜改掉浮動 legend。
 - 彈簧路由的 CSS（`.sx` 通用規則）與 `ported/*` 仍由本頁借用。
 
 ## 截圖

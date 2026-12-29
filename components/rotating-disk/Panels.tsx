@@ -1,14 +1,14 @@
 "use client";
 
 import type { KeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
-import { Eraser, OctagonX, Trash2, Undo2 } from "lucide-react";
+import { Eraser, Trash2, Undo2 } from "lucide-react";
 import { useT } from "@/components/circular-motion/explore/locale";
 import { Term } from "@/components/periodic/explain";
 import { ParamSlider, fmt } from "@/components/spring-oscillator/ported/parts";
 import { typeset } from "@/components/spring-oscillator/ported/typeset";
-import { DISK, frictionCheck, kinematics, toGround } from "@/lib/science/rotatingDisk";
+import { DISK, frictionCheck, kinematics, overLimit, toGround } from "@/lib/science/rotatingDisk";
 import {
-  ALPHA_MAX, KAPPA, MATERIALS, MAX_PUCKS, MU, OMEGA, PUCK_MASS, clearTrails, placeAt, removePuck, restore, setMotor, setPuck, setTarget,
+  ALPHA_MAX, KAPPA, MATERIALS, MAX_PUCKS, MU, OMEGA, PUCK_MASS, clearTrails, placeAt, placedRadius, removePuck, restore, setMotor, setPuck, setTarget,
   type DiskPuck, type DiskState, type Material,
 } from "@/models/rotating-disk";
 import { materialName, materialOf, stateName } from "./copy";
@@ -45,8 +45,7 @@ export function DiskControls({ disk }: { disk: Disk }) {
       <legend>{tr("轉盤", "Disk")}</legend>
       <TargetSpeed disk={disk} />
       <div className="sx-chips">
-        <button type="button" className="sx-btn" onClick={() => disk.edit((s) => setTarget(s, 0))}><OctagonX size={18} aria-hidden />{tr("停轉", "Stop disk")}</button>
-        <button type="button" className="sx-btn" onClick={() => { disk.setPlaying(false); disk.edit(restore); }}><Undo2 size={18} aria-hidden />{tr("放回原位", "Put pucks back")}</button>
+        <button type="button" className="sx-btn" onClick={() => { disk.setPlaying(false); disk.restartWith(restore); }}><Undo2 size={18} aria-hidden />{tr("放回原位", "Put pucks back")}</button>
         <button type="button" className="sx-btn" onClick={() => disk.edit(clearTrails)}><Eraser size={18} aria-hidden />{tr("擦掉痕跡", "Clear marks")}</button>
       </div>
       <DiskReadout sim={disk.state} />
@@ -66,7 +65,8 @@ export function PuckReadout({ sim, puck }: { sim: DiskState; puck: DiskPuck }) {
   const tr = useT();
   const k = kinematics(puck, sim, sim.kappa);
   const check = frictionCheck(k.r, puck.mu, sim.omega, sim.alpha);
-  const state = puck.state === "stuck" && check.kind === "critical" ? "critical" : puck.state;
+  const over = overLimit(puck, sim);
+  const state = over ? "over" : puck.state === "stuck" && check.kind === "critical" ? "critical" : puck.state;
   const force = k.friction ? Math.hypot(...k.friction) : null;
   return (
     <div data-testid="puck-readout">
@@ -74,7 +74,9 @@ export function PuckReadout({ sim, puck }: { sim: DiskState; puck: DiskPuck }) {
       <dl className="sx-now">
         <div><dt>{tr("離轉軸 r", "Distance r")}</dt><dd className="q-R">{typeset(`${fmt(k.r, 3)} m`)}</dd></div>
         {puck.state === "stuck" && <>
-          <div><dt><Term k="friction">{tr("靜摩擦力（需要）", "Static friction (needed)")}</Term></dt><dd className="q-F" data-testid="friction">{typeset(`${fmt(force ?? 0, 3)} N`)}</dd></div>
+          {over
+            ? <div><dt>{tr("需要的力（盤面給不起）", "Force needed (more than friction can give)")}</dt><dd data-testid="friction-needed">{typeset(`${fmt(puck.m * check.required, 3)} N`)}</dd></div>
+            : <div><dt><Term k="friction">{tr("靜摩擦力（需要）", "Static friction (needed)")}</Term></dt><dd className="q-F" data-testid="friction">{typeset(`${fmt(force ?? 0, 3)} N`)}</dd></div>}
           <div><dt><Term k="max">{tr("最大靜摩擦力 μs·mg", "Maximum μs·mg")}</Term></dt><dd className="q-F" data-testid="friction-max">{typeset(`${fmt(puck.mu * puck.m * DISK.g, 3)} N`)}</dd></div>
           <div><dt>{tr("徑向 ω²r", "Radial ω²r")}</dt><dd className="q-a">{typeset(`${fmt(check.radial)} m/s²`)}</dd></div>
           <div><dt>{tr("切向 |α|r", "Tangential |α|r")}</dt><dd className="q-a">{typeset(`${fmt(Math.abs(check.tangential))} m/s²`)}</dd></div>
@@ -128,17 +130,21 @@ export function PuckControls({ disk, selected, onSelect, onTray }: {
       <div className="sx-chips" role="group" aria-label={tr("盤上的圓片：方向鍵移動，Delete 移除", "Pucks on the disk: arrows move, Delete removes")}>
         {sim.pucks.map((p) => (
           <button key={p.id} type="button" className="sx-btn" aria-pressed={p.id === selected} data-testid={`puck-${p.id}`} data-state={p.state} onClick={() => onSelect(p.id)} onKeyDown={(e) => keys(e, p)}>
-            {p.id}<small>{stateName(p.state, tr).split(/（| \(/)[0]}</small>
+            {p.id}<small>{stateName(overLimit(p, sim) ? "over" : p.state, tr).split(/（| \(/)[0]}</small>
           </button>
         ))}
         {sim.pucks.length === 0 && <span className="sx-muted">{tr("盤上沒有圓片。", "No pucks on the disk.")}</span>}
       </div>
       {puck && k && <>
         <PuckReadout sim={sim} puck={puck} />
-        <ParamSlider q="R" name={tr("半徑", "Radius")} label={tr("放置半徑 r", "Radius r")} value={k.r} min={0} max={DISK.radius} step={0.005} text={`${fmt(k.r, 3)} m`} disabled={puck.state === "gone"}
+        {/* remounted when it is switched off or on: Chromium otherwise keeps a stale zero height inside the fieldset */}
+        <div className="disk-place" key={puck.state === "stuck" ? "on" : "off"}>
+        <ParamSlider q="R" name={tr("半徑", "Radius")} label={tr("放置半徑 r", "Placed at radius r")} value={placedRadius(puck)} min={0} max={DISK.radius} step={0.005} text={`${fmt(placedRadius(puck), 3)} m`} disabled={puck.state !== "stuck"}
           onChange={(r) => disk.edit((s) => setPuck(s, puck.id, { r }))} />
         <ParamSlider q="theta" name={tr("盤上方位角", "Angle on the disk")} label={tr("盤上方位角 φ", "Angle on the disk φ")} value={Math.round(((phi * 180) / Math.PI % 360 + 360) % 360)} min={0} max={359} step={1}
-          text={`${Math.round(((phi * 180) / Math.PI % 360 + 360) % 360)}°`} disabled={puck.state === "gone"} onChange={(deg) => disk.edit((s) => placeAt(s, puck.id, Math.min(k.r, DISK.radius), (deg * Math.PI) / 180))} />
+          text={`${Math.round(((phi * 180) / Math.PI % 360 + 360) % 360)}°`} disabled={puck.state !== "stuck"} onChange={(deg) => disk.edit((s) => placeAt(s, puck.id, placedRadius(puck), (deg * Math.PI) / 180))} />
+        </div>
+        {(puck.state === "slide" || puck.state === "gone") && <p className="sx-muted">{tr("滑動或離盤後，位置滑桿停用，以免清掉痕跡。按「放回原位」可再調整。", "While sliding or off the disk the position sliders are off, so the mark is not erased. “Put pucks back” enables them.")}</p>}
         <ParamSlider q="mu" name={tr("靜摩擦係數", "Static friction coefficient")} label="μs" term={<Term k="mu">{materialOf(puck.mu) ? `μs（${materialName(materialOf(puck.mu)!, tr)}）` : "μs"}</Term>} value={puck.mu} min={MU.min} max={MU.max} step={0.01} text={fmt(puck.mu)}
           onChange={(mu) => disk.edit((s) => setPuck(s, puck.id, { mu }))} />
         <ParamSlider q="m" name={tr("質量", "Mass")} label={tr("質量 m", "Mass m")} value={puck.m} min={PUCK_MASS.min} max={PUCK_MASS.max} step={0.05} text={`${fmt(puck.m)} kg`}

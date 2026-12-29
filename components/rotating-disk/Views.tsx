@@ -4,7 +4,7 @@
 import { useT } from "@/components/circular-motion/explore/locale";
 import { fmt } from "@/components/spring-oscillator/ported/parts";
 import { typeset } from "@/components/spring-oscillator/ported/typeset";
-import { DISK, criticalOmega, criticalRadius, frictionCheck, kinematics } from "@/lib/science/rotatingDisk";
+import { DISK, criticalOmega, criticalRadius, frictionCheck, kinematics, overLimit } from "@/lib/science/rotatingDisk";
 import type { DiskState } from "@/models/rotating-disk";
 import { stateName } from "./copy";
 
@@ -22,7 +22,7 @@ export function CompareView({ state }: { state: DiskState }) {
       {rows.map(({ p, r, check, wc }) => (
         <div key={p.id} className="disk-row" data-testid={`compare-${p.id}`}>
           <b>{tr(`圓片 ${p.id}`, `Puck ${p.id}`)}</b>
-          <span>{stateName(p.state === "stuck" && check.kind === "critical" ? "critical" : p.state, tr)}</span>
+          <span>{stateName(overLimit(p, state) ? "over" : p.state === "stuck" && check.kind === "critical" ? "critical" : p.state, tr)}</span>
           <svg viewBox="0 0 100 6" preserveAspectRatio="none" role="img" aria-label={tr(`需要 ${fmt(check.required)}，上限 ${fmt(check.max)} 米每二次方秒`, `needs ${fmt(check.required)}, limit ${fmt(check.max)} metres per second squared`)}>
             {p.state === "stuck" && <rect x="0" y="1" height="4" width={(100 * check.required) / scale} className="disk-bar" />}
             <line x1={(99.5 * check.max) / scale} x2={(99.5 * check.max) / scale} y1="0" y2="6" className="disk-limit" />
@@ -67,7 +67,7 @@ export function AnalysisView({ state }: { state: DiskState }) {
       <div className="sx-card disk-derive">
         <h2>{tr("推導", "Derivation")}</h2>
         {[
-          tr("黏著：圓片與盤面點一起運動，需要的加速度有徑向 ω²r（指向轉軸）與切向 αr 兩部分，互相垂直。", "Sticking: the puck moves with the disk point, needing a radial part ω²r (towards the axle) and a tangential part αr, perpendicular to each other."),
+          tr("相對盤面靜止：圓片與盤面點一起運動，需要的加速度有徑向 ω²r（指向轉軸）與切向 αr 兩部分，互相垂直。", "At rest on the disk: the puck moves with the disk point, needing a radial part ω²r (towards the axle) and a tangential part αr, perpendicular to each other."),
           tr("唯一的水平力是靜摩擦力：f = m·r·√(ω⁴+α²) ≤ μs·mg。質量兩邊都有，可以約掉。", "The only horizontal force is static friction: f = m·r·√(ω⁴+α²) ≤ μs·mg. Mass appears on both sides and cancels."),
           tr("α = 0 時臨界條件 ω²r = μs g，得 ωc = √(μs g / r)、rc = μs g / ω²。", "With α = 0 the limit is ω²r = μs g, giving ωc = √(μs g / r) and rc = μs g / ω²."),
           tr("滑動：地面系 m dv/dt = −μk mg ŵ，w = v − ω×r 是相對盤面速度。", "Sliding, ground frame: m dv/dt = −μk mg ŵ, where w = v − ω×r is the velocity relative to the disk."),
