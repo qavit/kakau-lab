@@ -2,9 +2,11 @@
 .sx .sx-stage.s3 { display: flex; flex-direction: column; padding: 0; overflow: hidden; border-radius: .75rem; background: #081c2c; color: #e8f1f6;
   --q-velocity: #5cc2ff; --q-acceleration: #ff7fa0; --q-time: #c3a6ff; --q-omega: #ffd60a; --q-angle: #9bd7dd; --q-theta: #9bd7dd; --q-force: #ff9f45;
   --q-kinetic: #b5e655; --q-potential: #ff9f45; --q-arc: #4ade9f; --q-s: #4ade9f; }
-.s3-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .375rem; padding: .375rem; }
-.s3-views { display: flex; flex-wrap: wrap; gap: .375rem; margin-right: auto; }
-.s3-chip { min-height: 44px; min-width: 44px; padding: 0 .75rem; border-radius: .625rem; border: 1px solid #ffffff2e; background: #0d2b41cc; color: #e8f1f6; font: inherit; font-size: .875rem; cursor: pointer; }
+.s3-toolbar { display: flex; align-items: center; gap: 6px; padding: 6px; }
+.s3-toolbar > .sx-view-btn { flex: none; }
+.s3-row { display: flex; flex: 1 1 0; min-width: 0; gap: 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: #6f8ea3 transparent; }
+.s3-views { display: flex; flex: 1 0 auto; gap: 6px; }
+.s3-chip { flex: none; white-space: nowrap; min-height: 44px; min-width: 44px; padding: 0 .75rem; border-radius: .625rem; border: 1px solid #ffffff2e; background: #0d2b41cc; color: #e8f1f6; font: inherit; font-size: .875rem; cursor: pointer; }
 .s3-chip[aria-pressed="true"] { border-color: #9bd7dd; background: #173f55; font-weight: 700; }
 .sx .s3 :is(button, .s3-canvas):focus-visible { outline: 3px solid #9bd7dd; outline-offset: -3px; }
 .s3-body { position: relative; height: clamp(18rem, 62dvh, 40rem); overflow: hidden; }
@@ -13,14 +15,17 @@
 .sx .s3[data-dragging] canvas { cursor: grabbing !important; }
 .s3-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .s3-label { position: absolute; left: 0; top: 0; visibility: hidden; white-space: nowrap; padding: 0 .3rem; border-radius: .3rem; background: #081c2cd9; font-size: .875rem; font-weight: 700; line-height: 1.5; font-variant-numeric: tabular-nums; }
-.s3-tools { position: absolute; right: .375rem; bottom: .375rem; display: grid; gap: .375rem; }
+.s3-tools { position: absolute; right: 6px; bottom: 6px; display: grid; gap: 6px; }
 .s3-problem { position: absolute; inset: 0; display: grid; place-content: center; margin: 0; padding: 1rem; text-align: center; background: #081c2c; }
 .sx .sx-stage.s3.is-full { position: fixed; inset: 0; z-index: 50; margin: 0; border-radius: 0; }
 .s3.is-full .s3-body { flex: 1; min-height: 0; height: auto; }
 .s3-bar { padding: .375rem; }
 .s3-bar .sx-transport .sx-btn, .s3-bar select { background: #0d2b41; color: #e8f1f6; }
-@media (max-width: 36rem) { .s3-chip { padding: 0 .5rem; } .s3-label { font-size: .8125rem; } }
+@media (max-width: 36rem) { .s3-tools { grid-auto-flow: column; } .s3-chip { padding: 0 .5rem; } .s3-label { font-size: .8125rem; } }
 /* `.sx-stage svg` stretches drawings to the stage; icons on the stage keep their size. */
 .sx .s3.sx-stage button svg { display: block; width: 1.25rem; height: 1.25rem; max-height: none; flex: none; }
 /* focus taken by a press shows no ring; the first key brings it back */
 .sx .s3 .s3-canvas[data-pointer]:focus-visible { outline: none; }
+/* Icon buttons stay at the 44 px target: in rem they would double with 200 % text and cover the scene. */
+.sx .s3 .sx-view-btn { width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; }
+.sx .s3.sx-stage .sx-view-btn svg { width: 20px; height: 20px; }
