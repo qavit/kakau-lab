@@ -47,8 +47,8 @@ export function advance(clock: Clock, setup: Setup, dt: number): Clock {
   return { t, phase };
 }
 
-/** Position of the point mass on the horizontal circle (m), counter-clockwise seen from above; y is up. */
-export const planPosition = (r: number, phase: number) => ({ x: r * Math.cos(phase), z: -r * Math.sin(phase) });
+/** Position of the point mass on the horizontal circle (m), counter-clockwise seen from above; z is up. */
+export const planPosition = (r: number, phase: number) => ({ x: r * Math.cos(phase), y: r * Math.sin(phase) });
 
 /* ── Lockable relations. Each is one equation in three quantities: hold exactly one. ── */
 export type Slot = "u" | "w" | "y";

@@ -52,10 +52,10 @@ test("many small steps equal one large step", () => {
 test("the path's second difference gives the reported centripetal acceleration, towards the centre", () => {
   const { r, v } = DEFAULT_SETUP, h = 1e-3, w = v / r;
   const [p, q, s] = [-h, 0, h].map((t) => planPosition(r, 0.7 + w * t));
-  const ax = (p.x - 2 * q.x + s.x) / h ** 2, az = (p.z - 2 * q.z + s.z) / h ** 2;
-  near(Math.hypot(ax, az), evaluate(DEFAULT_SETUP).acceleration, 1e-5);
-  assert.ok(ax * q.x + az * q.z < 0);
-  near(Math.hypot((s.x - p.x) / (2 * h), (s.z - p.z) / (2 * h)), v, 1e-5);
+  const ax = (p.x - 2 * q.x + s.x) / h ** 2, ay = (p.y - 2 * q.y + s.y) / h ** 2;
+  near(Math.hypot(ax, ay), evaluate(DEFAULT_SETUP).acceleration, 1e-5);
+  assert.ok(ax * q.x + ay * q.y < 0);
+  near(Math.hypot((s.x - p.x) / (2 * h), (s.y - p.y) / (2 * h)), v, 1e-5);
 });
 
 test("out-of-range changes stop at the limit; non-numbers are refused", () => {
@@ -72,5 +72,23 @@ test("share v1 round-trips exactly and fails closed", () => {
   for (const bad of ["", "%%%", "x".repeat(1001), wrap({ ...base, v: 2 }), wrap({ ...base, model: "bank-static-2" }), wrap({ ...base, setup: { ...base.setup, v: 61 } }),
     wrap({ ...base, setup: { ...base.setup, mu: "0.2" } }), wrap({ ...base, mode: "quiz" }), wrap({ ...base, layers: ["skid"] }), wrap({ ...base, setup: null }), wrap(null)]) {
     assert.equal(decodeBankShare(bad), null, bad);
+  }
+});
+
+test("3D directions: N is normal to the road, f along it, and the three forces sum to mv²/r towards the centre", async () => {
+  const { forceVectors, frame, roadPoint } = await import("../models/banked-turn-geometry.ts");
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  for (const theta of [0, 0.2, Math.PI / 4]) for (const v of [0, 12, 30]) for (const phi of [0, 1.1, 4]) {
+    const setup = { ...DEFAULT_SETUP, v, theta: (theta * 180) / Math.PI };
+    const s = evaluate(setup);
+    const f = forceVectors(phi, theta, s);
+    const at = frame(phi, theta);
+    near(dot(at.normal, at.upSlope), 0); near(dot(at.normal, at.forward), 0); near(dot(at.upSlope, at.forward), 0);
+    near(f.net[2], 0, 1e-8);
+    near(dot(f.net, at.radial), -(setup.m * v * v) / setup.r, 1e-8);
+    near(dot(f.net, at.forward), 0, 1e-8);
+    // the road surface itself is banked by θ
+    const a = roadPoint(setup.r, theta, phi, -1), b = roadPoint(setup.r, theta, phi, 1);
+    near(Math.atan2(b[2] - a[2], Math.hypot(b[0] - a[0], b[1] - a[1])), theta, 1e-12);
   }
 });
