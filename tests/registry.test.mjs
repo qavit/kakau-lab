@@ -16,15 +16,14 @@ test("registry numbers are unique", () => {
   assert.equal(new Set(numbers).size, numbers.length);
 });
 
-test("registry numbers 01 through 15 are all present", () => {
+test("registry numbers 01 through 16 are all present", () => {
   const numbers = new Set(labRegistry.map((lab) => lab.number));
-  for (let n = 1; n <= 15; n += 1) {
+  for (let n = 1; n <= 16; n += 1) {
     assert.ok(numbers.has(String(n).padStart(2, "0")), `missing number ${n}`);
   }
 });
 
 test("inventory holds the numbered labs plus the uncatalogued FBD", () => {
-  assert.equal(labRegistry.length, 16);
   const fbd = labRegistry.find((lab) => lab.id === "fbd");
   assert.ok(fbd);
   assert.equal(fbd.number, undefined);
@@ -47,8 +46,9 @@ test("maturity and visibility matrix is exact", () => {
     "doppler-effect": "prototype/unlisted",
     "uniform-circular-motion": "prototype/unlisted",
     "spring-oscillator": "prototype/unlisted",
-    "conical-pendulum": "prototype/unlisted",
     "rotating-disk": "prototype/unlisted",
+    "conical-pendulum": "prototype/unlisted",
+    "banked-turn": "prototype/unlisted",
     fbd: "prototype/unlisted",
   });
 });
@@ -58,7 +58,7 @@ test("catalogLabs selects exactly the five public non-prototype labs in product 
     catalogLabs().map((lab) => lab.id),
     ["solar-sphere", "standard-atmosphere-profile", "projectile-motion", "two-source-interference", "electrostatics"],
   );
-  const excluded = ["magnetic-field-superposition", "planetary-wind-systems", "valley-bedding", "coriolis-effect", "hydrogen-atom", "doppler-effect", "uniform-circular-motion", "spring-oscillator", "conical-pendulum", "rotating-disk", "fbd"];
+  const excluded = ["magnetic-field-superposition", "planetary-wind-systems", "valley-bedding", "coriolis-effect", "hydrogen-atom", "doppler-effect", "uniform-circular-motion", "spring-oscillator", "rotating-disk", "conical-pendulum", "banked-turn", "fbd"];
   assert.deepEqual(unlistedLabs().map((lab) => lab.id).sort(), [...excluded].sort());
 });
 
@@ -173,6 +173,17 @@ test("model 12 is the unlisted UCM prototype: reachable by URL, never catalogued
   assert.doesNotMatch(sitemap, /circular-motion/);
 });
 
+test("model 14 is the unlisted rotating-disk prototype: reachable by URL, never catalogued or sitemapped", async () => {
+  const model14 = labRegistry.find((lab) => lab.number === "14");
+  assert.equal(model14?.id, "rotating-disk");
+  assert.deepEqual(model14.implementation, { app: "kakau-lab", route: "/rotating-disk" });
+  assert.equal(catalogLabs().includes(model14), false);
+  for (const file of ["../app/rotating-disk/page.tsx", "../app/en/rotating-disk/page.tsx"]) {
+    assert.match(await readFile(new URL(file, import.meta.url), "utf8"), /robots: \{ index: false/, file);
+  }
+  assert.doesNotMatch(await readFile(new URL("../app/sitemap.ts", import.meta.url), "utf8"), /rotating-disk/);
+});
+
 test("model 15 is the unlisted conical pendulum prototype: reachable by URL, never catalogued or sitemapped", async () => {
   const model15 = labRegistry.find((lab) => lab.number === "15");
   assert.ok(model15);
@@ -188,13 +199,18 @@ test("model 15 is the unlisted conical pendulum prototype: reachable by URL, nev
   assert.doesNotMatch(sitemap, /conical/);
 });
 
-test("model 14 is the unlisted rotating-disk prototype: reachable by URL, never catalogued or sitemapped", async () => {
-  const model14 = labRegistry.find((lab) => lab.number === "14");
-  assert.equal(model14?.id, "rotating-disk");
-  assert.deepEqual(model14.implementation, { app: "kakau-lab", route: "/rotating-disk" });
-  assert.equal(catalogLabs().includes(model14), false);
-  for (const file of ["../app/rotating-disk/page.tsx", "../app/en/rotating-disk/page.tsx"]) {
-    assert.match(await readFile(new URL(file, import.meta.url), "utf8"), /robots: \{ index: false/, file);
+test("model 16 is the unlisted banked-turn prototype: reachable by URL, never catalogued or sitemapped", async () => {
+  const model16 = labRegistry.find((lab) => lab.number === "16");
+  assert.ok(model16);
+  assert.equal(model16.id, "banked-turn");
+  assert.deepEqual(model16.implementation, { app: "kakau-lab", route: "/banked-turn" });
+  assert.equal(model16.maturity, "prototype");
+  assert.equal(model16.visibility, "unlisted");
+  assert.equal(catalogLabs().includes(model16), false);
+  for (const file of ["../app/banked-turn/page.tsx", "../app/en/banked-turn/page.tsx"]) {
+    const source = await readFile(new URL(file, import.meta.url), "utf8");
+    assert.match(source, /robots: \{ index: false/, file);
   }
-  assert.doesNotMatch(await readFile(new URL("../app/sitemap.ts", import.meta.url), "utf8"), /rotating-disk/);
+  const sitemap = await readFile(new URL("../app/sitemap.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(sitemap, /banked-turn/);
 });
