@@ -131,9 +131,11 @@ test("camera presets, projection and keyboard orbit never change the physics @cr
   await expect(time(page)).toHaveText(t!);
   await stage(page).getByRole("button", { name: "全螢幕" }).click();
   await expect(stage(page)).toHaveClass(/is-full/);
-  await page.keyboard.press("Escape");
-  await stage(page).getByRole("button", { name: "離開全螢幕" }).click({ timeout: 1000 }).catch(() => {});
-  await expect(stage(page)).not.toHaveClass(/is-full/);
+  // Escape leaves; WebKit's own full-screen transition can swallow a key sent during it, so it is sent again.
+  await expect(async () => {
+    await page.keyboard.press("Escape");
+    await expect(stage(page)).not.toHaveClass(/is-full/, { timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
 });
 
 test("dragging the bob changes θ; dragging elsewhere turns the camera @cross-browser", async ({ page }) => {
@@ -251,6 +253,104 @@ test("explanation mode adds the words; off by default", async ({ page }) => {
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+const linkTo = (length: number, theta: number, extra: object = {}) =>
+  `${PATH}?s=${Buffer.from(JSON.stringify({ v: 1, model: "conical-analytic-1", setup: { length, mass: 0.5, drive: { kind: "angle", theta: (theta * Math.PI) / 180 } }, layers: ["tension", "weight", "net", "velocity", "acceleration", "orbit", "radius"], mode: "explore", concept: "geometry", ...extra })).toString("base64url")}`;
+
+test("holding T, the string can be shortened to its minimum without losing T", async ({ page }) => {
+  await open(page);
+  await button(page, "週期").click();
+  await button(page, "固定週期").click();
+  const held = await value(page, "T").textContent();
+  await slider(page, "繩長 L").press("Home");
+  await expect(value(page, "T")).toHaveText(held!);
+  await expect(page.getByTestId("hanging")).toHaveCount(0);
+  await expect(slider(page, "擺角 θ")).toBeEnabled();
+  await expect(slider(page, "繩長 L")).toBeEnabled();
+});
+
+test("T at its longest keeps the cone; a hanging bob parks the T thumb at that end", async ({ page }) => {
+  await open(page);
+  await button(page, "週期").click();
+  const T = slider(page, "週期 T");
+  await T.press("End");
+  await expect(page.getByTestId("hanging")).toHaveCount(0);
+  expect(Number(await T.inputValue())).toBeGreaterThan(2);
+  await slider(page, "擺角 θ").fill("0");
+  await expect(page.getByTestId("hanging")).toBeVisible();
+  expect(await T.evaluate((el: HTMLInputElement) => Number(el.max) - Number(el.value))).toBeLessThan(0.002);
+});
+
+test("every printed = line can be computed from the g it prints", async ({ page }) => {
+  await open(page);
+  await slider(page, "擺角 θ").fill("0");
+  await slider(page, "質量 m").fill("2");
+  await button(page, "力的分量").click();
+  await expect(page.getByTestId("eq-FT")).toHaveText(/19\.61 N\s*= 2\.00 kg × 9\.80665 m\/s² ÷ cos 0\.0°/);
+});
+
+test("arrows, orbit and bob stay on the stage at the extremes", async ({ page }) => {
+  for (const [length, theta] of [[2, 80], [2, 0], [0.3, 80]]) {
+    await open(page, linkTo(length, theta));
+    for (const view of ["斜視", "俯視", "側視"]) {
+      await stage(page).getByRole("button", { name: view, exact: true }).click();
+      const outside = await stage(page).evaluate((el, [L, th]) => {
+        const hook = (el as unknown as { __stage3d: { projectPoint: (p: number[]) => { x: number; y: number } } }).__stage3d;
+        const box = el.querySelector(".s3-canvas")!.getBoundingClientRect();
+        const t = (th * Math.PI) / 180, R = L * Math.sin(t), h = L * Math.cos(t);
+        const v = Math.sqrt(9.80665 / h) * R, tip = Math.min(0.2 * v, Math.max(0.25, Math.min(0.9, 0.85 * L)));
+        const points = [[0, 0, 0], [R, 0, -h], [-R, 0, -h], [0, R, -h], [0, -R, -h], [R, tip, -h], [R, 0, -h - 0.3]];
+        return points.map((p) => ({ p, at: hook.projectPoint(p) })).filter(({ at }) => at.x < box.left || at.x > box.right || at.y < box.top || at.y > box.bottom);
+      }, [length, theta]);
+      expect(outside, `L=${length} θ=${theta} ${view}`).toEqual([]);
+    }
+  }
+});
+
+test("the analysis figures contain everything they draw", async ({ page }) => {
+  for (const [length, theta] of [[0.3, 80], [1, 0], [2, 10], [2, 80]]) {
+    await open(page, linkTo(length, theta));
+    await page.locator('[data-panel="analysis"]').click();
+    for (const name of [/剖面圖/, /力的合成/]) {
+      const clipped = await page.getByRole("img", { name }).evaluate((svg: SVGSVGElement) => {
+        const view = svg.viewBox.baseVal;
+        return Array.from(svg.querySelectorAll<SVGGraphicsElement>("line, path, circle, text")).map((el) => ({ el, b: el.getBBox() }))
+          .filter(({ b }) => b.x < view.x - 0.5 || b.y < view.y - 0.5 || b.x + b.width > view.x + view.width + 0.5 || b.y + b.height > view.y + view.height + 0.5)
+          .map(({ el, b }) => `${el.tagName} ${el.textContent} ${Math.round(b.x)},${Math.round(b.y)} ${Math.round(b.width)}x${Math.round(b.height)}`);
+      });
+      expect(clipped, `L=${length} θ=${theta}`).toEqual([]);
+    }
+  }
+});
+
+test("the graph names both axes, quantities link to the figures, and the period page has a radical", async ({ page }) => {
+  await open(page);
+  await page.locator('[data-panel="analysis"]').click();
+  const graph = page.getByRole("img", { name: /擺角對角速度/ });
+  await expect(graph).toContainText("θ (°)");
+  await expect(graph).toContainText("ω (rad/s)");
+  for (const q of ["theta", "R", "w"]) {
+    await page.locator(".sx").evaluate((el, q) => el.setAttribute("data-hl", q), q);
+    await expect(page.getByRole("img", { name: /剖面圖/ }).locator('[data-q="FT"]').first()).toHaveCSS("opacity", "0.35");
+  }
+  await page.keyboard.press("Escape");
+  await button(page, "認識物理量").click();
+  await button(page, "週期").click();
+  await expect(page.locator(".sx-card .sx-root")).toBeVisible();
+});
+
+test("compared pendulums of one shape are shown apart", async ({ page }) => {
+  await open(page);
+  await button(page, "大小與關係比較").click();
+  await button(page, "同繩長同擺角・不同質量").click();
+  await expect(page.getByTestId("offset-note")).toBeVisible();
+  const at = await page.locator('[data-stage3d="conical-compare"]').evaluate((el) => {
+    const hook = (el as unknown as { __stage3d: { project: (id: string) => { x: number } } }).__stage3d;
+    return [1, 2, 3].map((i) => hook.project(`bob-${i}`).x).sort((a, b) => a - b);
+  });
+  expect(at[1] - at[0]).toBeGreaterThan(20);
+  expect(at[2] - at[1]).toBeGreaterThan(20);
 });
 
 for (const colorScheme of ["light", "dark"] as const) {

@@ -12,9 +12,10 @@ function Name({ text }: { text: string }) {
   return m ? <>{m[1]}<tspan fontSize="70%" dy="4">{m[2]}</tspan><tspan dy="-4">{m[3] || "\u200b"}</tspan></> : <>{text}</>;
 }
 
-/** An arrow of the figures: tail, head, the quantity's colour; `dashed` marks a component, not a force of its own. */
-function Arrow({ from, to, q, color, dashed, label, at = [6, -4] }: {
-  from: [number, number]; to: [number, number]; q: string; color: string; dashed?: boolean; label: string; at?: [number, number];
+/** An arrow of the figures: tail, head, the quantity's colour; `dashed` marks a component and `hollow` the sum,
+ *  neither of them a force of its own. */
+function Arrow({ from, to, q, color, dashed, hollow, label, at = [6, -4], anchor }: {
+  from: [number, number]; to: [number, number]; q: string; color: string; dashed?: boolean; hollow?: boolean; label: string; at?: [number, number]; anchor?: "middle" | "end";
 }) {
   const dx = to[0] - from[0], dy = to[1] - from[1];
   const len = Math.hypot(dx, dy);
@@ -22,9 +23,10 @@ function Arrow({ from, to, q, color, dashed, label, at = [6, -4] }: {
   const head = Math.min(11, len * 0.6), ux = dx / len, uy = dy / len;
   return (
     <g data-q={q}>
-      <line x1={from[0]} y1={from[1]} x2={to[0] - ux * head * 0.8} y2={to[1] - uy * head * 0.8} stroke={color} strokeWidth={3} strokeDasharray={dashed ? "7 5" : undefined} />
-      <path d={`M${to[0]} ${to[1]} L${to[0] - ux * head - uy * head * 0.5} ${to[1] - uy * head + ux * head * 0.5} L${to[0] - ux * head + uy * head * 0.5} ${to[1] - uy * head - ux * head * 0.5} Z`} fill={color} />
-      <text x={(from[0] + to[0]) / 2 + at[0]} y={(from[1] + to[1]) / 2 + at[1]} fill={color} fontSize={15} fontWeight={700}><Name text={label} /></text>
+      <line x1={from[0]} y1={from[1]} x2={to[0] - ux * head * 0.8} y2={to[1] - uy * head * 0.8} stroke={color} strokeWidth={hollow ? 7 : 3} strokeDasharray={dashed ? "7 5" : undefined} />
+      {hollow && <line x1={from[0]} y1={from[1]} x2={to[0] - ux * head} y2={to[1] - uy * head} stroke={STAGE.back} strokeWidth={3.5} />}
+      <path d={`M${to[0]} ${to[1]} L${to[0] - ux * head - uy * head * 0.5} ${to[1] - uy * head + ux * head * 0.5} L${to[0] - ux * head + uy * head * 0.5} ${to[1] - uy * head - ux * head * 0.5} Z`} fill={hollow ? STAGE.back : color} stroke={color} strokeWidth={hollow ? 2 : 0} />
+      <text x={(from[0] + to[0]) / 2 + at[0]} y={(from[1] + to[1]) / 2 + at[1]} fill={color} textAnchor={anchor} fontSize={15} fontWeight={700}><Name text={label} /></text>
     </g>
   );
 }
@@ -35,34 +37,40 @@ export function SectionFigure({ setup }: { setup: Setup }) {
   const tr = useT();
   const s = solveConical(setup);
   const O: [number, number] = [130, 40];
-  const scale = 280 / Math.max(1, s.length); // px per metre
+  const scale = 280 / Math.max(0.6, s.length); // px per metre
   const B: [number, number] = [O[0] + s.radius * scale, O[1] + s.depth * scale];
-  const unit = 70; // px for one mg, so that the triangle shape does not depend on the mass
+  // px for one mg (the triangle's shape does not depend on the mass), less where the tension arrow would run long.
+  const unit = Math.min(70, 170 / Math.max(1e-9, Math.tan(s.theta)));
   const up = unit, side = unit * Math.tan(s.theta);
   const tip: [number, number] = [B[0] - side, B[1] - up];
   const arc = 34;
+  // The box of the drawing with its lettering: heads, labels to the side of them, the hanging note.
+  const left = Math.min(O[0] - 52, tip[0] - 48);
+  const right = Math.max(O[0] + 52, B[0] + 84, s.kind === "hanging" ? O[0] + 250 : 0);
+  const top = Math.min(8, tip[1] - 22);
+  const bottom = Math.max(B[1] + unit + 16, B[1] + 30) + (s.kind === "hanging" ? 24 : 0);
   return (
     <figure className="sx-stage sx-figure cp-figure">
-      <svg viewBox="-30 0 470 360" role="img" aria-label={tr("剖面圖：通過轉軸與擺球的平面", "Section through the axis and the bob")}>
-        <line x1={O[0]} y1={14} x2={O[0]} y2={344} stroke={STAGE.support} strokeDasharray="10 4 2 4" />
+      <svg viewBox={`${left} ${top} ${Math.max(360, right - left)} ${bottom - top}`} role="img" aria-label={tr("剖面圖：通過轉軸與擺球的平面", "Section through the axis and the bob")}>
+        <line x1={O[0]} y1={top + 6} x2={O[0]} y2={bottom - 6} stroke={STAGE.support} strokeDasharray="10 4 2 4" />
         <line x1={O[0] - 40} y1={O[1]} x2={O[0] + 40} y2={O[1]} stroke={STAGE.support} strokeWidth={5} />
         <line data-q="L" x1={O[0]} y1={O[1]} x2={B[0]} y2={B[1]} stroke={STAGE.L} strokeWidth={2.5} />
-        <text data-q="L" x={(O[0] + B[0]) / 2 + 8} y={(O[1] + B[1]) / 2} fill={STAGE.L} fontSize={15}>L</text>
+        <text data-q="L" x={O[0] + (B[0] - O[0]) * 0.32 + 9} y={O[1] + (B[1] - O[1]) * 0.32 - 2} fill={STAGE.L} fontSize={15}>L</text>
         {s.theta > 0 && <g data-q="theta">
           <path d={`M${O[0]} ${O[1] + arc} A${arc} ${arc} 0 0 0 ${O[0] + arc * Math.sin(s.theta)} ${O[1] + arc * Math.cos(s.theta)}`} fill="none" stroke={STAGE.theta} strokeWidth={2.5} />
-          <text x={O[0] + 8} y={O[1] + arc + 16} fill={STAGE.theta} fontSize={15}>θ</text>
+          <text x={O[0] + (arc + 14) * Math.sin(s.theta / 2) - 4} y={O[1] + (arc + 14) * Math.cos(s.theta / 2) + 5} fill={STAGE.theta} fontSize={15}>θ</text>
         </g>}
         <g data-q="h"><line x1={O[0] - 24} y1={O[1]} x2={O[0] - 24} y2={B[1]} stroke={STAGE.h} strokeWidth={3} /><text x={O[0] - 44} y={(O[1] + B[1]) / 2} fill={STAGE.h} fontSize={15}>h</text></g>
-        {s.radius > 0 && <g data-q="R"><line x1={O[0]} y1={B[1]} x2={B[0]} y2={B[1]} stroke={STAGE.R} strokeWidth={2} strokeDasharray="4 4" /><text x={(O[0] + B[0]) / 2 - 4} y={B[1] + 18} fill={STAGE.R} fontSize={15}>R</text></g>}
+        {s.radius > 0 && <g data-q="R"><line x1={O[0]} y1={B[1]} x2={B[0]} y2={B[1]} stroke={STAGE.R} strokeWidth={2} strokeDasharray="4 4" /><text x={O[0] + 9} y={B[1] + 18} fill={STAGE.R} fontSize={15}>R</text></g>}
         <circle cx={B[0]} cy={B[1]} r={11} fill={STAGE.bob} />
         {/* Components of the tension, dashed. */}
         {s.theta > 0.02 && <>
           <Arrow from={B} to={[B[0], tip[1]]} q="FT" color={STAGE.FT} dashed label="F_T cos θ" at={[8, 0]} />
-          <Arrow from={B} to={[tip[0], B[1]]} q="Fnet" color={STAGE.Fnet} label="F_net" at={[-18, -8]} />
+          <Arrow from={B} to={[tip[0], B[1]]} q="Fnet" color={STAGE.Fnet} hollow anchor="end" label={tr("F_net 合力", "F_net sum")} at={[side / 2 - 9, 20]} />
         </>}
         <Arrow from={B} to={tip} q="FT" color={STAGE.FT} label="F_T" at={[-28, -4]} />
         <Arrow from={B} to={[B[0], B[1] + unit]} q="mg" color={STAGE.mg} label="mg" at={[10, 14]} />
-        {s.kind === "hanging" && <text x={O[0] + 20} y={350} fill={STAGE.label} fontSize={15}>{tr("懸垂：F_T = mg，合力為零", "Hanging: F_T = mg, resultant zero")}</text>}
+        {s.kind === "hanging" && <text x={O[0] + 20} y={bottom - 8} fill={STAGE.label} fontSize={15}><Name text={tr("懸垂：F_T = mg，合力為零", "Hanging: F_T = mg, resultant zero")} /></text>}
       </svg>
       <figcaption>{tr("力的箭頭以 mg 為單位長度；長度量依比例。", "Force arrows are drawn with mg as the unit length; lengths are to scale.")}</figcaption>
     </figure>
@@ -81,8 +89,8 @@ export function TriangleFigure({ setup }: { setup: Setup }) {
     <figure className="sx-stage sx-figure cp-figure">
       <svg viewBox="0 0 460 240" role="img" aria-label={tr("力的合成：mg 與張力首尾相接", "Force sum: weight and tension head to tail")}>
         <Arrow from={start} to={bottom} q="mg" color={STAGE.mg} label={`mg ${show("mg", s.weight)}`} at={[10, 6]} />
-        <Arrow from={bottom} to={end} q="FT" color={STAGE.FT} label={`F_T ${show("FT", s.tension)}`} at={[-118, 14]} />
-        <Arrow from={start} to={end} q="Fnet" color={STAGE.Fnet} label={`F_net ${show("Fnet", s.horizontalNet)}`} at={[-70, -12]} />
+        <Arrow from={s.theta > 0 ? bottom : [bottom[0] - 10, bottom[1]]} to={s.theta > 0 ? end : [end[0] - 10, end[1]]} q="FT" color={STAGE.FT} label={`F_T ${show("FT", s.tension)}`} at={[-118, 14]} />
+        <Arrow from={start} to={end} q="Fnet" color={STAGE.Fnet} hollow anchor="middle" label={`${tr("合力 ", "sum ")}F_net ${show("Fnet", s.horizontalNet)}`} at={[0, -14]} />
         {s.kind === "hanging" && <text x={40} y={220} fill={STAGE.label} fontSize={15}>{tr("θ = 0：兩力抵消", "θ = 0: the two forces cancel")}</text>}
       </svg>
       <figcaption>{tr("合力不是第三個力；它就是質量乘上向心加速度。", "The resultant is not a third force; it is mass times centripetal acceleration.")}</figcaption>
@@ -107,9 +115,10 @@ export function ThetaOmegaGraph({ setup }: { setup: Setup }) {
         <line x1={46} y1={14} x2={46} y2={200} stroke={STAGE.support} />
         {[0, 30, 60, 90].map((d) => <text key={d} x={40} y={Y(d) + 4} textAnchor="end" fontSize={12} fill={STAGE.orbit}>{d}°</text>)}
         {Array.from({ length: Math.floor(span / 2) + 1 }, (_, i) => i * 2).map((v) => <text key={v} x={X(v)} y={216} textAnchor="middle" fontSize={12} fill={STAGE.orbit}>{v}</text>)}
-        <text x={392} y={234} textAnchor="end" fontSize={13} fill={STAGE.w}>ω (rad/s)</text>
-        <line x1={X(wc)} y1={14} x2={X(wc)} y2={200} stroke={STAGE.w} strokeDasharray="4 4" />
-        <text x={X(wc) + 4} y={24} fontSize={12} fill={STAGE.w}>√(g/L) = {wc.toFixed(2)}</text>
+        <text data-q="w" x={392} y={234} textAnchor="end" fontSize={13} fill={STAGE.w}>ω (rad/s)</text>
+        <text data-q="theta" x={52} y={44} fontSize={13} fill={STAGE.theta}>θ (°)</text>
+        <line data-q="w" x1={X(wc)} y1={14} x2={X(wc)} y2={200} stroke={STAGE.w} strokeDasharray="4 4" />
+        <text data-q="w" x={X(wc) + 4} y={24} fontSize={12} fill={STAGE.w}>√(g/L) = {wc.toFixed(2)}</text>
         <polyline data-q="theta" points={`${X(0)},${Y(0)} ${points}`} fill="none" stroke={STAGE.theta} strokeWidth={2.5} />
         {(s.omega !== null || s.kind === "conical") && <circle data-testid="graph-point" cx={X(Math.min(w, span))} cy={Y(s.theta / DEG)} r={6} fill={STAGE.label} />}
       </svg>

@@ -32,7 +32,7 @@ export default function Explore({ experiment, setExperiment, layers, setLayers, 
         <div className="cp-layers" role="group" aria-label={tr("顯示項目", "Shown in the scene")}>
           {LAYERS.map((l) => <button key={l} type="button" className="sx-btn" aria-pressed={layers.includes(l)} onClick={() => toggle(l)}>{layerName(l, tr)}</button>)}
         </div>
-        <Note>{tr("力向量共用同一比例（mg 固定長度），彼此可比較；速度、加速度各自示意，不能和力比長短。改任何量是換到另一個穩態，不是過渡過程。", "Force arrows share one scale (mg has a fixed length) and can be compared; velocity and acceleration are each on their own scale. Changing a quantity jumps to another steady state; no transition is modelled.")}</Note>
+        <Note>{tr("力向量共用同一比例，彼此可比較（張力太長時一起縮短）；速度、加速度各自示意，不能和力比長短。合力以虛線表示，不是第三個力。改任何量是換到另一個穩態，不是過渡過程。", "Force arrows share one scale and can be compared (all shorten together when the tension would run long); velocity and acceleration are each on their own scale. The dashed arrow is the resultant, not a third force. Changing a quantity jumps to another steady state; no transition is modelled.")}</Note>
       </div>
       <div className="sx-side">
         <div className="sx-card">

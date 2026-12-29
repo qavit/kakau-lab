@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Pause, Play } from "lucide-react";
 import { solveConical, type Setup, type Solution } from "@/lib/science/conicalPendulum";
 import { MAX_DT } from "@/models/conical-pendulum";
+import { compareOffsets } from "@/models/conical-scales";
 import { useT } from "@/components/circular-motion/explore/locale";
 import { usePlayLoop } from "@/components/periodic/TimeBar";
 import { Preset } from "@/components/spring-oscillator/ported/secondary";
@@ -32,6 +33,7 @@ export default function Compare({ setup, reference, pin, group, setGroup }: {
   usePlayLoop(playing, (elapsed) => setTime((t) => t + Math.min(elapsed, MAX_DT) * 0.5), () => setPlaying(false));
   const chosen = GROUPS[group];
   const solutions: Solution[] = (group === "own" ? [reference, setup] : chosen.setups).map(solveConical);
+  const offsets = compareOffsets(solutions);
   const names = group === "own" ? [tr("參考", "Pinned"), tr("目前", "Current")] : [tr("甲", "A"), tr("乙", "B"), tr("丙", "C")];
   return (
     <>
@@ -43,7 +45,8 @@ export default function Compare({ setup, reference, pin, group, setGroup }: {
           : <>{tr("跟隨目前模型，和固定的參考並列。", "The current model beside a pinned reference.")} <button type="button" className="sx-btn" onClick={pin}>{tr("固定目前為參考", "Pin the current setup")}</button></>}
       </p>
       <PendulumStage id="conical-compare" initialView="side" layers={["orbit", "length"]} tags={names}
-        rigs={solutions.map((solution, i) => ({ solution, phase: (solution.omega ?? 0) * time, color: COLORS[i] }))} />
+        rigs={solutions.map((solution, i) => ({ solution, phase: offsets[i] + (solution.omega ?? 0) * time, color: COLORS[i] }))} />
+      {offsets.some(Boolean) && <p className="sx-muted" data-testid="offset-note">{tr("形狀相同的擺會重疊，這裡把方位角錯開 120° 只為看清。", "Pendulums of the same shape would overlap, so they are set 120° apart to be seen.")}</p>}
       <div className="sx-transport sx-timectl">
         <button type="button" className="sx-btn sx-play" onClick={() => setPlaying(!playing)}>{playing ? <Pause size={18} aria-hidden /> : <Play size={18} aria-hidden />}{playing ? tr("暫停", "Pause") : tr("播放", "Play")}</button>
         <span>t = {time.toFixed(2)} s · 0.5×</span>

@@ -2,11 +2,12 @@
 
 import { criticalOmega, solveConical } from "@/lib/science/conicalPendulum";
 import { withSetup, type Experiment } from "@/models/conical-pendulum";
-import type { Var } from "@/models/conical-relations";
+import { lengthHeld, type Var } from "@/models/conical-relations";
 import { CONCEPTS, type Concept, type Layer } from "@/models/conical-serialization";
 import { useT } from "@/components/circular-motion/explore/locale";
 import { Note, Term } from "@/components/periodic/explain";
-import { QuantitySlider } from "./Equations";
+import { Frac } from "@/components/spring-oscillator/ported/parts";
+import { QuantitySlider, Root } from "./Equations";
 import { Playground, Readouts, type SetExperiment } from "./shared";
 import { show, type Q } from "./quantities";
 import { S } from "./Symbol";
@@ -55,7 +56,7 @@ export default function Concepts({ experiment, setExperiment, concept, setConcep
               <Note>{tr("把角速度降到臨界值以下：沒有圓錐運動，擺球垂下。", "Take the angular speed below the critical value: there is no cone and the bob hangs.")}</Note>
             </>}
             {concept === "period" && <>
-              <p className="sx-formula-main"><S id="T" /><i>=</i><span>2π</span><span>√(</span><S id="h" /><i>/</i><var>g</var><span>)</span></p>
+              <p className="sx-formula-main"><S id="T" /><i>=</i>2π<Root><Frac top={<S id="h" />} bottom={<var>g</var>} /></Root></p>
               <p><Term k="period">{tr("週期", "Period")}</Term> · <Term k="depth">{tr("深度", "Depth")}</Term></p>
               <Note>{tr("固定擺角改繩長：繩越長、軌道面越低，轉一圈越久。質量不出現在式子裡。", "At a fixed angle a longer string puts the circle lower and each turn takes longer. Mass does not appear.")}</Note>
             </>}
@@ -65,7 +66,7 @@ export default function Concepts({ experiment, setExperiment, concept, setConcep
               <p><Term k="speed">{tr("速率", "Speed")}</Term> · <Term k="acceleration">{tr("向心加速度", "Centripetal acceleration")}</Term></p>
               <Note>{tr("速率不變，方向一直在變；加速度指向圓心。", "The speed is constant but the direction keeps changing; the acceleration points to the centre.")}</Note>
             </>}
-            <QuantitySlider id={page.slider} setup={experiment.setup} held={page.held} onSetup={(setup) => setExperiment((e) => withSetup(e, setup))} />
+            <QuantitySlider id={page.slider} setup={experiment.setup} held={page.slider === "L" ? lengthHeld(experiment.setup) : page.held} onSetup={(setup) => setExperiment((e) => withSetup(e, setup))} />
           </div>
           <Readouts experiment={experiment} items={page.values} />
         </div>

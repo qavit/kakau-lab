@@ -3,14 +3,14 @@
 import * as THREE from "three";
 import { createArrow, type BuildContext, type SceneHandle, type Vec3 } from "@/components/stage3d";
 import { vectorsAt, type Solution } from "@/lib/science/conicalPendulum";
+import { arrowScales } from "@/models/conical-scales";
 import type { Layer } from "@/models/conical-serialization";
 import { STAGE } from "./visual";
 
-/** World length of mg: the force arrows share it, so they keep their ratios; speed and acceleration have their own. */
-export const FORCE_LENGTH = 0.4;
-export const V_SCALE = 0.2; // m of arrow per m/s
-export const A_SCALE = 0.04; // m of arrow per m/s²
-const FLOOR = -2.15;
+/** a and F_net point the same way, so a is drawn from just behind and below the bob. */
+export const accelerationOrigin = (p: Vec3, phase: number): Vec3 => [p[0] + 0.07 * Math.sin(phase), p[1] - 0.07 * Math.cos(phase), p[2] - 0.08];
+
+const AXIS_END = -2.15;
 
 export interface Rig { solution: Solution; phase: number; color?: string }
 export interface SceneState { rigs: Rig[]; layers: Layer[]; highlight: string | null }
@@ -50,6 +50,30 @@ function rod(color: string, radius: number) {
   };
 }
 
+/** The sum of the forces, drawn dashed with an open head so that it does not read as a third force. */
+function resultantArrow(color: string) {
+  const object = new THREE.Group();
+  const dashes = Array.from({ length: 3 }, () => rod(color, 0.016));
+  const head = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.11, 24, 1, true).translate(0, -0.055, 0), new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true }));
+  object.add(...dashes.map((d) => d.object), head);
+  const up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3();
+  return {
+    object,
+    set(from: Vec3, v: Vec3) {
+      const length = Math.hypot(...v);
+      object.visible = length > 0.02;
+      if (!object.visible) return;
+      const short = Math.min(1, length / 0.22);
+      const reach = length - 0.11 * short;
+      const at = (k: number): Vec3 => [from[0] + (v[0] * k) / length, from[1] + (v[1] * k) / length, from[2] + (v[2] * k) / length];
+      dashes.forEach((dash, i) => dash.set(at((i / 3) * reach), at(((i + 0.62) / 3) * reach)));
+      head.position.set(...plus(from, v));
+      head.scale.setScalar(short);
+      head.quaternion.setFromUnitVectors(up, dir.set(...v).divideScalar(length));
+    },
+  };
+}
+
 function createRig(scene: THREE.Scene) {
   const group = new THREE.Group();
   const string = rod(STAGE.L, 0.008);
@@ -64,7 +88,7 @@ function createRig(scene: THREE.Scene) {
   const length = line(STAGE.L, true);
   const arc = line(STAGE.theta);
   const arrow = (color: string) => createArrow({ color, radius: 0.012 });
-  const tension = arrow(STAGE.FT), weight = arrow(STAGE.mg), net = arrow(STAGE.Fnet), velocity = arrow(STAGE.v), acceleration = arrow(STAGE.a);
+  const tension = arrow(STAGE.FT), weight = arrow(STAGE.mg), net = resultantArrow(STAGE.Fnet), velocity = arrow(STAGE.v), acceleration = arrow(STAGE.a);
   const vertical = line(STAGE.FT, true), sides = line(STAGE.FT, true), across = line(STAGE.FT, true);
   group.add(string.object, bob, orbit.object, cone, radius.object, depth.object, length.object, arc.object,
     tension.object, weight.object, net.object, velocity.object, acceleration.object, vertical.object, sides.object, across.object);
@@ -88,6 +112,7 @@ function createRig(scene: THREE.Scene) {
       cone.scale.set(Math.max(1e-4, s.radius), Math.max(1e-4, s.radius), s.depth);
       radius.object.visible = round && on("radius");
       radius.set([[0, 0, -s.depth], p]);
+      radius.object.position.z = on("net") ? -0.012 : 0;
       depth.object.visible = on("radius");
       depth.set([[0, 0, 0], [0, 0, -s.depth]]);
       // A dimension line beside the string for L.
@@ -100,13 +125,13 @@ function createRig(scene: THREE.Scene) {
         const t = (i / 32) * s.theta;
         return [r * Math.sin(t) * Math.cos(phase), r * Math.sin(t) * Math.sin(phase), -r * Math.cos(t)] as Vec3;
       }));
-      const unit = FORCE_LENGTH / s.weight;
+      const k = arrowScales(s), unit = k.force;
       const zero: Vec3 = [0, 0, 0];
       tension.set(p, on("tension") ? scaled(v.tension, unit) : zero);
       weight.set(p, on("weight") ? scaled(v.weight, unit) : zero);
       net.set(p, on("net") ? scaled(v.net, unit) : zero);
-      velocity.set(p, on("velocity") ? scaled(v.velocity, V_SCALE) : zero);
-      acceleration.set(p, on("acceleration") ? scaled(v.acceleration, A_SCALE) : zero);
+      velocity.set(p, on("velocity") ? scaled(v.velocity, k.v) : zero);
+      acceleration.set(accelerationOrigin(p, phase), on("acceleration") ? scaled(v.acceleration, k.a) : zero);
       const tip = plus(p, scaled(v.tension, unit));
       const upTip: Vec3 = [p[0], p[1], tip[2]];
       const flatTip: Vec3 = [tip[0], tip[1], p[2]];
@@ -141,24 +166,17 @@ export interface SceneHooks {
 export function buildScene(hooks: SceneHooks) {
   return (context: BuildContext): SceneHandle<SceneState> => {
     const { scene } = context;
-    // Support: a ceiling plate and the pivot; the axis; floor rings every 0.5 m from the axis.
+    // Support: a ceiling plate and the pivot; then the axis.
     const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.04, 40).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: STAGE.support, metalness: 0.4, roughness: 0.5 }));
     plate.position.z = 0.1;
     const stem = rod(STAGE.support, 0.022);
     stem.set([0, 0, 0.1], [0, 0, 0]);
     const pivot = new THREE.Mesh(new THREE.SphereGeometry(0.032, 20, 14), new THREE.MeshStandardMaterial({ color: STAGE.label }));
     const axis = line(STAGE.support, true);
-    axis.set([[0, 0, 0], [0, 0, FLOOR]]);
+    axis.set([[0, 0, 0], [0, 0, AXIS_END]]);
     const plateMaterial = plate.material as THREE.MeshStandardMaterial;
     plateMaterial.transparent = true;
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(2.1, 64), new THREE.MeshBasicMaterial({ color: STAGE.ground, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide }));
-    floor.position.z = FLOOR;
-    scene.add(plate, stem.object, pivot, axis.object, floor);
-    for (const r of [0.5, 1, 1.5, 2]) {
-      const l = line(STAGE.grid);
-      l.set(ring(r, FLOOR + 0.002));
-      scene.add(l.object);
-    }
+    scene.add(plate, stem.object, pivot, axis.object);
     const rigs = Array.from({ length: hooks.rigs }, () => createRig(scene));
     rigs.forEach((rig, i) => {
       if (hooks.plane && i === 0) context.addDraggable("bob", rig.bob, { radius: 26, priority: 1, plane: hooks.plane });

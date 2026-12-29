@@ -48,8 +48,8 @@ export default function ConicalPendulumLab({ locale = "zh-TW", share }: { locale
         version: CONICAL_MODEL_VERSION,
         references: REFERENCES,
         paragraphs: [
-          tr("假設：懸點固定在轉軸上；細繩不可伸長、沒有質量；擺球是質點；沒有空氣阻力；g = 9.81 m/s²。擺球已經在水平圓周上穩定運動。",
-            "Assumptions: the support is fixed on the axis; the string is massless and does not stretch; the bob is a point; no air resistance; g = 9.81 m/s². The bob is already in steady circular motion."),
+          tr("假設：懸點固定在轉軸上；細繩不可伸長、沒有質量；擺球是質點；沒有空氣阻力；g = 9.80665 m/s²。擺球已經在水平圓周上穩定運動。",
+            "Assumptions: the support is fixed on the axis; the string is massless and does not stretch; the bob is a point; no air resistance; g = 9.80665 m/s². The bob is already in steady circular motion."),
           tr("鉛直方向 F_T cos θ = mg，水平方向 F_T sin θ = mω²R，R = L sin θ。θ > 0 時 ω² = g / (L cos θ)，週期 T = 2π√(L cos θ / g)。F_T 是張力，T 是週期。",
             "Vertically F_T cos θ = mg; horizontally F_T sin θ = mω²R, with R = L sin θ. For θ > 0, ω² = g / (L cos θ) and the period is T = 2π√(L cos θ / g). F_T is the tension; T is the period."),
           tr("ω 不超過 √(g/L) 時沒有圓錐運動，擺球垂下靜止。θ 趨近 90° 需要無限大的 ω 與張力；本模型限制在 80° 以內。",

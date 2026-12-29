@@ -37,4 +37,5 @@ html[data-mode="dark"] .sx.cp { --q-theta: #9bd7dd; --q-w: #ffd60a; --q-T: #c3a6
 .cp-scroll { overflow-x: auto; }
 .sx.cp [data-q]:is(svg *) { transition: opacity .12s; }
 .sx.cp[data-hl="L"] svg [data-q]:not([data-q="L"]), .sx.cp[data-hl="h"] svg [data-q]:not([data-q="h"]), .sx.cp[data-hl="FT"] svg [data-q]:not([data-q="FT"]),
-.sx.cp[data-hl="mg"] svg [data-q]:not([data-q="mg"]), .sx.cp[data-hl="Fnet"] svg [data-q]:not([data-q="Fnet"]) { opacity: .35; }
+.sx.cp[data-hl="mg"] svg [data-q]:not([data-q="mg"]), .sx.cp[data-hl="Fnet"] svg [data-q]:not([data-q="Fnet"]),
+.sx.cp[data-hl="theta"] svg [data-q]:not([data-q="theta"]), .sx.cp[data-hl="R"] svg [data-q]:not([data-q="R"]), .sx.cp[data-hl="w"] svg [data-q]:not([data-q="w"]) { opacity: .35; }

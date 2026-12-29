@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { solveConical, type Setup } from "@/lib/science/conicalPendulum";
-import { DEFAULT_HELD, RELATIONS, rangeOf, solveFor, type Relation, type Var } from "@/models/conical-relations";
+import { GRAVITY, solveConical, type Setup } from "@/lib/science/conicalPendulum";
+import { DEFAULT_HELD, RELATIONS, lengthHeld, rangeOf, solveFor, type Relation, type Var } from "@/models/conical-relations";
 import { useT } from "@/components/circular-motion/explore/locale";
 import { Term } from "@/components/periodic/explain";
 import { useTrend } from "@/components/spring-oscillator/ported/operation";
@@ -16,7 +16,7 @@ export const relationName = (r: Relation, tr: <T>(zh: T, en: T) => T) => ({
 })[r];
 
 /** A radical that grows with what it covers. */
-const Root = ({ children }: { children: ReactNode }) => (
+export const Root = ({ children }: { children: ReactNode }) => (
   <span className="sx-root" role="group" aria-label="√">
     <svg viewBox="0 0 10 100" preserveAspectRatio="none" aria-hidden><path d="M0.5 62 L3 56 L6 98 L10 0.5" vectorEffect="non-scaling-stroke" /></svg>
     <span>{children}</span>
@@ -35,7 +35,8 @@ export function QuantitySlider({ id, setup, held, onSetup, lockable, onHold, loc
   const value = numbers(solveConical(setup))[id as Q];
   const name = tr(...info.name);
   const raw = locked ? null : rangeOf(setup, held, id);
-  const shown = value ?? 0;
+  // A hanging bob has no period; its thumb waits at the long-period end, which is where the cone closes.
+  const shown = value ?? (id === "T" && raw ? toScreen(id, raw[1]) : 0);
   const [lo, hi] = raw ? [toScreen(id, raw[0]), toScreen(id, raw[1])] : [shown, shown];
   return <ParamSlider q={info.q} name={name} label={`${name} ${info.sym}${info.sub ? `_${info.sub}` : ""}`}
     term={<span><Term k={info.term}>{name}</Term> <S id={id as Q} /></span>}
@@ -62,7 +63,8 @@ export default function Equation({ relation, setup, onSetup }: { relation: Relat
   };
   const f = (id: Q) => fmt(n[id] ?? 0, INFO[id].digits);
   const r = (id: Q) => Number(f(id));
-  const G = 9.80665;
+  // The printed g is the one computed with, so that every "=" line can be checked by hand.
+  const G = GRAVITY, g = `${GRAVITY} m/s²`;
   const subst = (id: Q, rounded: number, text: string) => (
     <p className="sx-subst" data-testid={`eq-${id}`}><b>{show(id, n[id])}</b> {n[id] === null ? "" : <>{sign(n[id]!, rounded, INFO[id].digits)} {text}</>}</p>
   );
@@ -74,11 +76,11 @@ export default function Equation({ relation, setup, onSetup }: { relation: Relat
         <p className="sx-formula-main">{sym("w")}<sup>2</sup><i>=</i><Frac top={<var>g</var>} bottom={<>{sym("L")}cos {sym("theta")}</>} /></p>
         {hanging
           ? <p className="sx-subst" data-testid="eq-w"><b>{show("w", n.w)}</b></p>
-          : subst("w", Math.sqrt(G / (r("L") * cos)), `√(g ÷ (${f("L")} m × cos ${f("theta")}°))`)}
+          : subst("w", Math.sqrt(G / (r("L") * cos)), `√(${g} ÷ (${f("L")} m × cos ${f("theta")}°))`)}
       </>}
       {relation === "period" && <>
         <p className="sx-formula-main">{sym("T")}<i>=</i>2π<Root><Frac top={<>{sym("L")}cos {sym("theta")}</>} bottom={<var>g</var>} /></Root></p>
-        {subst("T", 2 * Math.PI * Math.sqrt((r("L") * cos) / G), `2π √(${f("L")} m × cos ${f("theta")}° ÷ 9.81 m/s²)`)}
+        {subst("T", 2 * Math.PI * Math.sqrt((r("L") * cos) / G), `2π √(${f("L")} m × cos ${f("theta")}° ÷ ${g})`)}
       </>}
       {relation === "radius" && <>
         <p className="sx-formula-main">{sym("R")}<i>=</i>{sym("L")}sin {sym("theta")}</p>
@@ -87,16 +89,16 @@ export default function Equation({ relation, setup, onSetup }: { relation: Relat
       {relation === "tension" && <>
         <p className="sx-formula-main">{sym("FT", "T")}<span>cos</span>{sym("theta")}<i>=</i>{sym("m")}<var>g</var></p>
         <p className="sx-formula-main"><S id="FT" /><span>sin</span><S id="theta" /><i>=</i><S id="m" /><var className="q q-w" data-q="w">ω</var><sup>2</sup><S id="R" /></p>
-        {subst("FT", (r("m") * G) / cos, `${f("m")} kg × 9.81 m/s² ÷ cos ${f("theta")}°`)}
+        {subst("FT", (r("m") * G) / cos, `${f("m")} kg × ${g} ÷ cos ${f("theta")}°`)}
       </>}
 
       {vars.map((id) => <QuantitySlider key={id} id={id} setup={setup} held={held} onSetup={onSetup} lockable locked={held === id} onHold={() => hold(id)} />)}
       {relation !== "tension"
         ? <QuantitySlider id="m" setup={setup} held="L" onSetup={onSetup} />
-        : <QuantitySlider id="L" setup={setup} held="theta" onSetup={onSetup} />}
+        : <QuantitySlider id="L" setup={setup} held={lengthHeld(setup)} onSetup={onSetup} />}
       <p className="sx-muted" data-testid="consequence">
         {relation === "tension"
-          ? tr(`固定 ${INFO[held as Q].sym}${INFO[held as Q].sub ?? ""}；改 L 時保持 θ。`, `${INFO[held as Q].sym}${INFO[held as Q].sub ?? ""} is held; a change of L keeps θ.`)
+          ? tr(`固定 ${INFO[held as Q].sym}${INFO[held as Q].sub ?? ""}；改 L 時保持 ${lengthHeld(setup) === "w" ? "ω" : "θ"}。`, `${INFO[held as Q].sym}${INFO[held as Q].sub ?? ""} is held; a change of L keeps ${lengthHeld(setup) === "w" ? "ω" : "θ"}.`)
           : tr(`固定 ${INFO[held as Q].sym}；改 m 只改變力，不改變運動。`, `${INFO[held as Q].sym} is held; m changes the forces, never the motion.`)}
       </p>
     </div>

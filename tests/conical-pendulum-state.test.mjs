@@ -3,7 +3,8 @@ import test from "node:test";
 
 import { ANGLE, LENGTH, MASS, criticalOmega, solveConical, validateSetup } from "../lib/science/conicalPendulum.ts";
 import { DEFAULT_SETUP, createExperiment, rewind, setAngle, setPlaying, step, tick, withSetup, STEPS_PER_PERIOD } from "../models/conical-pendulum.ts";
-import { DEFAULT_HELD, RELATIONS, rangeOf, solveFor, valueOf } from "../models/conical-relations.ts";
+import { DEFAULT_HELD, MIN_CONE, RELATIONS, lengthHeld, rangeOf, solveFor, valueOf } from "../models/conical-relations.ts";
+import { arrowScales, compareOffsets, frameOf, SPAN, TARGET_Z } from "../models/conical-scales.ts";
 import { DEFAULT_LAYERS, decodeConicalShare, encodeConicalShare } from "../models/conical-serialization.ts";
 
 const DEG = Math.PI / 180;
@@ -37,10 +38,12 @@ test("every lock solver keeps the held quantity, reaches the asked value and sta
         assert.equal(validateSetup(next), null, where);
         const before = valueOf(setup, held), after = valueOf(next, held);
         const hangs = solveConical(next).kind === "hanging";
-        // Held quantities never move. ω and T are undefined or unchanged when the result is hanging.
-        if (before !== null && !(hangs && (held === "T" || (held === "w" && after === null)))) near(after, before, 1e-6);
+        // A held quantity is never moved and never lost.
+        if (before !== null) { assert.notEqual(after, null, `held ${held} lost ${where}`); near(after, before, 1e-6); }
+        if (held === "T") assert.equal(hangs, false, where);
         const got = valueOf(next, target);
-        if (got !== null && !(hangs && (target === "w" || target === "T"))) assert.ok(Math.abs(got - value) < 1e-6 * Math.max(1, Math.abs(value)), `${got} != ${value} ${where}`);
+        // Under 0.01° the cone's ω is the critical one to rounding, and the bob reads as hanging.
+        if (got !== null && !(hangs && (target === "w" || target === "T" || (target === "theta" && value < 2e-4)))) assert.ok(Math.abs(got - value) < 1e-6 * Math.max(1, Math.abs(value)), `${got} != ${value} ${where}`);
         solved += 1;
       }
     }
@@ -105,4 +108,67 @@ test("share round trip and fail-closed decoding", () => {
     { ...good, setup: { ...good.setup, mass: "1" } },
   ]) assert.equal(decodeConicalShare(enc(bad)), null);
   for (const text of ["", "!!!", "abc", "A".repeat(1001)]) assert.equal(decodeConicalShare(text), null);
+});
+
+test("holding T: the shortest string and the smallest θ stop short of closing the cone", () => {
+  const period = valueOf(DEFAULT_SETUP, "T");
+  for (const target of ["L", "theta"]) {
+    const range = rangeOf(DEFAULT_SETUP, "T", target);
+    const next = solveFor(DEFAULT_SETUP, "T", target, range[0]);
+    assert.equal(solveConical(next).kind, "conical");
+    near(valueOf(next, "T"), period);
+    near(solveConical(next).theta, MIN_CONE, 1e-6);
+    // And the sliders are still usable from there.
+    assert.ok(rangeOf(next, "T", "L")[1] > rangeOf(next, "T", "L")[0]);
+    assert.ok(rangeOf(next, "T", "theta")[1] > rangeOf(next, "T", "theta")[0]);
+  }
+});
+
+test("setting T to its longest keeps a cone just above the critical ω", () => {
+  const range = rangeOf(DEFAULT_SETUP, "L", "T");
+  const next = solveFor(DEFAULT_SETUP, "L", "T", range[1]);
+  assert.equal(solveConical(next).kind, "conical");
+  near(valueOf(next, "T"), range[1]);
+  assert.ok(range[1] < (2 * Math.PI) / criticalOmega(1));
+  assert.ok(range[1] > 0.999 * (2 * Math.PI) / criticalOmega(1));
+});
+
+test("lengthening a string that hangs keeps the chosen ω", () => {
+  const hanging = solveFor(DEFAULT_SETUP, "L", "w", 2.5); // below √(g/1 m) = 3.13
+  assert.equal(lengthHeld(hanging), "w");
+  const longer = solveFor(hanging, lengthHeld(hanging), "L", 2); // 2.5 is above √(g/2 m)
+  assert.equal(solveConical(longer).kind, "conical");
+  near(valueOf(longer, "w"), 2.5);
+  // With θ held by the reader, θ = 0 and ω both stay: the string only goes as long as it still hangs.
+  const capped = solveFor(hanging, "theta", "L", 2);
+  assert.equal(solveConical(capped).kind, "hanging");
+  assert.equal(capped.drive.omega, 2.5);
+  near(capped.length, 9.80665 / 2.5 ** 2);
+  assert.equal(lengthHeld(DEFAULT_SETUP), "theta");
+});
+
+const shaped = (length, theta, mass = 0.5) => solveConical({ length, mass, drive: { kind: "angle", theta: theta * DEG } });
+
+test("arrow lengths: one force scale, capped, and shorter for short strings", () => {
+  for (const [length, theta] of [[0.3, 80], [0.3, 0], [1, 30], [2, 80]]) {
+    const s = shaped(length, theta), k = arrowScales(s);
+    const longest = Math.max(0.25, Math.min(0.9, 0.85 * length)) + 1e-9;
+    assert.ok(s.tension * k.force <= longest && s.weight * k.force <= longest && s.speed * k.v <= longest && s.acceleration * k.a <= longest);
+  }
+  near(shaped(1, 30).weight * arrowScales(shaped(1, 30)).force, 0.4);
+});
+
+test("framing holds the circle and the tips, and is untouched for ordinary setups", () => {
+  assert.deepEqual(frameOf([shaped(1, 30)]), { span: SPAN, z: TARGET_Z });
+  const wide = shaped(2, 80);
+  assert.ok(frameOf([wide]).span >= Math.hypot(wide.radius, wide.speed * arrowScales(wide).v));
+  const long = shaped(2, 0), f = frameOf([long]);
+  assert.ok(f.z - f.span <= -(2 + 0.4) && f.z + f.span >= 0.1);
+});
+
+test("compared pendulums of one shape are set 120° apart, others not", () => {
+  const same = compareOffsets([shaped(1, 40, 0.2), shaped(1, 40, 0.5), shaped(1, 40, 1.5)]);
+  near(same[1] - same[0], (2 * Math.PI) / 3);
+  near(same[2] - same[1], (2 * Math.PI) / 3);
+  assert.deepEqual(compareOffsets([shaped(0.5, 40), shaped(1, 40), shaped(1.8, 40)]), [0, 0, 0]);
 });
