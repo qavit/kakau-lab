@@ -318,7 +318,7 @@ waits until the two kept results are compared.
 
 ## The atomic-orbital explorer
 
-`/chemistry/orbitals` (`noindex`, not in the registry until reviewed) shows real hydrogenic orbitals.
+`/chemistry/orbitals` (registry 17, prototype/unlisted, `noindex`) shows real hydrogenic orbitals.
 `lib/science/orbitals` owns the wavefunctions, exact |ψ|² sampling, containment levels, the radial histogram
 and plane sections; `lib/render/marchingTetrahedra.ts` extracts surfaces from any scalar field and imports
 nothing. The two meet only in `components/orbitals/compute.ts`, which a worker, the main-thread fallback and
@@ -327,6 +327,10 @@ the tests all call.
 `orbitalRequest` is the single gate between interface state and computation: sign colouring, sample count,
 section, scale and camera are not in it, so they cannot alter sampled data. The cloud holds every draw up to
 the limit and the experiment reveals a prefix, which makes adding in steps identical to sampling at once.
+
+`models/orbitals-serialization.ts` turns that state plus the camera into a share link; its rules are typed per
+field, so a new field cannot be left out. The scene is optional: without WebGL the page keeps the selector,
+the sampling statistics and the section, and only the 3D panel shows a message.
 
 Which panels are open is layout only and lives in `useWorkspace.ts`, apart from the orbital state. Folded panels
 stay mounted, so no layout change can reach the samples, the camera or a computation.

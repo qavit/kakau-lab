@@ -1,9 +1,10 @@
 # Atomic Orbital Explorer
 
-2026-12-24｜狀態：**P0 MVP 與 P0.1 介面精修完成，待 Owner 檢視、科學與教學審查。未合併、未部署。**
+2026-12-30｜狀態：**候選版本完成，待 Owner Review。未合併、未部署。**
 
 | 內容 | 位置 |
 |---|---|
+| 候選版本：驗收清單、限制、發布與回復 | [release-candidate.md](release-candidate.md) |
 | MVP 狀態、操作、驗證、效能 | 本頁 |
 | 科學模型與取樣定義 | [science-spec.md](science-spec.md) |
 | 渲染選型 | [rendering-decision.md](rendering-decision.md) |
@@ -16,7 +17,7 @@
 - **產品關卡**：舊 Hydrogen PR（46、47、50、51）關閉時註明，新提案須通過新的產品與產能關卡。Owner 於 2026-12-23 核准本模組進入 MVP，用途是高中化學的原子軌域探索。Repo 內沒有另立的產能文件；P1 依工作包拆開，不影響 P0 驗收。
 - **不重啟舊實作**：沒有取用上述 PR 的任何程式。`/hydrogen` 的 Bohr 原型沒有改動，本模組只共用 main 上的 `lib/science/hydrogen.ts` 常數。
 - **已定案**：預設點雲、單色機率模式、符號另行開啟（橘／藍）、等值面 90%。
-- **路由**：`/chemistry/orbitals`，比照同樣待教師驗收的 Lewis Studio：`noindex`，不列入 registry、catalog、sitemap。Phase 0 的 `/atomic-orbitals-poc` 已移除。
+- **路由**：`/chemistry/orbitals`，`noindex`，不出現在 catalog 與 sitemap。候選版本起列入 registry（17，prototype／unlisted）。Phase 0 的 `/atomic-orbitals-poc` 已移除。
 
 **合併後的影響：** 部署由 `deploy.yml` 手動觸發，合併不會自動上線。但之後任何一次部署都會包含此頁，知道網址的人就能開啟。
 
@@ -35,7 +36,9 @@ npm run dev
 | ![3px 剖開](screenshots/desktop-3px-cutaway.png) | ![深色主題](screenshots/desktop-3pz-sign-dark.png) |
 | 3p_x 等值面剖開，內外兩層符號相反 | 深色主題，3p_z 波函數符號 |
 
-## P0.1 介面精修
+## P0.1 介面精修（2026-12-24 紀錄）
+
+以下為當時的狀態；工具列、頁首與取樣位置已由[候選版本](release-candidate.md)更新。
 
 中英文名稱（原子軌域探索器／Atomic Orbital Explorer）與路由不變。三維視圖標題旁固定顯示「氫原子模型（H，Z = 1），單電子系統」，專注觀察時也在。
 
@@ -83,7 +86,9 @@ e2e 先選 3p_x、20,100 次取樣、固定尺度、推薦視角與 1.2 倍縮�
 | 4. 三維操作 | 完成。正投影、等角與三個軸向視角、專注觀察、固定尺度、鍵盤旋轉縮放。切換軌域時視角與尺度不變 |
 | 5. 正式 UI | 完成。沿用 C2 樣式、共用抽屜與說明視窗；種子、數值誤差與完整參數收進「進階」，色階設定收在截面圖內 |
 
-## 驗證
+## 驗證（P0.1 紀錄）
+
+候選版本的測試結果見 [release-candidate.md](release-candidate.md)。
 
 | 檢查 | 結果 |
 |---|---|
@@ -152,15 +157,4 @@ MVP 新增的科學檢查：
 
 ## 待審查與決定
 
-P0.1 留給 Owner 的設計問題：
-
-- 桌面預設要不要改成只開軌域面板？目前兩側都開，1440×900 下三維視圖較小，取樣按鈕在首屏外。
-- 收合配置要不要記住？目前重新載入就回到預設。
-- 平板與手機的「軌域特徵」只在展開面板（手機為「進階」）時看得到，是否要常駐？
-
-其他：
-
-1. 科學審查：[science-spec.md](science-spec.md) 與畫面「怎麼看」的文字。
-2. 實體 iPhone 與 Android 各測一台。
-3. 通過後的 registry 編號、成熟度與可見度。
-4. BookSmith 1s、2s 電子雲圖使用壓縮密度的問題，見 [booksmith-interop.md](booksmith-interop.md)。
+見 [release-candidate.md](release-candidate.md)。另有一項不屬於本模組：BookSmith 1s、2s 電子雲圖使用壓縮密度的問題，見 [booksmith-interop.md](booksmith-interop.md)。
