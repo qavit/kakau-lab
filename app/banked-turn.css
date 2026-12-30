@@ -1,0 +1,52 @@
+/* Banked turn. Generic .sx rules come from spring-oscillator.css; the 3D stage brings its own. */
+.sx.bank-lab { --q-normal: #00714a; --q-gravity: #46535e; --q-force: #9a4a00; --q-acceleration: #b4235a; --q-velocity: #005f99; --q-theta: #216e84; }
+@media (prefers-color-scheme: dark) { html:not([data-mode]) .sx.bank-lab { --q-normal: var(--st-n); --q-gravity: var(--st-gravity); --q-force: var(--st-f); --q-acceleration: var(--st-a); --q-velocity: var(--st-v); --q-theta: var(--st-angle); } }
+html[data-mode="dark"] .sx.bank-lab { --q-normal: var(--st-n); --q-gravity: var(--st-gravity); --q-force: var(--st-f); --q-acceleration: var(--st-a); --q-velocity: var(--st-v); --q-theta: var(--st-angle); }
+/* the stage keeps the dark values in both themes */
+.sx.bank-lab .sx-stage.s3 { --q-normal: var(--st-n); --q-gravity: var(--st-gravity); --q-radius: var(--st-ink); }
+.sx .q-N { color: var(--q-normal); } .sx .q-f { color: var(--q-force); }
+.sx :is(.q-mu, .q-m, .q-R) { color: var(--lc-text); }
+.sx .sx-param input:is(.q-mu, .q-m, .q-R) { accent-color: var(--lc-text); }
+.sx .sx-param input.q-v { accent-color: var(--q-velocity); }
+.sx .bank-forces .sx-formula-main { font-size: 1.375rem; }
+.sx .bank-forces .sx-subst { min-height: 0; font-size: .9375rem; }
+.sx .bank-forces .sx-subst b { font-size: 1.125rem; }
+.sx .bank-limit { font-size: 1.25rem; }
+.sx .sx-equation .sx-formula-main { column-gap: .12em; }
+.bank-situation { margin: 0; font-weight: 700; min-height: 3em; }
+.bank-situation.is-out { border-left: .25rem solid var(--q-force); padding-left: .5rem; }
+.bank-layers { margin: 0; }
+.bank-band { display: grid; gap: .25rem; min-width: 0; }
+.bank-band-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .75rem; font-size: .875rem; font-variant-numeric: tabular-nums; }
+.bank-track { position: relative; height: 2.75rem; margin: 0 1.375rem; border-radius: .5rem; background: color-mix(in srgb, var(--lc-muted) 18%, transparent); touch-action: none; }
+.bank-ok { position: absolute; top: .5rem; bottom: .5rem; background: color-mix(in srgb, var(--q-normal) 55%, transparent); border-radius: .25rem; }
+.bank-beyond { position: absolute; right: -1.25rem; top: .625rem; font-weight: 700; }
+.bank-v0 { position: absolute; top: 0; bottom: 0; border-left: 2px dashed var(--lc-text); pointer-events: none; }
+.bank-v0 em { position: absolute; left: .2rem; top: 0; font-size: .75rem; }
+.bank-now { position: absolute; top: 0; width: 44px; height: 100%; transform: translateX(-50%); display: block; }
+.bank-now::before { content: ""; position: absolute; left: calc(50% - 2px); top: 0; bottom: 0; width: 4px; background: var(--q-velocity); border-radius: 2px; }
+.bank-now.is-out::before { background: repeating-linear-gradient(0deg, var(--q-force) 0 5px, transparent 5px 8px); }
+.bank-now em { position: absolute; left: calc(50% + .3rem); bottom: 0; font-size: .875rem; font-weight: 700; color: var(--q-velocity); }
+.sx .bank-now:focus-visible { outline: 3px solid var(--lc-focus); }
+.bank-scale { display: flex; justify-content: space-between; margin: 0 1.375rem; font-size: .75rem; color: var(--lc-muted); font-variant-numeric: tabular-nums; }
+.sx .bank-table td, .sx .bank-table th { overflow-wrap: anywhere; }
+.sx .bank-graph { background: var(--lc-raised); }
+.sx .sx-figure > svg.bank-graph { background: var(--st-bg); }
+.bank-axis { stroke: var(--st-control); stroke-width: 1; }
+.bank-tick { fill: var(--st-mute); font-size: 13px; }
+.bank-envelope { fill: none; stroke: var(--st-n); stroke-width: 2; stroke-dasharray: 6 4; }
+.bank-need { fill: none; stroke: var(--st-f); stroke-width: 1.5; }
+.bank-feasible { fill: none; stroke: var(--st-f); stroke-width: 5; }
+.bank-zero { fill: var(--st-ink); }
+.bank-cursor { stroke: var(--st-v); stroke-width: 2; }
+.sx.bank-lab .sx-sub .bank-graph { max-height: 70dvh; }
+@media (max-width: 36rem) { .bank-tick { font-size: 18px; } .sx .bank-stage .s3-body { height: 48dvh; } .sx .bank-table :is(th, td) { font-size: .75rem; padding-inline: .15rem; } }
+/* r and μs are quantity symbols too: italic maths face like the rest */
+.sx.bank-lab .sx-q:is(.q-R, .q-mu) > span { font-family: "Kakau Math", sans-serif; font-style: italic; }
+.bank-time { border: 0; margin: 0; padding: 0; min-width: 0; }
+.sx .bank-time:disabled :is(.sx-btn, select) { opacity: 1; border-style: dashed; background: none; font-weight: 400; cursor: default; }
+/* the graph is drawn in its own units: capping its width keeps the lettering at reading size */
+.sx .sx-figure > svg.bank-graph { max-width: 52rem; margin: 0 auto; }
+/* phone: the camera buttons sit in one row along the bottom, so they do not stand over the car on the right */
+@media (max-width: 36rem) { .sx .bank-stage .s3-tools { display: flex; } .sx .bank-stage .s3-body { height: 52dvh; } }
+.bank-note { margin: 0; font-size: .8125rem; }

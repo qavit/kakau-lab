@@ -1,0 +1,42 @@
+/* Rotating disk. Generic layout and controls come from the .sx rules of spring-oscillator.css. */
+.disk-lab .sx-stage { --q-velocity: var(--st-v); --q-acceleration: var(--st-a); --q-force: var(--st-f); }
+.disk-lab .disk-stage-wrap { min-width: 0; }
+.disk-lab .disk-stage { height: clamp(20rem, 60dvh, 40rem); }
+.disk-lab .disk-stage.is-full { height: 100dvh; }
+.disk-lab .disk-frames button { min-width: 0; }
+.disk-layers { display: flex; flex-wrap: wrap; gap: 0 1rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+.disk-layers label { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.75rem; font-size: .875rem; cursor: pointer; }
+.disk-layers input { width: 1.1rem; height: 1.1rem; }
+.disk-key { width: 1.25rem; height: 0; border-top: 3px solid currentColor; }
+.disk-key.friction { color: var(--q-force); }
+.disk-key.velocity { color: var(--q-velocity); }
+.disk-key.acceleration { color: var(--q-acceleration); border-top-style: double; border-top-width: 5px; }
+.disk-key.relative { color: var(--q-kinetic); }
+.disk-key.ring { border-top-style: dashed; }
+.disk-key.path { border-top-style: dotted; }
+.disk-tray .sx-btn { touch-action: none; }
+.disk-lab .sx-chips small { color: var(--lc-muted); margin-left: .25rem; }
+.disk-dot { width: .875rem; height: .875rem; border-radius: 50%; border: 1px solid var(--lc-text); flex: none; }
+.disk-dot.ice { background: #8fd8ee; } .disk-dot.wood { background: #f2a33a; } .disk-dot.rubber { background: #ef6a7a; }
+.disk-state { margin: .5rem 0 .25rem; font-weight: 700; }
+.disk-lab .sx-card > .sx-chips { margin-bottom: .5rem; clear: both; }
+.disk-lab .sx-param input.q-alpha, .disk-lab .sx-param input:is(.q-mu, .q-m, .q-R, .q-theta) { accent-color: var(--lc-text); }
+.disk-concept { display: grid; gap: .5rem; }
+.disk-concept h2 { margin: 0; }
+.disk-formula { margin: 0; }
+.disk-compare p { margin-top: 0; }
+.disk-row { display: grid; grid-template-columns: 5rem minmax(0, 8rem) minmax(0, 1fr); gap: .25rem .75rem; align-items: center; padding: .5rem 0; border-top: 1px solid var(--lc-border); }
+.disk-row > svg { width: 100%; height: 1rem; }
+.disk-row > span:nth-of-type(n+2) { grid-column: 1 / -1; font-size: .875rem; color: var(--lc-body); }
+@media (max-width: 36rem) { .disk-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .disk-row > svg { grid-column: 1 / -1; } }
+.disk-bar { fill: var(--q-force); }
+.disk-limit { stroke: var(--lc-text); stroke-width: .8; vector-effect: non-scaling-stroke; }
+.disk-axis { fill: none; stroke: var(--lc-muted); stroke-width: 1; }
+.disk-need { stroke: var(--q-acceleration); stroke-width: 3; }
+circle.disk-dot { fill: var(--lc-sunken); stroke: var(--lc-text); stroke-width: 1.5; }
+.disk-tick { fill: var(--lc-text); font-size: 11px; }
+.disk-lab .sx-figure-graph { background: var(--lc-raised); color: var(--lc-text); }
+.disk-lab .sx-figure-graph svg { display: block; max-width: 44rem; margin: 0 auto; }
+.disk-derive p { margin: .375rem 0; }
+/* A floated legend must not squeeze the first control beside it. */
+.disk-lab fieldset.sx-card > legend ~ * { clear: both; }

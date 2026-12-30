@@ -1,0 +1,41 @@
+/* Conical pendulum. The frame and controls are the .sx rules of spring-oscillator.css. */
+.sx.cp { --q-L: var(--lc-text); --q-m: var(--lc-text); --q-R: var(--lc-text); --q-theta: #216e84; --q-w: #7a5c00; --q-T: #5b34c4; --q-h: #6f5510; --q-v: #005f99; --q-a: #b4235a; --q-FT: #9a4a00; --q-mg: #46650a; --q-Fnet: #9c2d8a; }
+@media (prefers-color-scheme: dark) { html:not([data-mode]) .sx.cp { --q-theta: var(--st-angle); --q-w: var(--st-w); --q-T: var(--st-t); --q-h: var(--st-h); --q-v: var(--st-v); --q-a: var(--st-a); --q-FT: var(--st-f); --q-mg: var(--st-k); --q-Fnet: var(--st-net); } }
+html[data-mode="dark"] .sx.cp { --q-theta: var(--st-angle); --q-w: var(--st-w); --q-T: var(--st-t); --q-h: var(--st-h); --q-v: var(--st-v); --q-a: var(--st-a); --q-FT: var(--st-f); --q-mg: var(--st-k); --q-Fnet: var(--st-net); }
+/* The stage is dark in both themes. */
+.sx.cp :is(.sx-stage.s3, .sx-stage.cp-figure) { --q-L: var(--st-l); --q-m: var(--st-ink); --q-R: var(--st-white); --q-theta: var(--st-angle); --q-w: var(--st-w); --q-T: var(--st-t); --q-h: var(--st-h); --q-v: var(--st-v); --q-a: var(--st-a); --q-FT: var(--st-f); --q-mg: var(--st-k); --q-Fnet: var(--st-net); }
+.sx.cp .q-L { color: var(--q-L); } .sx.cp .q-m { color: var(--q-m); } .sx.cp .q-R { color: var(--q-R); } .sx.cp .q-theta { color: var(--q-theta); } .sx.cp .q-w { color: var(--q-w); } .sx.cp .q-T { color: var(--q-T); }
+.sx.cp .q-h { color: var(--q-h); } .sx.cp .q-v { color: var(--q-v); } .sx.cp .q-a { color: var(--q-a); } .sx.cp .q-FT { color: var(--q-FT); } .sx.cp .q-mg { color: var(--q-mg); } .sx.cp .q-Fnet { color: var(--q-Fnet); }
+.sx.cp .sx-param input:is(.q-L, .q-m, .q-R) { accent-color: var(--lc-text); } .sx.cp .sx-param input.q-FT { accent-color: var(--q-FT); }
+.sx.cp var { font-family: "Kakau Math", sans-serif; font-style: italic; }
+.sx.cp sub { font-size: .6em; font-style: normal; line-height: 0; }
+.sx.cp .sx-formula-main .sx-q > span, .sx.cp .sx-formula-main var { font-style: italic; }
+/* sin, cos and the subscripts stay upright and apart from their symbols. */
+.sx.cp .sx-formula-main > span:not([class]) { padding: 0 .15em; }
+.sx.cp .sx-formula-main sub { align-self: flex-end; }
+.sx.cp .sx-card { min-width: 0; }
+.sx.cp .sx-seg.sx-lenses button { flex: 1 1 0; min-width: max-content; padding: 0 .25rem; }
+/* The spring page lays its five tabs on a narrow-screen grid; four fit a row here, fewer at large text. */
+@media (max-width: 36rem) { .sx.cp .sx-seg.sx-lenses { grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.75rem), 1fr)); } .sx.cp .sx-seg.sx-lenses button:nth-child(n) { grid-column: auto; min-width: 0; } }
+.cp-time { border: 0; margin: 0; padding: 0; min-width: 0; }
+.cp-time:disabled .sx-btn, .cp-time:disabled select { opacity: .45; cursor: not-allowed; }
+.cp-state { margin: 0; font-size: .875rem; }
+.cp-state:empty { position: absolute; }
+.cp-state.is-hanging { padding: .5rem .75rem; border-radius: .625rem; border: 2px solid var(--q-w); }
+.cp-bob-key { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .25rem .75rem; min-height: 2.75rem; padding: 0 .75rem; border: 1px dashed var(--lc-border-control); border-radius: .625rem; font-size: .875rem; }
+.sx.cp .cp-bob-key:focus-visible { outline: 3px solid var(--lc-focus); outline-offset: 2px; }
+.cp-layers { display: flex; flex-wrap: wrap; gap: .375rem; }
+.cp-now { margin: 0; }
+.cp-more { justify-self: end; }
+.sx.cp > .sx-secondary { margin-top: .25rem; }
+.cp-figures { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); align-items: start; }
+.cp-figure { margin: 0; padding: .5rem; }
+.sx.cp .cp-figure svg { width: 100%; height: auto; max-height: 52dvh; }
+.cp-figure figcaption { font-size: .8125rem; color: var(--st-mute); }
+.cp-derivation h3 { margin: 0 0 .25rem; font-size: 1rem; }
+.cp-derivation ol { margin: 0; padding-left: 1.25rem; line-height: 2; }
+.cp-scroll { overflow-x: auto; }
+.sx.cp [data-q]:is(svg *) { transition: opacity .12s; }
+.sx.cp[data-hl="L"] svg [data-q]:not([data-q="L"]), .sx.cp[data-hl="h"] svg [data-q]:not([data-q="h"]), .sx.cp[data-hl="FT"] svg [data-q]:not([data-q="FT"]),
+.sx.cp[data-hl="mg"] svg [data-q]:not([data-q="mg"]), .sx.cp[data-hl="Fnet"] svg [data-q]:not([data-q="Fnet"]),
+.sx.cp[data-hl="theta"] svg [data-q]:not([data-q="theta"]), .sx.cp[data-hl="R"] svg [data-q]:not([data-q="R"]), .sx.cp[data-hl="w"] svg [data-q]:not([data-q="w"]) { opacity: .35; }

@@ -1,29 +1,30 @@
 "use client";
 
-import { Check, Monitor, Moon, Sun } from "lucide-react";
+import { Check, Contrast, Monitor, Moon, Sun } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type FocusEvent, type KeyboardEvent } from "react";
 import type { Locale } from "@/lib/i18n";
 import { applyTheme, readStoredTheme, subscribeTheme } from "@/lib/theme";
 import "./theme-menu.css";
 
 const copy = {
-  "zh-TW": { label: "外觀", light: "亮色", dark: "暗色", system: "跟隨系統" },
-  en: { label: "Appearance", light: "Light", dark: "Dark", system: "System" },
+  "zh-TW": { label: "外觀", light: "亮色", dark: "暗色", system: "跟隨系統", mono: "黑白灰階" },
+  en: { label: "Appearance", light: "Light", dark: "Dark", system: "System", mono: "Greyscale" },
 } as const;
 
-const icons = { light: Sun, dark: Moon, system: Monitor } as const;
+const icons = { light: Sun, dark: Moon, system: Monitor, mono: Contrast } as const;
 const targets = ["light", "dark", "system"] as const;
+const withMono = [...targets, "mono"] as const;
 
 /** `menu` (the default) is a single icon button opening a labelled list; the Catalog and every model
  *  workspace use it, at the end of the header's action row. `segmented` is the older three-button group,
  *  kept only for pages that have not moved yet and requested explicitly. Both drive the same stored choice. */
-export default function ThemeToggle({ locale = "zh-TW", variant = "menu" }: { locale?: Locale; variant?: "segmented" | "menu" }) {
+export default function ThemeToggle({ locale = "zh-TW", variant = "menu", mono = false }: { locale?: Locale; variant?: "segmented" | "menu"; mono?: boolean }) {
   const text = copy[locale];
   // The pre-paint script already applied the stored choice to <html>; the store only drives which
   // button reads as pressed, so the server render assumes "system" and the client corrects it.
   const mode = useSyncExternalStore(subscribeTheme, readStoredTheme, () => "system" as const);
 
-  if (variant === "menu") return <ThemeMenu mode={mode} text={text} />;
+  if (variant === "menu") return <ThemeMenu mode={mode} text={text} locale={locale} choices={mono ? withMono : targets} />;
 
   return (
     <div className="theme-switcher" role="group" aria-label={text.label}>
@@ -46,7 +47,7 @@ export default function ThemeToggle({ locale = "zh-TW", variant = "menu" }: { lo
   );
 }
 
-function ThemeMenu({ mode, text }: { mode: (typeof targets)[number]; text: (typeof copy)[Locale] }) {
+function ThemeMenu({ mode, text, locale, choices }: { choices: readonly (typeof withMono)[number][]; mode: (typeof withMono)[number]; text: (typeof copy)[Locale]; locale: Locale }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -87,7 +88,7 @@ function ThemeMenu({ mode, text }: { mode: (typeof targets)[number]; text: (type
     if (event.key === "Escape" && open) { event.stopPropagation(); close(); return; }
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
     event.preventDefault();
-    if (!open) { setOpen(true); requestAnimationFrame(() => options()[Math.max(0, targets.indexOf(mode))]?.focus()); return; }
+    if (!open) { setOpen(true); requestAnimationFrame(() => options()[Math.max(0, choices.indexOf(mode))]?.focus()); return; }
     const list = options();
     const at = list.indexOf(document.activeElement as HTMLButtonElement);
     const next = at < 0 ? (event.key === "ArrowDown" ? 0 : list.length - 1) : (at + (event.key === "ArrowDown" ? 1 : -1) + list.length) % list.length;
@@ -106,7 +107,7 @@ function ThemeMenu({ mode, text }: { mode: (typeof targets)[number]; text: (type
         ref={trigger}
         type="button"
         className="theme-menu__trigger"
-        aria-label={`${text.label}：${text[mode]}`}
+        aria-label={`${text.label}${locale === "en" ? ": " : "："}${text[mode]}`}
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
         onClick={() => setOpen((value) => !value)}
@@ -116,7 +117,7 @@ function ThemeMenu({ mode, text }: { mode: (typeof targets)[number]; text: (type
       {open && (
         <div className="theme-menu__list" ref={listRef} id={listId} role="group" aria-label={text.label}>
           <span className="theme-menu__title" aria-hidden="true">{text.label}</span>
-          {targets.map((target) => {
+          {choices.map((target) => {
             const Icon = icons[target];
             return (
               <button
