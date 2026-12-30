@@ -4,7 +4,7 @@ import { useId } from "react";
 import { niceTicks } from "@/components/hydrogen/spectrum";
 import { photonConvert, seriesLimitEnergy, spectralLine, type SpectralLine } from "@/lib/science/hydrogenSpectrum";
 import {
-  MAX_UPPER, SERIES, crowdedFrom, fromFraction, lineName, nearestUpper, pointAt, selectSeries, selectUpper, seriesLines, toFraction, type SpectrumState,
+  MAX_UPPER, SERIES, fromFraction, lineName, listedUpTo, nearestUpper, pointAt, selectSeries, selectUpper, seriesLines, toFraction, type SpectrumState,
 } from "@/models/hydrogen-spectrum";
 import { useT } from "@/components/circular-motion/explore/locale";
 import { Level } from "./math";
@@ -62,8 +62,8 @@ export default function SpectrumView({ state, update }: { state: SpectrumState; 
   const visible = (x: number) => x >= -1 && x <= width + 1;
   const selected = spectralLine(upper, lower);
   const limit = seriesLimitEnergy(lower);
-  const crowded = width ? crowdedFrom(state, width, CROWDED_PX) : MAX_UPPER;
-  const lines = ALL[lower - 1].filter((line) => line.upper <= crowded || line.upper === upper);
+  const listed = listedUpTo(state, width, CROWDED_PX);
+  const lines = ALL[lower - 1].filter((line) => line.upper <= listed || line.upper === upper);
   // Neighbouring series share this stretch of the infrared, so they are shown too, dimmed.
   const others = ALL.filter((_, i) => i !== lower - 1).flat().filter((line) => line.upper <= 14 && visible(xOf(line.photonEnergy)));
 
@@ -94,7 +94,7 @@ export default function SpectrumView({ state, update }: { state: SpectrumState; 
   const labels = [
     { key: "selected", x: xOf(selected.photonEnergy), name: <Level n={upper} />, text: value(selected), kind: styles.labelOn },
     { key: "limit", x: xOf(limit), name: <>{tr("系限", "limit")}</>, text: value({ wavelength: photonConvert(limit), photonEnergy: limit }), kind: styles.labelLimit },
-    ...ALL[lower - 1].filter((line) => line.upper !== upper).map((line) => ({ key: String(line.upper), x: xOf(line.photonEnergy), name: <Level n={line.upper} />, text: value(line), kind: styles.label })),
+    ...lines.filter((line) => line.upper !== upper).map((line) => ({ key: String(line.upper), x: xOf(line.photonEnergy), name: <Level n={line.upper} />, text: value(line), kind: styles.label })),
   ].filter((label) => visible(label.x)).map((label) => ({ ...label, x: inLabels(label.x) }));
   const shown = placeLabels(labels.map((label) => label.x), axis === "wavelength" && valueDigits < 3 ? 64 : 72);
 
@@ -102,7 +102,8 @@ export default function SpectrumView({ state, update }: { state: SpectrumState; 
   const outside = selectedX < -1 ? "left" : selectedX > width + 1 ? "right" : null;
   const name = lineName(selected) ?? `n = ${upper}`;
   const limitX = Math.min(width, Math.max(0, xOf(limit)));
-  const crowdedX = Math.min(width, Math.max(0, xOf(spectralLine(crowded, lower).photonEnergy)));
+  // The band starts where the first line that is not drawn would be.
+  const bandX = listed < MAX_UPPER ? Math.min(width, Math.max(0, xOf(spectralLine(listed + 1, lower).photonEnergy))) : limitX;
   const stops = Array.from({ length: 49 }, (_, i) => ({ at: i / 48, color: lineColor(photonConvert(fromFraction(i / 48, view, axis))) }));
 
   return (
@@ -121,7 +122,7 @@ export default function SpectrumView({ state, update }: { state: SpectrumState; 
             {absorption && <rect y={TOP} width={limitX} height={bottom - TOP} className={styles.shade} />}
             <rect y={TOP} width={limitX} height={bottom - TOP} fill={`url(#${id}h)`} />
             {others.map((line) => { const x = xOf(line.photonEnergy); return <line key={`${line.lower}-${line.upper}`} x1={x} x2={x} y1={TOP} y2={bottom} className={styles.otherLine} data-absorption={absorption || undefined} />; })}
-            {crowdedX > limitX && <rect x={limitX} width={crowdedX - limitX} y={TOP} height={bottom - TOP} className={styles.band} style={photon(lineColor(photonConvert(limit)))} data-absorption={absorption || undefined} data-testid="band" />}
+            {bandX > limitX && <rect x={limitX} width={bandX - limitX} y={TOP} height={bottom - TOP} className={styles.band} style={photon(lineColor(photonConvert(limit)))} data-absorption={absorption || undefined} data-testid="band" />}
             {lines.map((line) => { const x = xOf(line.photonEnergy); return visible(x) && <line key={line.upper} x1={x} x2={x} y1={TOP} y2={bottom} strokeWidth={2} className={styles.line} style={photon(lineColor(line.wavelength))} data-absorption={absorption || undefined} data-line={line.upper} />; })}
             {visible(xOf(limit)) && <line x1={xOf(limit)} x2={xOf(limit)} y1={TOP} y2={bottom} className={styles.limitLine} />}
           </g>

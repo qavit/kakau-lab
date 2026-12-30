@@ -166,6 +166,15 @@ export function crowdedFrom(state: SpectrumState, width: number, gap: number): n
   return MAX_UPPER;
 }
 
+/** How many lines the whole series draws one by one; zooming in makes room for more. */
+export const SHOWN_LINES = 5;
+
+/** Highest upper level drawn as its own line: the rest, up to the limit, is one band. */
+export function listedUpTo(state: SpectrumState, width: number, gap: number): number {
+  const room = state.lower + Math.floor(SHOWN_LINES * magnification(state) + 1e-6);
+  return Math.min(room, width ? crowdedFrom(state, width, gap) : MAX_UPPER);
+}
+
 const GREEK = "αβγδεζ";
 /** Conventional names, for the first few lines only: Hα, Hβ … in the Balmer series, Lyα, Paα … elsewhere. */
 export function lineName({ upper, lower }: Pick<SpectralLine, "upper" | "lower">): string | null {

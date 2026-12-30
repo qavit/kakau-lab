@@ -2,7 +2,8 @@
 
 import { useId } from "react";
 import { energyOf, spectralLine } from "@/lib/science/hydrogenSpectrum";
-import { MAX_LOWER, MAX_UPPER, magnification, pointAt, selectSeries, selectUpper, type SpectrumState } from "@/models/hydrogen-spectrum";
+import { MAX_LOWER, MAX_UPPER, listedUpTo, magnification, pointAt, selectSeries, selectUpper, type SpectrumState } from "@/models/hydrogen-spectrum";
+import { CROWDED_PX } from "./SpectrumView";
 import { useT } from "@/components/circular-motion/explore/locale";
 import { Level } from "./math";
 import { levelKeys, lineColor, placeLabels, signed, usePointers, useSize, useWheel, type Update } from "./shared";
@@ -36,9 +37,11 @@ export default function LevelView({ state, update }: { state: SpectrumState; upd
   const inLens = (energy: number) => energy >= ground + view.min && energy <= ground + view.max;
 
   const slot = narrow ? 24 : 44;
-  const slots = Math.max(1, Math.min(narrow ? 8 : 12, Math.floor((right - left - 8) / slot)));
+  // One arrow for each line the spectrum draws (both figures are about as wide), as far as there is room.
+  const slots = Math.max(1, Math.min(listedUpTo(state, width, CROWDED_PX) - lower, narrow ? 8 : 12, Math.floor((right - left - 8) / slot)));
   const arrows = Array.from({ length: slots }, (_, i) => lower + 1 + i);
   const selectedFits = upper <= lower + slots;
+  const more = lower + slots < MAX_UPPER;
   if (!selectedFits) arrows[slots - 1] = upper;
   const arrowX = (i: number) => left + ((i + 0.5) * (right - left)) / slots;
 
@@ -123,7 +126,7 @@ export default function LevelView({ state, update }: { state: SpectrumState; upd
             </g>
           );
         })}
-        {!selectedFits && slots > 1 && <text x={(arrowX(slots - 2) + arrowX(slots - 1)) / 2} y={(y(ground) + y(0)) / 2} className={styles.continuum}>⋯</text>}
+        {more && <text x={selectedFits || slots < 2 ? (arrowX(slots - 1) + right) / 2 : (arrowX(slots - 2) + arrowX(slots - 1)) / 2} y={(y(ground) + y(0)) / 2} className={styles.continuum}>⋯</text>}
       </>}
     </svg>
   );

@@ -193,6 +193,15 @@ test("a link says which model made it; older links open, other versions are reco
   for (const text of ["", "%%%", encode(good), encode({ ...good, lower: 9 }), encode(null)]) assert.equal(isOtherVersion(text), false, text);
 });
 
+test("the whole series draws five lines one by one, and zooming makes room for more", () => {
+  for (const { lower } of m.SERIES) {
+    const whole = { ...m.initialSpectrumState(), lower, upper: lower + 1, window: m.seriesWindow(lower) };
+    assert.equal(m.listedUpTo(whole, 900, 2.5) - lower, m.SHOWN_LINES);
+    assert.ok(m.listedUpTo(m.zoomStep(whole, 2), 900, 2.5) - lower > m.SHOWN_LINES);
+    assert.ok(m.listedUpTo(m.zoomToLimit(whole, lower + 6), 900, 2.5) > lower + 6);
+  }
+});
+
 test("a zoom step keeps the selected line where it is, on either axis", () => {
   for (const axis of ["wavelength", "energy"]) {
     const start = { ...m.selectUpper(m.initialSpectrumState(), 5), axis };

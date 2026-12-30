@@ -92,6 +92,19 @@ test("the spectrum and the level diagram drive each other by click and drag @cro
   await expect(page.getByRole("button", { name: /來曼系/ })).toHaveAttribute("aria-pressed", "true");
 });
 
+test("the default view draws five lines and five arrows, each with a button to change the upper level beside it @cross-browser", async ({ page }) => {
+  await ready(page);
+  await expect(page.locator("[data-line]")).toHaveCount(5);
+  await expect(page.locator("[data-arrow]")).toHaveCount(5);
+  await expect(page.getByTestId("transition")).toHaveText(/n = 3\s*→\s*n = 2/);
+  await page.getByRole("button", { name: /較高的上能階/ }).click();
+  await agree(page, 4);
+  await page.getByRole("button", { name: "吸收", exact: true }).click();
+  await expect(page.getByTestId("transition")).toHaveText(/n = 2\s*→\s*n = 4/);
+  await page.getByRole("button", { name: /放大 n ≥ 8/ }).click();
+  expect(await page.locator("[data-line]").count()).toBeGreaterThan(5);
+});
+
 test("while zoomed, a line chosen outside the view is brought into view, by every route and on both axes", async ({ page }) => {
   await ready(page);
   for (const axis of ["真空波長", "光子能量"]) {
