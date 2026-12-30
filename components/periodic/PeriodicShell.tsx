@@ -24,11 +24,13 @@ export interface PeriodicShellProps {
   encode: () => string;
   /** An `s` parameter was given and could not be read. */
   badShare?: boolean;
+  /** Replaces the wording of a message where the usual one would be wrong for this lab. */
+  notices?: { shared?: string; bad?: string };
   onReset: () => void;
   glossary: Glossary;
   /** Rendered in the header before the theme button (a settings menu). */
   settings?: ReactNode;
-  theory: { paragraphs: string[]; version: string; references: readonly (readonly [name: string, url: string])[] };
+  theory: { paragraphs: ReactNode[]; version: string; references: readonly (readonly [name: string, url: string])[] };
   children: ReactNode;
 }
 
@@ -50,9 +52,9 @@ export default function PeriodicShell(props: PeriodicShellProps) {
   const otherLang = other === "en" ? "en" : "zh-Hant";
   const messages = {
     "": "",
-    shared: tr("已複製分享連結（含目前的起始設定）。", "Link copied (with the current starting setup)."),
+    shared: props.notices?.shared ?? tr("已複製分享連結（含目前的起始設定）。", "Link copied (with the current starting setup)."),
     failed: tr("無法複製；請直接複製網址列。", "Could not copy; copy the address bar instead."),
-    bad: tr("分享連結無法讀取，已改用預設設定。", "The shared link could not be read; showing the default setup."),
+    bad: props.notices?.bad ?? tr("分享連結無法讀取，已改用預設設定。", "The shared link could not be read; showing the default setup."),
   };
 
   return (
@@ -81,7 +83,7 @@ export default function PeriodicShell(props: PeriodicShellProps) {
 
           <details className="sx-theory">
             <summary>{tr("模型假設、限制與參考來源", "Model assumptions, limits and references")}</summary>
-            {typeset(<div>{theory.paragraphs.map((text) => <p key={text}>{text}</p>)}</div>)}
+            {typeset(<div>{theory.paragraphs.map((text, i) => <p key={i}>{text}</p>)}</div>)}
             <p data-testid="model-version">{tr("模型版本", "Model version")}：<code>{theory.version}</code></p>
             <p>{tr("參考來源", "References")}</p>
             <ul>{theory.references.map(([name, url]) => <li key={url}><a href={url} rel="noreferrer" target="_blank">{name}</a></li>)}</ul>

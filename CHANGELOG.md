@@ -8,6 +8,12 @@ History is intentionally not backfilled beyond the recent milestones below.
 
 ## Unreleased
 
+- Hydrogen Spectrum Explorer release candidate (`/chemistry/hydrogen-spectrum`, `/en/chemistry/hydrogen-spectrum`,
+  model 18, unlisted, not indexed): a line spectrum and an energy-level diagram that drive each other, for the Lyman
+  to Pfund series in emission and absorption, on a vacuum-wavelength or photon-energy axis. Zooming either view
+  separates the lines crowding towards the series limit. Share links, explanations of 13 terms, full screen and
+  greyscale. Shows line positions only, not intensity. Traditional Chinese and English. Model `hydrogen-gross-1`.
+  The older `/hydrogen` page is unchanged.
 - Atomic Orbital Explorer MVP (`/chemistry/orbitals`, not indexed, awaiting science and teaching review): all 14
   hydrogen orbitals with n ≤ 3, chosen by shell and subshell. A repeatable sampling experiment builds the cloud
   one measurement at a time or continuously, against the theoretical radial distribution. Also a 90% surface, a
