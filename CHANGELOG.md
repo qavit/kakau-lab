@@ -8,6 +8,11 @@ History is intentionally not backfilled beyond the recent milestones below.
 
 ## Unreleased
 
+- Atomic Orbital Explorer MVP (`/chemistry/orbitals`, not indexed, awaiting science and teaching review): all 14
+  hydrogen orbitals with n ≤ 3, chosen by shell and subshell. A repeatable sampling experiment builds the cloud
+  one measurement at a time or continuously, against the theoretical radial distribution. Also a 90% surface, a
+  matching 2D section, an optional sign-of-ψ colouring, axis views, a fixed scale and a focus mode for
+  projection. Side panels, shells and charts fold without touching the experiment. Traditional Chinese only.
 - Doppler Effect of Sound Lab prototype (`/doppler`, `/en/doppler`, model 11, unlisted, not indexed): a
   wavefront diagram in the air's frame and an emission/reception time band, linked by wavefront number, with
   event-based (closed-form) reception times. Compare a moving source with a moving observer at the same
