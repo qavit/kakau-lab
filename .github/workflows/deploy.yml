@@ -77,6 +77,14 @@ jobs:
             echo "OK $path"
           done
 
+      # The deploy step leaves the build it uploaded in dist/. This waits until the live site serves
+      # exactly that build, and fails if old and new versions are still mixed after three minutes.
+      - name: Asset smoke test
+        id: assets
+        if: ${{ !cancelled() && steps.deploy.conclusion != 'skipped' }}
+        timeout-minutes: 5
+        run: node scripts/smoke-assets.mjs "$SITE_URL"
+
       - name: Summary
         if: always()
         run: |
@@ -84,6 +92,7 @@ jobs:
             echo "### Deploy ${{ job.status }}"
             echo "- Deploy step: ${{ steps.deploy.outcome }}"
             echo "- Smoke test: ${{ steps.smoke.outcome }}"
+            echo "- Asset smoke test: ${{ steps.assets.outcome }}"
             echo "- Commit: \`$DEPLOY_SHA\`"
             echo "- Site: $SITE_URL"
           } >> "$GITHUB_STEP_SUMMARY"
