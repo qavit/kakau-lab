@@ -78,6 +78,42 @@ export function radialNodes(n: number, l: number, z = 1): number[] {
   return nodes;
 }
 
+/**
+ * Radius of the global maximum of P(r) = (r R)², in a₀.
+ *
+ * With ρ = 2Zr/n, r R ∝ ρ^(l+1) e^(−ρ/2) L(ρ). It vanishes at the nucleus, at every radial node and at infinity,
+ * and has exactly one extremum between each neighbouring pair: the only zero there of
+ * (l + 1 − ρ/2) L + ρ L′, with L′ = −L_{k−1}^(α+1). Each is bisected to machine precision; the highest wins.
+ */
+export function mostProbableRadius(n: number, l: number, z = 1): number {
+  assertRadialNumbers(n, l, z);
+  const degree = n - l - 1;
+  const alpha = 2 * l + 1;
+  const slope = (rho: number) => {
+    const derivative = degree ? -generalizedLaguerre(degree - 1, alpha + 1, rho) : 0;
+    return (l + 1 - rho / 2) * generalizedLaguerre(degree, alpha, rho) + rho * derivative;
+  };
+  const toRho = (2 * z) / n;
+  const radial = createRadial(n, l, z);
+  // Past its last extremum r R only decays; ρ = 4n + 30 lies far beyond it.
+  const edges = [0, ...radialNodes(n, l, z).map((r) => r * toRho), 4 * n + 30];
+  let best = { r: 0, value: -1 };
+  for (let i = 1; i < edges.length; i += 1) {
+    let [low, high] = [edges[i - 1], edges[i]];
+    // Just inside the left edge |r R| grows, whatever its sign.
+    const start = slope(low + (high - low) * 1e-6) > 0;
+    for (let k = 0; k < 80; k += 1) {
+      const middle = (low + high) / 2;
+      if (slope(middle) > 0 === start) low = middle;
+      else high = middle;
+    }
+    const r = (low + high) / 2 / toRho;
+    const value = (r * radial(r)) ** 2;
+    if (value > best.value) best = { r, value };
+  }
+  return best.r;
+}
+
 export type RadialTable = {
   /** Uniform radii 0 … rMax in a₀. */
   r: Float64Array;

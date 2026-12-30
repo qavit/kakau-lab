@@ -4,6 +4,7 @@ import { clearGroup, makeWideLine, textSprite } from "@/lib/render/primitives";
 import { createRenderLoop, createViewport } from "@/lib/render/viewport";
 import type { SlicePlane } from "@/lib/science/orbitals/slice";
 import type { ViewDirection } from "@/models/orbitals";
+import { ZOOM_RANGE, type OrbitalCamera } from "@/models/orbitals-serialization";
 import type { OrbitalResult } from "./compute";
 import { PROBABILITY_COLOR, SIGN_COLORS } from "./palette";
 import { sampleSize, tickStep } from "./scale";
@@ -17,6 +18,8 @@ const SPAN = 4.3;
 const AXIS_END = HALF * 1.18;
 /** Axis labels: sprite height, gap beyond the arrow and distance kept from the edges, in CSS pixels. */
 const LABEL = { size: 52, gap: 15, edge: 18, bottom: 46 };
+/** Top-left corner taken by the zoom buttons, in CSS pixels: labels stay below it. */
+const TOOLS = { width: 118, height: 74 };
 
 export type OrbitalFrame = { halfSize: number; plane: SlicePlane; cutaway: boolean; outline: boolean };
 export type CameraView = "iso" | SlicePlane;
@@ -32,6 +35,9 @@ export type OrbitalScene = {
   nudge: (azimuth: number, polar: number, zoom: number) => void;
   /** Default direction, centre and zoom. */
   resetCamera: () => void;
+  /** Exact position, for a share link. */
+  camera: () => OrbitalCamera;
+  setCamera: (camera: OrbitalCamera) => void;
   dispose: () => void;
 };
 
@@ -67,8 +73,17 @@ function clearLabelled(group: THREE.Group) {
   clearGroup(group);
 }
 
-/** `onScale` receives the drawn CSS pixels per a₀ whenever they change. */
-export function setupOrbitalScene(host: HTMLDivElement, onScale: (pixelsPerBohr: number) => void): OrbitalScene {
+export type SceneCallbacks = {
+  /** Receives the drawn CSS pixels per a₀ whenever they change. */
+  scale: (pixelsPerBohr: number) => void;
+  /** Whether a plain wheel zooms. Otherwise it scrolls the page and only Ctrl/⌘ + wheel zooms. */
+  wheelAlways: () => boolean;
+  /** The graphics context went away (true) or came back (false). */
+  lost: (lost: boolean) => void;
+};
+
+/** Throws when WebGL is unavailable. */
+export function setupOrbitalScene(host: HTMLDivElement, callbacks: SceneCallbacks): OrbitalScene {
   const wideLines: LineMaterial[] = [];
   // Orthographic: an orbital's drawn size never depends on its depth, so shapes and scales compare fairly.
   let dirty = true;
@@ -77,10 +92,24 @@ export function setupOrbitalScene(host: HTMLDivElement, onScale: (pixelsPerBohr:
     host, orthographicSpan: SPAN, onResize: () => draw?.(), position: direction(...VIEWS.iso).multiplyScalar(DISTANCE).toArray(), lineMaterials: () => wideLines,
   });
   const { scene, renderer, camera, controls } = viewport;
-  controls.minZoom = 0.5;
-  controls.maxZoom = 12;
+  [controls.minZoom, controls.maxZoom] = ZOOM_RANGE;
   // Wheel and drag handlers advance the controls themselves, so the loop alone could miss a change.
   controls.addEventListener("change", () => { dirty = true; });
+  // Seen on the host before the controls see it on the canvas, which would otherwise swallow page scrolling.
+  const wheel = (event: WheelEvent) => {
+    if (!event.ctrlKey && !event.metaKey && !callbacks.wheelAlways()) event.stopPropagation();
+  };
+  host.addEventListener("wheel", wheel, { capture: true, passive: true });
+  let lost = false;
+  const setLost = (value: boolean) => {
+    lost = value;
+    dirty = true;
+    callbacks.lost(value);
+  };
+  const onLost = () => setLost(true);
+  const onRestored = () => setLost(false);
+  renderer.domElement.addEventListener("webglcontextlost", onLost);
+  renderer.domElement.addEventListener("webglcontextrestored", onRestored);
   renderer.localClippingEnabled = true;
   scene.add(new THREE.HemisphereLight(0xffffff, 0x51606b, 1.9));
   const key = new THREE.DirectionalLight(0xffffff, 1.7);
@@ -214,14 +243,15 @@ export function setupOrbitalScene(host: HTMLDivElement, onScale: (pixelsPerBohr:
       const side = -uy * x0 + ux * y0 > 0 ? -1 : 1;
       const shift = Math.min(LABEL.gap, wanted - reach) * side;
       const x = THREE.MathUtils.clamp(x0 - uy * shift, -right, right);
-      const y = THREE.MathUtils.clamp(y0 + ux * shift, -bottom, top);
+      const underTools = x < TOOLS.width - w ? h - TOOLS.height : top;
+      const y = THREE.MathUtils.clamp(y0 + ux * shift, -bottom, underTools);
       sprite.position.set(x / w, y / h, 0).unproject(camera);
       sprite.scale.set((4 * LABEL.size) / perUnit, LABEL.size / perUnit, 1);
       placed.push(`${"xyz"[labels.findIndex((label) => label.unit === unit)]}:${Math.round(w + x)},${Math.round(h - y)}`);
     }
     host.dataset.labels = placed.join(" ");
     const scale = (perUnit * HALF) / halfSize;
-    if (scale !== shownScale) onScale((shownScale = scale));
+    if (scale !== shownScale) callbacks.scale((shownScale = scale));
   };
   draw = () => {
     dirty = false;
@@ -236,7 +266,7 @@ export function setupOrbitalScene(host: HTMLDivElement, onScale: (pixelsPerBohr:
     host.dataset.camera = [...facing.toArray(), camera.zoom].map((value) => (Math.round(value * 1000) / 1000 + 0).toFixed(3)).join(",");
   };
   const stopLoop = createRenderLoop(() => {
-    if (controls.update() || dirty) draw?.();
+    if ((controls.update() || dirty) && !lost) draw?.();
   });
 
   const place = (azimuth: number, polar: number) => {
@@ -245,7 +275,29 @@ export function setupOrbitalScene(host: HTMLDivElement, onScale: (pixelsPerBohr:
     dirty = true;
   };
 
+  const cameraNow = (): OrbitalCamera => {
+    const offset = camera.position.clone().sub(controls.target);
+    return {
+      azimuth: Math.atan2(offset.y, offset.x),
+      polar: Math.acos(THREE.MathUtils.clamp(offset.z / offset.length(), -1, 1)),
+      zoom: camera.zoom,
+      target: controls.target.toArray(),
+    };
+  };
+  const setZoom = (zoom: number) => {
+    camera.zoom = THREE.MathUtils.clamp(zoom, ...ZOOM_RANGE);
+    camera.updateProjectionMatrix();
+  };
+  // Exactly polar leaves "up" undefined.
+  const offPole = (polar: number) => THREE.MathUtils.clamp(polar, 1e-4, Math.PI - 1e-4);
+
   return {
+    camera: cameraNow,
+    setCamera({ azimuth, polar, zoom, target }) {
+      controls.target.fromArray(target);
+      setZoom(zoom);
+      place(azimuth, offPole(polar));
+    },
     setResult(result) {
       dirty = true;
       clearGroup(content);
@@ -299,11 +351,9 @@ export function setupOrbitalScene(host: HTMLDivElement, onScale: (pixelsPerBohr:
       else place(THREE.MathUtils.degToRad(view.azimuth), THREE.MathUtils.degToRad(view.polar));
     },
     nudge(azimuth, polar, zoom) {
-      const offset = camera.position.clone().sub(controls.target);
-      const current = Math.acos(THREE.MathUtils.clamp(offset.z / offset.length(), -1, 1));
-      camera.zoom = THREE.MathUtils.clamp(camera.zoom * zoom, controls.minZoom, controls.maxZoom);
-      camera.updateProjectionMatrix();
-      place(Math.atan2(offset.y, offset.x) + azimuth, THREE.MathUtils.clamp(current + polar, 1e-4, Math.PI - 1e-4));
+      const now = cameraNow();
+      setZoom(now.zoom * zoom);
+      place(now.azimuth + azimuth, offPole(now.polar + polar));
     },
     resetCamera() {
       viewport.resetCamera();
@@ -312,6 +362,9 @@ export function setupOrbitalScene(host: HTMLDivElement, onScale: (pixelsPerBohr:
     dispose() {
       draw = null;
       stopLoop();
+      host.removeEventListener("wheel", wheel, { capture: true });
+      renderer.domElement.removeEventListener("webglcontextlost", onLost);
+      renderer.domElement.removeEventListener("webglcontextrestored", onRestored);
       clearLabelled(axes);
       clearGroup(content);
       disc.dispose();

@@ -2,8 +2,14 @@
 import { angularDensityBound } from "../lib/science/orbitals/angular.ts";
 import { type ContainmentLevel } from "../lib/science/orbitals/containment.ts";
 import { type RealOrbital } from "../lib/science/orbitals/orbital.ts";
-import { createRadial, createRadialTable, hydrogenicEnergy, meanRadius, radialNodes, radialQuantile } from "../lib/science/orbitals/radial.ts";
+import { createRadial, createRadialTable, hydrogenicEnergy, meanRadius, mostProbableRadius, radialNodes, radialQuantile } from "../lib/science/orbitals/radial.ts";
 import { type SlicePlane } from "../lib/science/orbitals/slice.ts";
+
+/**
+ * Names the wavefunctions together with the list of draws that a seed stands for. Raise it when either changes:
+ * a link shared from another version would then show different points, so it is refused.
+ */
+export const ORBITAL_MODEL_VERSION = "hydrogenic-real-1";
 
 export type OrbitalEntry = RealOrbital & {
   id: string;
@@ -126,24 +132,17 @@ export function deriveOrbital(id: string) {
   const { n, l } = orbital;
   const table = createRadialTable(n, l);
   const radial = createRadial(n, l);
-  let mostProbableRadius = 0;
-  let distributionPeak = 0;
-  for (const r of table.r) {
-    const value = (r * radial(r)) ** 2;
-    if (value > distributionPeak) {
-      distributionPeak = value;
-      mostProbableRadius = r;
-    }
-  }
+  const distribution = (r: number) => (r * radial(r)) ** 2;
+  const peak = mostProbableRadius(n, l);
   return {
     orbital,
     table,
     energyEv: hydrogenicEnergy(n),
     meanRadius: meanRadius(n, l),
     radialNodes: radialNodes(n, l),
-    mostProbableRadius,
-    distributionPeak,
-    distribution: (r: number) => (r * radial(r)) ** 2,
+    mostProbableRadius: peak,
+    distributionPeak: distribution(peak),
+    distribution,
     /** Holds 99 % of the probability by distance. */
     autoHalfSize: radialQuantile(table, 0.99),
   };

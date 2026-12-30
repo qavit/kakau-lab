@@ -14,7 +14,7 @@ const press = (page: Page, group: string, name: string) => button(page, group, n
 const click = (page: Page, name: string) => page.getByRole("button", { name, exact: true }).click();
 const host = (page: Page) => page.locator(".canvas-host");
 const camera = (page: Page) => host(page).getAttribute("data-camera");
-const total = async (page: Page) => Number(await page.getByRole("status").getAttribute("data-total"));
+const total = async (page: Page) => Number(await status(page).getAttribute("data-total"));
 const bars = (page: Page) => page.locator("svg rect").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("height")).join());
 const toggle = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const shell = (page: Page, n: number) => page.getByRole("button", { name: new RegExp(`^n = ${n} 殼層`) });
@@ -34,6 +34,8 @@ const labels = (page: Page) => host(page).evaluate((node) => ({
   width: node.clientWidth, height: node.clientHeight,
   at: (node.dataset.labels ?? "").split(" ").filter(Boolean).map((text) => text.slice(2).split(",").map(Number)),
 }));
+const status = (page: Page) => page.locator("[data-total]");
+const rate = (page: Page, perSecond: string) => page.getByLabel("連續速率").selectOption({ label: `${perSecond} 次／秒` });
 const capture = async (page: Page, name: string) => {
   // Two frames, so the scene has drawn the result that was just installed.
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
@@ -65,7 +67,7 @@ test("@cross-browser first view, sampling, sign, surface and camera work togethe
   await expect.poll(() => camera(page)).not.toBe(before);
   await press(page, "顯示", "等值面");
   await settled(page);
-  await expect(page.getByRole("status")).toContainText("是 90%");
+  await expect(status(page)).toContainText("是 90%");
   await expect.poll(async () => Number(await host(page).getAttribute("data-triangles"))).toBeGreaterThan(1000);
   await capture(page, `browser-${test.info().project.name}`);
   expect(errors).toEqual([]);
@@ -101,12 +103,12 @@ test("sampling: single, batch, continuous, pause, clear, and the same points aga
   await expect(host(page)).toHaveAttribute("data-samples", "0");
   await expect(page.getByText("還沒有取樣。")).toBeVisible();
   await press(page, "加取樣", "+1");
-  await expect(page.getByRole("status")).toHaveText("1 次獨立的位置取樣");
+  await expect(status(page)).toHaveText("1 次獨立的位置取樣");
   for (let i = 0; i < 3; i += 1) await press(page, "加取樣", "+100");
   await expect(host(page)).toHaveAttribute("data-points", "301");
   const inSteps = await bars(page);
 
-  await press(page, "連續速率（次／秒）", "1,000");
+  await rate(page, "1,000");
   await click(page, "連續取樣");
   await expect.poll(() => total(page)).toBeGreaterThan(800);
   await click(page, "暫停");
@@ -131,7 +133,7 @@ test("sampling: single, batch, continuous, pause, clear, and the same points aga
 test("the rate is samples per second, and accumulation stops at the limit", async ({ page }) => {
   await open(page);
   await click(page, "清空");
-  await press(page, "連續速率（次／秒）", "100");
+  await rate(page, "100");
   await click(page, "連續取樣");
   const measured = await page.evaluate(() => new Promise<number>((resolve) => {
     const read = () => Number(document.querySelector<HTMLElement>("[data-total]")!.dataset.total);
@@ -142,9 +144,9 @@ test("the rate is samples per second, and accumulation stops at the limit", asyn
   expect(measured).toBeLessThan(115);
   await click(page, "暫停");
   for (let i = 0; i < 9; i += 1) await press(page, "加取樣", "+10,000");
-  await press(page, "連續速率（次／秒）", "10,000");
+  await rate(page, "10,000");
   await click(page, "連續取樣");
-  await expect(page.getByRole("status")).toHaveText("100,000 次獨立的位置取樣，已達上限");
+  await expect(status(page)).toHaveText("100,000 次獨立的位置取樣，已達上限");
   await expect(page.getByRole("button", { name: "連續取樣" })).toBeDisabled();
 });
 
@@ -308,12 +310,22 @@ for (const colorScheme of ["light", "dark"] as const) {
     await scan();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("button", { name: "進階" })).toBeFocused();
-    await page.keyboard.press("Shift+Tab");
+    await page.getByRole("button", { name: "解說", exact: true }).focus();
+    await page.keyboard.press("Enter");
+    await scan();
+    await page.locator('dt [data-term="mostProbable"]').first().focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("dialog", { name: "最可能半徑的說明" })).toBeVisible();
+    await scan();
+    await page.keyboard.press("Escape");
+    await page.getByText("模型假設、限制與參考來源").click();
+    await scan();
+    await page.getByRole("button", { name: "怎麼看這些圖" }).focus();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("dialog", { name: "怎麼看這些圖" })).toBeVisible();
     await scan();
     await page.keyboard.press("Escape");
-    await expect(page.getByRole("button", { name: "怎麼看" })).toBeFocused();
+    await expect(page.getByRole("button", { name: "怎麼看這些圖" })).toBeFocused();
   });
 }
 
@@ -464,7 +476,13 @@ test("the recommended direction is offered, never imposed; wheel zoom redraws; t
   expect(await camera(page)).toBe(recommended);
   const box = (await host(page).boundingBox())!;
   await page.mouse.move(box.x + 100, box.y + 100);
+  // A plain wheel belongs to the page.
+  await page.mouse.wheel(0, 200);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+  expect(await camera(page)).toBe(recommended);
+  await page.keyboard.down("Control");
   await page.mouse.wheel(0, -300);
+  await page.keyboard.up("Control");
   await expect.poll(async () => Number((await camera(page))!.split(",")[3])).toBeGreaterThan(1);
 
   const [before, geometries] = [await bars(page), Number(await host(page).getAttribute("data-geometries"))];
@@ -485,6 +503,171 @@ test("tablet: the 3D view and its main controls come first, the orbital list on 
   await toggle(page, "軌域面板").click();
   await choose(page, "3dz2");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test("without WebGL everything but the 3D view still works", async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext as (...args: unknown[]) => unknown;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+      return type.startsWith("webgl") ? null : original.call(this, type, ...rest);
+    } as typeof HTMLCanvasElement.prototype.getContext;
+  });
+  await page.goto(PATH);
+  await settled(page);
+  await expect(page.getByRole("alert")).toContainText("沒有可用的 WebGL");
+  await expect(page.getByRole("button", { name: "放大" })).toHaveCount(0);
+  await expect(button(page, "視角", "xy")).toBeDisabled();
+  await choose(page, "3px");
+  await click(page, "清空");
+  await press(page, "加取樣", "+100");
+  await expect(status(page)).toHaveText("100 次獨立的位置取樣");
+  await expect(page.getByText("長條是目前 100 次取樣的統計")).toBeVisible();
+  await expect(page.getByRole("img", { name: /^3px 在 xz 平面/ })).toBeVisible();
+  await capture(page, "no-webgl");
+});
+
+test("a lost graphics context is announced, and the same picture comes back", async ({ page }) => {
+  await open(page);
+  await press(page, "視角", "xz");
+  const facing = "0.000,1.000,0.000,1.000";
+  await expect.poll(() => camera(page)).toBe(facing);
+  await page.locator(".canvas-host canvas").evaluate((node) => {
+    const context = (node as HTMLCanvasElement).getContext("webgl2")!.getExtension("WEBGL_lose_context")!;
+    (window as unknown as { context: WEBGL_lose_context }).context = context;
+    context.loseContext();
+  });
+  await expect(page.getByRole("alert")).toContainText("暫時中斷");
+  await press(page, "加取樣", "+100");
+  await page.evaluate(() => (window as unknown as { context: WEBGL_lose_context }).context.restoreContext());
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(host(page)).toHaveAttribute("data-points", "20100");
+  expect(await camera(page)).toBe(facing);
+});
+
+test("the four sampling states read differently; a failed computation can be retried", async ({ page }) => {
+  // No worker, and the arrays of the point cloud cannot be allocated until `broken` is cleared.
+  await page.addInitScript(() => {
+    const flags = window as unknown as { broken: boolean };
+    flags.broken = true;
+    Object.defineProperty(window, "Worker", { value: class { constructor() { throw new Error("blocked"); } } });
+    window.Int8Array = new Proxy(Int8Array, {
+      construct(target, args) {
+        if (flags.broken && args[0] === 100000) throw new RangeError("out of memory");
+        return Reflect.construct(target, args);
+      },
+    });
+  });
+  await page.goto(PATH);
+  await expect(status(page)).toHaveAttribute("data-phase", "failed");
+  await expect(status(page)).toContainText("計算失敗");
+  await expect(page.getByText("計算失敗，沒有可以統計的取樣。")).toBeVisible();
+  await expect(page.getByRole("button", { name: "連續取樣" })).toBeDisabled();
+  await page.evaluate(() => { (window as unknown as { broken: boolean }).broken = false; });
+  await click(page, "重新計算");
+  await expect(status(page)).toHaveAttribute("data-phase", "done");
+  await expect(host(page)).toHaveAttribute("data-points", "20000");
+  await click(page, "清空");
+  await expect(status(page)).toHaveText("尚未開始取樣。");
+  await click(page, "連續取樣");
+  await expect(status(page)).toHaveAttribute("data-phase", "sampling");
+});
+
+test("while computing, nothing claims that sampling has not started", async ({ page }) => {
+  await page.addInitScript(() => { Worker.prototype.postMessage = () => {}; });
+  await page.goto(PATH);
+  await expect(status(page)).toHaveText("正在計算取樣位置…");
+  await expect(page.getByText("正在計算取樣位置，完成後顯示統計。")).toBeVisible();
+  await expect(page.getByText("還沒有取樣。")).toHaveCount(0);
+});
+
+test("a shared link opens the same orbital, samples, settings and camera", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const errors = await open(page);
+  await choose(page, "3px");
+  await click(page, "進階");
+  await click(page, "換一組亂數");
+  await page.keyboard.press("Escape");
+  await settled(page);
+  await press(page, "加取樣", "+100");
+  await rate(page, "1,000");
+  await page.getByRole("checkbox", { name: "波函數符號" }).check();
+  await page.getByRole("checkbox", { name: "理論曲線" }).uncheck();
+  await page.getByRole("checkbox", { name: "沿 xz 平面剖開" }).check();
+  await press(page, "尺度", "固定 ±26 a₀");
+  await press(page, "視角", "推薦");
+  await click(page, "放大");
+  await host(page).focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect.poll(() => camera(page)).toBe("-0.214,0.927,-0.309,1.250");
+  const state = async (from: Page) => ({
+    camera: await camera(from), bars: await bars(from), points: await host(from).getAttribute("data-points"), total: await total(from),
+    orbital: await from.locator('[data-orbital][aria-pressed="true"]').getAttribute("data-orbital"), rate: await from.getByLabel("連續速率").inputValue(),
+    checks: await from.locator("main input[type=checkbox]").evaluateAll((nodes) => nodes.map((node) => (node as HTMLInputElement).checked)),
+    pressed: await from.locator('[role=group] button[aria-pressed="true"]').allTextContents(),
+  });
+  const before = await state(page);
+  await click(page, "分享");
+  await expect(page.getByTestId("share-status")).toHaveText(/^已複製分享連結/);
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  expect(link).toBe(page.url());
+
+  const other = await context.newPage();
+  await other.goto(link);
+  await settled(other);
+  await expect(host(other)).toHaveAttribute("data-points", "20100");
+  expect(await state(other)).toEqual(before);
+  await expect(other.getByTestId("share-status")).toHaveText("");
+  expect(errors).toEqual([]);
+});
+
+test("an unreadable link says so and shows the defaults", async ({ page }) => {
+  await page.goto(`${PATH}?s=not-a-link`);
+  await settled(page);
+  await expect(page.getByTestId("share-status")).toHaveText("分享連結無法讀取，已改用預設設定。");
+  await expect(page.getByRole("heading", { name: "2px 機率點雲" })).toBeVisible();
+  await click(page, "重設");
+  await expect(page.getByTestId("share-status")).toHaveText("");
+});
+
+test("the 3D view and the sampling buttons share the first screen", async ({ page }) => {
+  await open(page);
+  for (const [width, height] of [[1440, 900], [1366, 768], [1280, 720], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(async () => {
+      const [view, sample] = [(await host(page).boundingBox())!, (await page.getByRole("button", { name: "連續取樣" }).boundingBox())!];
+      return view.y >= 0 && sample.y >= view.y + view.height && sample.y + sample.height <= height;
+    }, `${width}×${height}`).toBe(true);
+  }
+});
+
+test("terms explain themselves in place, and only on request", async ({ page }) => {
+  await open(page);
+  await expect(page.locator("[data-term]")).toHaveCount(0);
+  await click(page, "解說");
+  // Every term on the page, in either view, has an entry.
+  for (const view of ["點雲", "等值面"]) {
+    await press(page, "顯示", view);
+    await settled(page);
+    for (const term of await page.locator("[data-term]:visible:not(.layer-drawer *)").all()) {
+      await term.click();
+      await expect(page.locator(".sx-explain p").first()).not.toBeEmpty();
+      await page.keyboard.press("Escape");
+      await expect(page.locator(".sx-explain")).toHaveCount(0);
+    }
+  }
+  // A term inside a label explains; it does not switch.
+  await expect(page.getByRole("checkbox", { name: "波函數符號" })).not.toBeChecked();
+  await click(page, "解說");
+  await expect(page.locator("[data-term]")).toHaveCount(0);
+});
+
+test("greyscale is not offered, and a stored greyscale choice is explained, keeping the sign colours", async ({ page }) => {
+  await open(page);
+  await expect(page.getByText("此頁不提供灰階")).toBeHidden();
+  await page.getByRole("button", { name: /^外觀/ }).click();
+  await expect(page.getByRole("button", { name: "黑白灰階" })).toHaveCount(0);
+  await page.evaluate(() => { document.documentElement.dataset.mode = "mono"; });
+  await expect(page.getByText("此頁不提供灰階")).toBeVisible();
 });
 
 test("evidence captures", async ({ page }) => {

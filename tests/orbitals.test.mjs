@@ -6,7 +6,7 @@ import { angularDensityBound, realHarmonic, realHarmonicExpansion, sphericalHarm
 import { containmentLevel } from "../lib/science/orbitals/containment.ts";
 import { createWavefunction } from "../lib/science/orbitals/orbital.ts";
 import {
-  createRadialTable, cumulativeProbability, hydrogenicEnergy, meanRadius, radialDistribution, radialNodes, radialQuantile, radialWavefunction,
+  createRadialTable, cumulativeProbability, hydrogenicEnergy, meanRadius, mostProbableRadius, radialDistribution, radialNodes, radialQuantile, radialWavefunction,
 } from "../lib/science/orbitals/radial.ts";
 import { radialHistogram } from "../lib/science/orbitals/histogram.ts";
 import { createRandom, sampleOrbital } from "../lib/science/orbitals/sampling.ts";
@@ -15,8 +15,10 @@ import { associatedLegendre, generalizedLaguerre } from "../lib/science/orbitals
 import { levelEnergy } from "../lib/science/hydrogen.ts";
 import { enclosedVolume, extractIsosurface, sampleField } from "../lib/render/marchingTetrahedra.ts";
 import {
-  MAX_SAMPLES, ORBITALS, SHELLS, addSamples, deriveOrbital, findOrbital, initialOrbitalState, regionRadius, reseed, slicePlaneOf, recommendedView,
+  MAX_SAMPLES, ORBITAL_MODEL_VERSION, ORBITALS, SHELLS, addSamples, deriveOrbital, findOrbital, initialOrbitalState, regionRadius, reseed, slicePlaneOf, recommendedView,
 } from "../models/orbitals.ts";
+import { decodeOrbitalShare, encodeOrbitalShare } from "../models/orbitals-serialization.ts";
+import { catalogLabs, labRegistry } from "../lib/labs/registry.ts";
 import { computeOrbital, orbitalRequest } from "../components/orbitals/compute.ts";
 import { scaleBar } from "../components/orbitals/scale.ts";
 
@@ -96,7 +98,7 @@ test("2s vanishes at 2a₀ and changes sign there; 1s peaks at a₀ in P(r) but 
   near(radialNodes(2, 0)[0], 2, 1e-12);
   near(radialWavefunction(2, 0, 2), 0, 1e-15);
   assert.ok(radialWavefunction(2, 0, 1.9) > 0 && radialWavefunction(2, 0, 2.1) < 0);
-  near(deriveOrbital("1s").mostProbableRadius, 1, 0.005);
+  near(deriveOrbital("1s").mostProbableRadius, 1, 1e-9);
   assert.ok(radialWavefunction(1, 0, 0) > radialWavefunction(1, 0, 0.1));
 });
 
@@ -482,17 +484,72 @@ test("layering: orbital science imports only science, the extractor imports noth
   assert.doesNotMatch(await readFile(new URL("../models/orbitals.ts", import.meta.url), "utf8"), /from "(three|react|.*(render|components))/);
 });
 
-test("the lab is served noindex and stays out of the registry, catalog and sitemap until reviewed", async () => {
+test("most probable radii are solved, not read off a grid", () => {
+  // Closed forms: r = n² for l = n − 1, 3 + √5 for 2s; 3s is the largest root of a cubic, solved independently.
+  const exact = { "1s": 1, "2s": 3 + Math.sqrt(5), "2px": 4, "3s": 13.074032828, "3px": 12, "3dz2": 9 };
+  for (const [id, radius] of Object.entries(exact)) {
+    const { mostProbableRadius: found, distribution, distributionPeak } = deriveOrbital(id);
+    assert.ok(Math.abs(found - radius) < 1e-8, `${id}: ${found}`);
+    assert.equal(distributionPeak, distribution(found));
+  }
+  assert.equal(deriveOrbital("2s").mostProbableRadius.toFixed(2), "5.24");
+  // Beyond the catalogue: no radius on a fine scan does better, and distance scales as 1/Z.
+  for (let n = 1; n <= 7; n += 1) for (let l = 0; l < n; l += 1) {
+    const peak = mostProbableRadius(n, l);
+    const top = radialDistribution(n, l, peak);
+    for (let r = 0; r < 150; r += 0.05) assert.ok(radialDistribution(n, l, r) <= top * (1 + 1e-12), `n=${n} l=${l} r=${r}`);
+    assert.ok(Math.abs(mostProbableRadius(n, l, 2) * 2 - peak) < 1e-9);
+  }
+});
+
+test("a share link round-trips every field, and anything unreadable is refused whole", () => {
+  const camera = { azimuth: -0.78540, polar: 0.95532, zoom: 1.44, target: [0.1, -0.2, 0.3] };
+  for (const { id } of ORBITALS) {
+    const state = {
+      orbitalId: id, view: "surface", signed: true, containment: 0.95, total: 20301, seed: 7, rate: 10000,
+      theory: false, plane: "yz", scale: "log", size: "fixed", cutaway: true, outline: false,
+    };
+    assert.deepEqual(Object.keys(state).sort(), Object.keys(initialOrbitalState()).sort());
+    const text = encodeOrbitalShare({ state, camera });
+    assert.match(text, /^[\w-]+$/);
+    assert.deepEqual(decodeOrbitalShare(text), { state, camera });
+  }
+  assert.deepEqual(decodeOrbitalShare(encodeOrbitalShare({ state: initialOrbitalState(), camera: null })), { state: initialOrbitalState(), camera: null });
+
+  const good = JSON.parse(atob(encodeOrbitalShare({ state: initialOrbitalState(), camera })));
+  const read = (change) => decodeOrbitalShare(btoa(JSON.stringify(change(structuredClone(good)))));
+  assert.ok(read((data) => data));
+  for (const [field, value] of [["orbitalId", "4s"], ["view", "x"], ["signed", 1], ["containment", 0.8], ["total", -1], ["total", 1.5], ["total", MAX_SAMPLES + 1], ["seed", 0], ["rate", 7], ["plane", "zz"], ["size", null], ["outline", undefined]]) {
+    assert.equal(read((data) => { data.state[field] = value; return data; }), null, `${field} = ${value}`);
+  }
+  for (const [field, value] of [["zoom", 100], ["polar", 9], ["azimuth", null], ["target", [0, 0]], ["target", [0, 0, "1"]]]) {
+    assert.equal(read((data) => { data.camera[field] = value; return data; }), null, `camera ${field} = ${value}`);
+  }
+  assert.equal(read((data) => ({ ...data, v: 2 })), null);
+  assert.equal(read((data) => ({ ...data, model: "another" })), null, "other versions draw other points");
+  assert.equal(read((data) => ({ ...data, camera: undefined })), null);
+  for (const text of ["", "%%%", "abc", btoa("null"), "A".repeat(5000)]) assert.equal(decodeOrbitalShare(text), null);
+});
+
+test("the lab is registered as an unlisted prototype: noindex, and absent from catalog and sitemap", async () => {
+  const lab = labRegistry.find(({ id }) => id === "atomic-orbitals");
+  assert.deepEqual([lab.number, lab.subject, lab.maturity, lab.visibility], ["17", "chemistry", "prototype", "unlisted"]);
+  assert.deepEqual(lab.implementation, { app: "kakau-lab", route: "/chemistry/orbitals" });
+  assert.equal(catalogLabs().includes(lab), false);
   const { default: worker } = await import(new URL("../dist/server/index.js", import.meta.url).href);
   const get = (path) => worker.fetch(new Request(`http://localhost${path}`), { ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } }, { waitUntil() {}, passThroughOnException() {} });
-  const page = await get("/chemistry/orbitals");
-  assert.equal(page.status, 200);
-  const html = await page.text();
-  assert.match(html, /<meta name="robots" content="noindex, nofollow"/);
-  assert.match(html, /尚未經教師審查/);
+  for (const query of ["", "?s=broken"]) {
+    const page = await get(`/chemistry/orbitals${query}`);
+    assert.equal(page.status, 200);
+    const html = await page.text();
+    assert.match(html, /<meta name="robots" content="noindex, nofollow"/);
+    assert.match(html, /<link rel="canonical" href="[^"?]*\/chemistry\/orbitals"/);
+    assert.match(html, /尚未經教師審查/);
+    assert.match(html, new RegExp(ORBITAL_MODEL_VERSION));
+    assert.equal(html.includes("分享連結無法讀取"), query !== "");
+  }
   assert.equal((await get("/atomic-orbitals-poc")).status, 404);
-  for (const path of ["/sitemap.xml", "/"]) assert.doesNotMatch(await (await get(path)).text(), /orbitals/);
-  assert.doesNotMatch(await readFile(new URL("../lib/labs/registry.ts", import.meta.url), "utf8"), /orbital/i);
+  for (const path of ["/sitemap.xml", "/", "/en"]) assert.doesNotMatch(await (await get(path)).text(), /orbitals/);
 });
 
 test("the recommended direction nearly faces the lobes and leaves all three axes readable", () => {

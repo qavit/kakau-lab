@@ -64,7 +64,7 @@ async function measure({ width, height, deviceScaleFactor, cpuThrottle }) {
   const add = (name) => page.getByRole("group", { name: "加取樣", exact: true }).getByRole("button", { name, exact: true }).click();
   results["cloud 20,000"] = { switching: await switchTimes(), dragging: await dragFrames() };
   // Continuous sampling at the fastest rate: every frame redraws the cloud, the histogram and the counter.
-  await press("連續速率（次／秒）", "10,000");
+  await page.getByLabel("連續速率").selectOption("10000");
   await page.getByRole("button", { name: "連續取樣", exact: true }).click();
   results["cloud, accumulating 10,000/s"] = { dragging: await dragFrames() };
   for (let i = 0; i < 8; i += 1) if (await page.getByRole("button", { name: "+10,000", exact: true }).isEnabled()) await add("+10,000").catch(() => {});
