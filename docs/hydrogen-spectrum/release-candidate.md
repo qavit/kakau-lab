@@ -1,6 +1,6 @@
-# 氫原子光譜探索器｜發布候選（2026-12-31）
+# 氫原子光譜探索器｜發布紀錄（2026-12-31）
 
-狀態：等待 Owner Review。**未合併、未部署。** 目標為 prototype／unlisted／noindex。
+狀態：**已於 2026-12-31 合併並部署**，prototype／unlisted／noindex。發布前的審查內容保留如下。
 
 | 項目 | 內容 |
 |---|---|
@@ -8,7 +8,7 @@
 | Registry | 18 `hydrogen-spectrum`，prototype／unlisted |
 | 模型版本 | `hydrogen-gross-1` |
 | 分享格式 | v1，另記模型版本 |
-| PR | [qavit/kakau-lab#71](https://github.com/qavit/kakau-lab/pull/71)（Draft） |
+| PR | [qavit/kakau-lab#71](https://github.com/qavit/kakau-lab/pull/71)（已合併） |
 | 基準 | main `4e72ec6`；修訂前 `f374925` |
 
 舊頁 `/hydrogen`（Registry 10）與 `lib/science/hydrogen.ts` 沒有修改。
@@ -144,23 +144,27 @@ e2e 使用正式建置。一次性操作腳本已改寫為 [`tests/e2e/hydrogen-
 
 ## 發布與回復
 
-發布需要 Owner 明確同意：
+Owner 於 2026-12-31 同意合併並部署。
 
-1. PR 轉為 Ready，確認 CI 通過後合併。
-2. 部署前用 `npx wrangler deployments status` 記下線上版本。依既有紀錄應為 `06878138-d082-4456-9b93-5bb3f3f0ced9`，以當時查到的為準。
-3. 執行 Deploy workflow。這是 [PR #70](https://github.com/qavit/kakau-lab/pull/70) 靜態檔案檢查合併後的第一次部署，要一併記錄它的實際結果。
-4. 查驗中英文頁、`noindex`、首頁與 sitemap 未列出、分享連結、`/hydrogen`、`/chemistry/orbitals`，以及三個共用外框的週期運動模型。
+| 發布紀錄 | 內容 |
+|---|---|
+| Merge commit | `5c32045` |
+| Deploy run | [52849766926](https://github.com/qavit/kakau-lab/actions/runs/52849766926)，成功 |
+| Worker 版本 | `edb5980a-83a6-48b4-ba6a-864195f539c4` |
+| 部署前版本 | `06878138-d082-4456-9b93-5bb3f3f0ced9`（commit `6f248fd`） |
+| 靜態檔案檢查 | 前五輪（+2s 到 +26s）有新舊版本混雜與暫時 404，第六至八輪正常，通過 |
+
+部署後查驗（對 `https://lab.kakau.tw`）：
+
+- 中英文頁、`/hydrogen`、`/chemistry/orbitals`、旋轉圓盤、錐擺、傾斜彎道回 200。
+- 中英文頁為 `noindex`，首頁與 sitemap 未列出。
+- e2e：本模組與舊氫原子頁 39／39、三個週期運動模型 73／73、原子軌域 35／35。
 
 回復：
 
-- 立即回復：`npx wrangler rollback <部署前版本>`
-- 從原始碼回復：`git revert -m 1 <merge commit>`，合併後重新部署
+- 立即回復：`npx wrangler rollback 06878138-d082-4456-9b93-5bb3f3f0ced9`
+- 從原始碼回復：`git revert -m 1 5c32045`，合併後重新部署
 
-本模組沒有資料庫或使用者資料。回復後只有這兩個網址會消失，已分享的連結會失效。
+本機的 wrangler 需先 `npx wrangler login`。本模組沒有資料庫或使用者資料；回復後只有這兩個網址會消失，已分享的連結會失效。
 
-| 發布紀錄 | 部署後填寫 |
-|---|---|
-| Merge commit | — |
-| Deploy run | — |
-| Worker 版本 | — |
-| 靜態檔案檢查 | — |
+仍未驗證：實體手機、螢幕閱讀器、效能、教師審查、學生試用。

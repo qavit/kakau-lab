@@ -8,7 +8,7 @@ History is intentionally not backfilled beyond the recent milestones below.
 
 ## Unreleased
 
-- Hydrogen Spectrum Explorer release candidate (`/chemistry/hydrogen-spectrum`, `/en/chemistry/hydrogen-spectrum`,
+- Hydrogen Spectrum Explorer, released unlisted on 2026-12-31 (`/chemistry/hydrogen-spectrum`, `/en/chemistry/hydrogen-spectrum`,
   model 18, unlisted, not indexed): a line spectrum and an energy-level diagram that drive each other, for the Lyman
   to Pfund series in emission and absorption, on a vacuum-wavelength or photon-energy axis. Zooming either view
   separates the lines crowding towards the series limit. Share links, explanations of 13 terms, full screen and
