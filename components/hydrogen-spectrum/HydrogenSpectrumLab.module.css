@@ -1,0 +1,168 @@
+.lab { --amber: #a35c00; --marker: #f2a516; box-sizing: border-box; width: 100%; max-width: 1560px; margin: 0 auto; padding: 0 16px 24px; background: var(--lc-page); font-size: 15px; }
+:global(html[data-mode="dark"]) .lab { --amber: #f5b74a; }
+@media (prefers-color-scheme: dark) { :global(html:not([data-mode])) .lab { --amber: #f5b74a; } }
+.lab *, .lab *::before { box-sizing: border-box; }
+.lab button { min-width: 44px; min-height: 44px; padding: 0 10px; border: 1px solid var(--lc-border-control); border-radius: 8px; background: var(--lc-raised); color: var(--lc-text); font: inherit; font-size: 14px; line-height: 1.2; cursor: pointer; }
+.lab button:hover { transform: none; background: var(--lc-sunken); }
+.lab button:disabled { opacity: .5; cursor: default; }
+.lab button[aria-pressed="true"] { border-color: var(--lc-accent); background: var(--lc-accent); color: var(--lc-on-accent); font-weight: 650; }
+.lab :is(button, a, summary, svg[tabindex]):focus-visible { outline: 3px solid var(--lc-focus); outline-offset: 2px; }
+.lab h1, .lab h2, .lab p, .lab dl, .lab dd { margin: 0; }
+.lab sub { font-size: .72em; }
+
+.head { display: flex; align-items: center; gap: 12px; height: 52px; }
+.head h1 { flex: 1; min-width: 0; font-size: 18px; line-height: 1.3; }
+.head h1 small { margin-left: 8px; padding: 2px 7px; border: 1px solid var(--lc-border-control); border-radius: 999px; color: var(--lc-muted); font-size: 12px; font-weight: 500; }
+.head nav { display: flex; align-items: center; gap: 4px; }
+.head nav > button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; border-color: transparent; background: none; }
+
+.message, .explainBar { color: var(--lc-text); font-size: 14px; line-height: 1.6; }
+.message:not(:empty), .explainBar { padding: 0 2px 8px; }
+.explainBar > * { margin-right: 12px; }
+
+/* Explanation Mode, shared with the other labs: its look, in this page's own scale. */
+.lab :global(.sx-term), .lab :global(.sx-term):hover { min-width: 0; min-height: 0; padding: 0 1px; border: 0; border-bottom: 2px dashed var(--lc-accent); border-radius: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: help; }
+.lab :global(.sx-term)::after { content: "?"; margin-left: 1px; color: var(--lc-accent); font-size: .7em; vertical-align: super; }
+.lab :global(.sx-explain) { position: fixed; z-index: 80; padding: 12px; border: 2px solid var(--lc-accent); border-radius: 12px; background: var(--lc-raised); color: var(--lc-text); font-size: 15px; line-height: 1.6; box-shadow: 0 8px 32px #0006; }
+.lab :global(.sx-explain) p { margin: 6px 0 0; }
+.lab :global(.sx-explain-head) { display: flex; align-items: start; justify-content: space-between; gap: 8px; }
+.lab :global(.sx-explain-eq) { font-weight: 700; }
+.lab :global(.sx-muted) { color: var(--lc-body); font-size: 14px; font-weight: 400; }
+
+/* The whole working loop fits one screen; what follows it is reference text. */
+.workspace { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 320px; gap: 12px; height: clamp(600px, calc(100dvh - 116px), 980px); }
+.spectrum, .levelPanel, .readout { min-width: 0; min-height: 0; border: 1px solid var(--lc-border); border-radius: 12px; background: var(--lc-raised); }
+.spectrum { grid-area: 1 / 1; display: flex; flex-direction: column; gap: 6px; padding: 10px 14px 8px; }
+.levelPanel { grid-area: 2 / 1; padding: 8px 14px 4px; }
+.readout { grid-area: 1 / 2 / 3; display: flex; flex-direction: column; gap: 14px; padding: 16px; overflow-y: auto; }
+
+.seriesRow { display: flex; align-items: center; gap: 14px; }
+.seriesRow h2 { font-size: 16px; }
+.series { display: flex; flex: 1; gap: 6px; }
+.series button { display: flex; flex: 0 1 132px; align-items: baseline; justify-content: center; gap: 6px; min-width: 0; padding-top: 12px; }
+.series small { opacity: .85; font-size: 12px; white-space: nowrap; }
+.choice { display: flex; }
+.choice button { flex: 1; white-space: nowrap; }
+.choice button + button { margin-left: -1px; border-radius: 0 8px 8px 0; }
+.choice button:first-child { border-radius: 8px 0 0 8px; }
+.tools, .zoom { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.zoom button { display: grid; place-items: center; }
+.zoom .scale { min-width: 62px; font-variant-numeric: tabular-nums; }
+.zoom .limitButton { border-color: var(--amber); color: var(--amber); font-weight: 650; white-space: nowrap; }
+.densest { color: var(--lc-muted); font-size: 13px; }
+
+.overview { display: block; flex: none; width: 100%; height: 42px; cursor: pointer; }
+.detailBox { height: clamp(132px, 22dvh, 240px); }
+.detail { position: relative; height: 100%; }
+.strip, .levels { display: block; width: 100%; height: 100%; user-select: none; -webkit-user-select: none; }
+.strip { cursor: ew-resize; touch-action: pan-y; }
+.levels { cursor: ns-resize; touch-action: none; }
+.lab .offscreen { position: absolute; top: 50%; translate: 0 -50%; border-color: var(--marker); background: #16181d; color: #fff; }
+.lab .offscreen:hover { background: #2a2e37; }
+.offscreen[data-side="left"] { left: 6px; }
+.offscreen[data-side="right"] { right: 6px; }
+
+.lab svg text { font-size: 13px; font-variant-numeric: tabular-nums; pointer-events: none; }
+.dark { fill: #0b0d12; }
+.windowBox { fill: #f2a51622; stroke: var(--marker); stroke-width: 2; }
+.tick { fill: var(--lc-muted); text-anchor: middle; }
+.unit { fill: var(--lc-muted); text-anchor: end; }
+.lab svg .tick, .lab svg .unit { font-size: 12px; }
+.tickMark { stroke: var(--lc-muted); }
+.regionLine { stroke: var(--lc-border-control); stroke-width: 3; }
+.regionLine[data-region="380"] { stroke: var(--lc-accent); }
+.hatch { stroke: #9a8cc4; stroke-opacity: .5; stroke-width: 2; }
+.hatchLight { stroke: var(--amber); stroke-opacity: .32; stroke-width: 2; }
+.otherLine { stroke: #6d7584; stroke-dasharray: 3 4; }
+.limitLine { stroke: var(--marker); stroke-width: 2; stroke-dasharray: 5 4; }
+.marker rect { fill: none; stroke: var(--marker); stroke-width: 2.5; }
+.label, .labelOn, .labelLimit { fill: var(--lc-body); text-anchor: middle; }
+.labelOn { fill: var(--lc-text); font-weight: 700; }
+.labelLimit { fill: var(--amber); font-weight: 650; }
+
+.level { stroke: var(--lc-border-control); stroke-width: 1; }
+.levelOn { stroke: var(--lc-accent); stroke-width: 3; }
+.zero { stroke: var(--amber); stroke-width: 2; stroke-dasharray: 6 4; }
+.levelName, .levelNameOn, .levelLimit { fill: var(--lc-body); text-anchor: end; }
+.levelNameOn { fill: var(--lc-text); font-weight: 700; }
+.levelLimit { fill: var(--amber); }
+.energy, .lensName, .lensNameOn { fill: var(--lc-body); }
+.lensNameOn { fill: var(--lc-text); font-weight: 700; }
+.continuum { fill: var(--amber); text-anchor: middle; }
+.gaugeBox { fill: #f2a5162b; stroke: var(--marker); stroke-width: 1.5; }
+.gaugeOn { fill: var(--lc-text); font-weight: 700; text-anchor: middle; }
+.lens { fill: none; stroke: var(--marker); stroke-width: 1.5; }
+.lensLink { fill: #f2a5161f; }
+.lensRest { fill: var(--lc-border-control); fill-opacity: .45; }
+
+.arrow, .arrowOn { --stroke: color-mix(in oklab, var(--photon, var(--lc-muted)), var(--lc-text) 22%); stroke: var(--stroke); stroke-width: 1.5; }
+.arrow path, .arrowOn path { fill: var(--stroke); stroke: none; }
+.arrow { opacity: .72; }
+.arrowOn { stroke-width: 4; }
+.arrowHalo { stroke: var(--marker); stroke-opacity: .35; stroke-width: 14; }
+
+.transition h2 { font-size: 23px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.3; }
+.transition h2 span { margin-right: 6px; }
+.transition p, .note { color: var(--lc-body); font-size: 14px; line-height: 1.6; }
+.steps { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.equation { font-size: 15px; font-variant-numeric: tabular-nums; line-height: 1.6; }
+.equation span, .equation strong { white-space: nowrap; }
+.photon { display: grid; gap: 8px; padding: 10px 0; border-block: 1px solid var(--lc-border); }
+.photon div, .facts div { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.photon dt, .facts dt { color: var(--lc-body); font-size: 14px; }
+.photon dd { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.photon dd small { font-size: 13px; font-weight: 500; }
+.beside, .below { display: grid; gap: 12px; }
+.lab .below { display: none; }
+.facts { display: grid; gap: 6px; }
+.facts dd { font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.note a { display: inline-flex; align-items: center; min-height: 44px; color: var(--lc-accent); }
+.info { margin-top: 12px; color: var(--lc-body); font-size: 14px; line-height: 1.7; }
+.info p { max-width: 80ch; margin: 0 0 8px; }
+.info summary { min-height: 44px; padding: 10px 0; color: var(--lc-text); cursor: pointer; }
+.info a { color: var(--lc-accent); }
+
+@media (max-width: 920px) {
+  .workspace { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
+  .readout { grid-area: 3 / 1; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 6px 10px; padding: 8px 14px; overflow: visible; }
+  .steps { order: 1; }
+  .equation, .photon { grid-column: 1 / -1; order: 2; }
+  .transition h2 { font-size: 18px; }
+  .photon { grid-template-columns: repeat(3, auto); justify-content: space-between; padding: 6px 0 0; border-bottom: 0; }
+  .photon div { display: block; }
+  .photon dt { font-size: 12px; }
+  .photon dd { font-size: 17px; }
+  /* Reference values follow the working loop instead of squeezing it. */
+  .lab .beside { display: none; }
+  .lab .below { display: grid; margin-top: 14px; padding: 0 6px; }
+}
+@media (max-width: 640px) {
+  .lab { padding: 0 8px 20px; font-size: 14px; }
+  .head { height: 46px; gap: 8px; }
+  .head h1 { font-size: 16px; }
+  .head h1 small, .head nav > button span { display: none; }
+  .head nav { gap: 0; }
+  .workspace { gap: 6px; height: clamp(580px, calc(100dvh - 54px), 900px); }
+  .spectrum { gap: 4px; padding: 6px 8px 4px; }
+  .levelPanel { padding: 4px 4px 2px; }
+  .seriesRow h2 { display: none; }
+  .series { gap: 4px; }
+  .series button { flex: 1; flex-direction: column; align-items: center; gap: 1px; padding: 0; font-size: 13px; }
+  .overview { height: 34px; }
+  .choice button { padding: 0 8px; font-size: 13px; }
+  .zoom { gap: 3px; }
+  .zoom button { padding: 0 6px; font-size: 13px; }
+  .zoom .scale { display: none; }
+  .densest { font-size: 11px; }
+  .readout { grid-template-columns: minmax(0, 1fr) auto; padding: 6px 10px; }
+  .steps { gap: 4px; }
+  .readout > .choice { order: 3; }
+  .equation { grid-column: 1; font-size: 13px; line-height: 1.4; }
+  .photon { order: 4; }
+  .transition p { font-size: 12px; line-height: 1.3; }
+}
+/* Short phones, or a browser whose bars are showing: the series buttons already say where in the spectrum this is. */
+@media (max-width: 640px) and (max-height: 720px) {
+  .overview { display: none; }
+}
