@@ -1,10 +1,10 @@
 # Atomic Orbital Explorer
 
-2026-12-30｜狀態：**候選版本完成，待 Owner Review。未合併、未部署。**
+2026-12-30｜狀態：**已上線，prototype／unlisted。Owner 驗收通過。**
 
 | 內容 | 位置 |
 |---|---|
-| 候選版本：驗收清單、限制、發布與回復 | [release-candidate.md](release-candidate.md) |
+| 發布紀錄、驗收清單、限制與回復 | [release-candidate.md](release-candidate.md) |
 | MVP 狀態、操作、驗證、效能 | 本頁 |
 | 科學模型與取樣定義 | [science-spec.md](science-spec.md) |
 | 渲染選型 | [rendering-decision.md](rendering-decision.md) |
