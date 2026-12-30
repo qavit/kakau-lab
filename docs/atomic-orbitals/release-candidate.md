@@ -1,13 +1,27 @@
-# 原子軌域探索器｜候選版本（2026-12-30）
+# 原子軌域探索器｜unlisted release（2026-12-30）
 
-待 Owner Review。**科學驗收、教學驗收、實機驗收都還沒有做**；以下測試結果只代表工程檢查。未合併、未部署。
+Owner 驗收通過（2026-12-30），已合併並部署。維持 prototype／unlisted。Owner 只回覆整體通過，沒有逐項回報，所以實機、教室投影與學生試用仍列為未測。
+
+## 發布紀錄
+
+| 項目 | 內容 |
+|---|---|
+| 網址 | https://lab.kakau.tw/chemistry/orbitals |
+| Merge commit | `6f248fd4cf5cc449e3fed44cfcce7b54b8ad82c8`（內容與測試過的版本相同） |
+| Deploy run | 52729611418 |
+| Worker 版本 | `06878138-d082-4456-9b93-5bb3f3f0ced9`（18:22，UTC+8） |
+| 部署前版本 | `2d289570-3e04-47c2-a0cf-ffd630792236`（`3ddc8b0`） |
+
+正式站自動查驗（Chromium 桌面與手機模擬、WebKit）：頁面與 `noindex`、首頁與 sitemap 未列出、取樣、等值面、分享連結重建、無效連結提示、主控台無錯誤；五個週期運動模型可開啟。全部通過。
+
+**部署後的短暫異常**：部署剛完成時的第一輪查驗，軌域頁與四個週期運動模型有部分 `/assets/*.js` 回 404，頁面無法使用。18:30 重查時 95 個靜態檔案全部正常。週期運動系列上次部署後也發生過一次。原因尚未調查；確切持續時間沒有量到，最長約 7 分鐘。
 
 | 項目 | 內容 |
 |---|---|
 | Registry | 17 `atomic-orbitals`，prototype／unlisted |
 | 路由 | `/chemistry/orbitals`，`noindex, nofollow`；不在首頁、目錄、sitemap |
 | 模型版本 | `hydrogenic-real-1` |
-| PR | [qavit/kakau-lab#56](https://github.com/qavit/kakau-lab/pull/56)（Draft） |
+| PR | [qavit/kakau-lab#56](https://github.com/qavit/kakau-lab/pull/56)（已合併） |
 | 基準 | main `3ddc8b0`，已合併進功能分支 |
 
 ## 修訂前後（左前、右後）
@@ -57,6 +71,8 @@
 
 ## Owner 驗收清單（約 20 分鐘）
 
+Owner 於 2026-12-30 整體通過。未逐項回報，因此保留未勾選。
+
 科學（7 分）
 
 - [ ] 選 2s：最可能半徑 5.24 a₀、平均距離 6.00 a₀、徑向節面 2.00 a₀
@@ -88,22 +104,9 @@
 
 後續建議依序為：節面顯示、徑向區間機率、游標數值。見 [product-design.md](product-design.md)。
 
-## 發布方案（通過 Owner Review 後）
-
-1. PR 改為 Ready，以 merge commit 合併。合併不會自動上線。
-2. 在 GitHub Actions 對 main 手動執行 Deploy workflow。
-3. Workflow 的 smoke test 不含本頁，所以另外確認：
-   - `https://lab.kakau.tw/chemistry/orbitals` 可開啟，含 `noindex`
-   - 首頁與 `/sitemap.xml` 沒有 orbitals
-   - 取樣、等值面、分享連結正常，主控台沒有錯誤
-   - 五個週期運動模型仍可開啟
-4. 把 merge commit、workflow run 與新的 Worker 版本補記在本頁。
-
 ## 回復方案
 
-目前線上版本：main `3ddc8b0`，Deploy run 52565759822，Worker `2d289570-3e04-47c2-a0cf-ffd630792236`。發布前若有其他部署，以當時的線上版本為準。
-
 - 立即回復（需先登入 wrangler）：`npx wrangler rollback 2d289570-3e04-47c2-a0cf-ffd630792236`
-- 從原始碼回復：`git revert -m 1 <本 PR 的 merge commit>`，合併後重新部署
+- 從原始碼回復：`git revert -m 1 6f248fd`，合併後重新部署
 
 本模組沒有資料庫或使用者資料，回復後只有這個頁面會消失，已分享的連結會失效。
