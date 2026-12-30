@@ -4,7 +4,7 @@ import test from "node:test";
 import * as s from "../lib/science/hydrogenSpectrum.ts";
 import { RYDBERG_ENERGY_EV } from "../lib/science/hydrogen.ts";
 import * as m from "../models/hydrogen-spectrum.ts";
-import { decodeSpectrumShare, encodeSpectrumShare } from "../models/hydrogen-spectrum-serialization.ts";
+import { decodeSpectrumShare, encodeSpectrumShare, isOtherVersion } from "../models/hydrogen-spectrum-serialization.ts";
 
 const near = (actual, expected, tolerance, message = "") =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${message} expected ${expected} ± ${tolerance}, got ${actual}`);
@@ -179,4 +179,37 @@ test("a damaged or impossible link is refused whole", () => {
     { window: [3, 2] }, { window: [0, 99] }, { window: [3, 3.001] }, { window: [2] }, { window: ["2", "3"] }, { window: undefined },
   ]) assert.equal(decodeSpectrumShare(encode({ ...good, ...change })), null, JSON.stringify(change));
   for (const text of ["", "%%%", "bnVsbA", "A".repeat(500)]) assert.equal(decodeSpectrumShare(text), null);
+});
+
+test("a link says which model made it; older links open, other versions are recognised and refused", () => {
+  const encode = (data) => btoa(JSON.stringify(data));
+  const good = { v: 1, lower: 2, upper: 3, process: "emission", axis: "wavelength", window: null };
+  assert.equal(JSON.parse(atob(encodeSpectrumShare(m.initialSpectrumState()))).model, s.SPECTRUM_MODEL_VERSION);
+  assert.ok(decodeSpectrumShare(encode(good)), "a link from before the model version was recorded");
+  for (const change of [{ v: 2 }, { model: "hydrogen-fine-2" }]) {
+    assert.equal(decodeSpectrumShare(encode({ ...good, ...change })), null);
+    assert.equal(isOtherVersion(encode({ ...good, ...change })), true);
+  }
+  for (const text of ["", "%%%", encode(good), encode({ ...good, lower: 9 }), encode(null)]) assert.equal(isOtherVersion(text), false, text);
+});
+
+test("a zoom step keeps the selected line where it is, on either axis", () => {
+  for (const axis of ["wavelength", "energy"]) {
+    const start = { ...m.selectUpper(m.initialSpectrumState(), 5), axis };
+    const energy = s.spectralLine(5, 2).photonEnergy;
+    const zoomed = m.zoomStep(start, 2);
+    near(m.toFraction(energy, zoomed.window, axis), m.toFraction(energy, start.window, axis), 1e-6);
+    assert.deepEqual(m.showWholeSeries(zoomed).window, m.seriesWindow(2));
+  }
+});
+
+test("registered as an unlisted prototype, on both addresses and never indexed", async () => {
+  const { labRegistry } = await import("../lib/labs/registry.ts");
+  const { readFile } = await import("node:fs/promises");
+  const lab = labRegistry.find(({ id }) => id === "hydrogen-spectrum");
+  assert.deepEqual([lab.number, lab.maturity, lab.visibility, lab.implementation.route], ["18", "prototype", "unlisted", "/chemistry/hydrogen-spectrum"]);
+  assert.equal(labRegistry.find(({ id }) => id === "hydrogen-atom").implementation.route, "/hydrogen", "the older page keeps its own entry");
+  for (const file of ["../app/chemistry/hydrogen-spectrum/page.tsx", "../app/en/chemistry/hydrogen-spectrum/page.tsx"]) {
+    assert.match(await readFile(new URL(file, import.meta.url), "utf8"), /robots: \{ index: false, follow: false \}/);
+  }
 });

@@ -89,6 +89,15 @@ export function pan(state: SpectrumState, fraction: number): SpectrumState {
   return { ...state, window: fit(state, fromFraction(1 + by, w, axis), fromFraction(by, w, axis)) };
 }
 
+/** Zoom by a step from a button or key: around the selected line while it is in view, else around the middle. */
+export function zoomStep(state: SpectrumState, factor: number): SpectrumState {
+  const { min, max } = state.window;
+  const line = spectralLine(state.upper, state.lower).photonEnergy;
+  return zoomAt(state, factor, line >= min && line <= max ? line : (min + max) / 2);
+}
+
+export const showWholeSeries = (state: SpectrumState): SpectrumState => ({ ...state, window: seriesWindow(state.lower) });
+
 /** How many times narrower than the whole series the window is, in photon energy. */
 export function magnification(state: SpectrumState): number {
   const whole = seriesWindow(state.lower);

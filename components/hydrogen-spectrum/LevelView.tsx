@@ -3,6 +3,8 @@
 import { useId } from "react";
 import { energyOf, spectralLine } from "@/lib/science/hydrogenSpectrum";
 import { MAX_LOWER, MAX_UPPER, magnification, pointAt, selectSeries, selectUpper, type SpectrumState } from "@/models/hydrogen-spectrum";
+import { useT } from "@/components/circular-motion/explore/locale";
+import { Level } from "./math";
 import { levelKeys, lineColor, placeLabels, signed, usePointers, useSize, useWheel, type Update } from "./shared";
 import styles from "./HydrogenSpectrumLab.module.css";
 
@@ -12,6 +14,7 @@ const HEAD = 24, FOOT = 14, LABEL = 48;
 export default function LevelView({ state, update }: { state: SpectrumState; update: Update }) {
   const [ref, { width, height }] = useSize<SVGSVGElement>();
   const id = useId();
+  const tr = useT();
   const { lower, upper, window: view, process } = state;
   const narrow = width < 520;
   const ground = energyOf(lower);
@@ -70,26 +73,26 @@ export default function LevelView({ state, update }: { state: SpectrumState; upd
 
   return (
     <svg ref={ref} className={styles.levels} data-testid="levels" {...pointers} onKeyDown={(event) => levelKeys(event, state, update)} tabIndex={0} role="slider"
-      aria-label="能階圖：選取較高的能階" aria-orientation="vertical" aria-valuemin={lower + 1} aria-valuemax={MAX_UPPER} aria-valuenow={upper}
-      aria-valuetext={`n = ${upper}，能量 ${signed(energyOf(upper), digits(upper))} eV；較低能階 n = ${lower}`}>
+      aria-label={tr("能階圖：選取較高的能階", "Level diagram: choose the higher level")} aria-orientation="vertical" aria-valuemin={lower + 1} aria-valuemax={MAX_UPPER} aria-valuenow={upper}
+      aria-valuetext={tr(`n = ${upper}，能量 ${signed(energyOf(upper), digits(upper))} eV；較低能階 n = ${lower}`, `n = ${upper}, energy ${signed(energyOf(upper), digits(upper))} eV; lower level n = ${lower}`)}>
       {width > 0 && <>
         <defs><pattern id={`${id}h`} width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line y2="8" className={styles.hatchLight} /></pattern></defs>
 
         <g data-testid="gauge">
           <rect x={gauge.x - 4} y={gaugeY(0) - 3} width={gauge.width + 8} height={gaugeY(ground) - gaugeY(0) + 6} rx={4} className={styles.gaugeBox} />
           {LEVELS.slice(0, 12).map((n) => <line key={n} x1={gauge.x} x2={gauge.x + gauge.width} y1={gaugeY(energyOf(n))} y2={gaugeY(energyOf(n))} className={levelClass(n)} />)}
-          {LEVELS.slice(0, MAX_LOWER).map((n, i) => gaugeLabels.has(i) && n < 3 && <text key={n} x={gauge.x + gauge.width / 2} y={gaugeY(energyOf(n)) - 5} className={n === lower ? styles.gaugeOn : styles.tick}>n={n}</text>)}
-          <text x={gauge.x + gauge.width / 2} y={12} className={styles.tick}>全部</text>
+          {LEVELS.slice(0, MAX_LOWER).map((n, i) => gaugeLabels.has(i) && n < 3 && <text key={n} x={gauge.x + gauge.width / 2} y={gaugeY(energyOf(n)) - 5} className={n === lower ? styles.gaugeOn : styles.tick}><tspan className="sx-sym">n</tspan>={n}</text>)}
+          <text x={gauge.x + gauge.width / 2} y={12} className={styles.tick}>{tr("全部", "All")}</text>
         </g>
 
         <rect x={left} y={2} width={right - left} height={top - 2} fill={`url(#${id}h)`} />
-        <text x={(left + right) / 2} y={16} className={styles.continuum}>{narrow && zoomed ? "游離" : "游離：電子脫離原子，能量連續"}</text>
+        <text x={(left + right) / 2} y={16} className={styles.continuum}>{right - left < 210 ? tr("游離", "Free") : tr("游離：電子脫離原子，能量連續", narrow ? "Ionised: any energy" : "Ionised: electron free, any energy")}</text>
         <line x1={left} x2={right} y1={y(0)} y2={y(0)} className={styles.zero} />
         {order.map((n) => <line key={n} x1={left} x2={right} y1={y(energyOf(n))} y2={y(energyOf(n))} className={levelClass(n)} data-level={n} />)}
-        {labels.has(0) && <text x={left - 6} y={y(0) + 2} className={styles.levelLimit}>n → ∞</text>}
+        {labels.has(0) && <text x={left - 6} y={y(0) + 2} className={styles.levelLimit}><tspan className="sx-sym">n</tspan> → ∞</text>}
         {!zoomed && <text x={right + 6} y={y(0) + 2} className={styles.energy}>0 eV</text>}
         {order.map((n, i) => labels.has(i + 1) && <g key={n}>
-          <text x={left - 6} y={y(energyOf(n)) + 4.5} className={n === upper || n === lower ? styles.levelNameOn : styles.levelName}>n = {n}</text>
+          <text x={left - 6} y={y(energyOf(n)) + 4.5} className={n === upper || n === lower ? styles.levelNameOn : styles.levelName}><Level n={n} /></text>
           {!zoomed && <text x={right + 6} y={y(energyOf(n)) + 4.5} className={styles.energy}>{signed(energyOf(n), digits(n))}</text>}
         </g>)}
 
@@ -101,9 +104,9 @@ export default function LevelView({ state, update }: { state: SpectrumState; upd
           {inLens(energyOf(MAX_UPPER)) && <rect x={lensLeft} y={zeroInLens} width={lens.width} height={Math.max(0, lensY(energyOf(MAX_UPPER)) - zeroInLens)} className={styles.lensRest} />}
           {lensLevels.map((n, i) => <g key={n}>
             <line x1={lensLeft} x2={lensLeft + lens.width} y1={lensY(energyOf(n))} y2={lensY(energyOf(n))} className={levelClass(n)} />
-            {lensLabels.has(i) && <text x={lensLeft + lens.width + 5} y={lensY(energyOf(n)) + 4.5} className={n === upper ? styles.lensNameOn : styles.lensName}>{narrow ? n : `n = ${n}　${signed(energyOf(n), 4)}`}</text>}
+            {lensLabels.has(i) && <text x={lensLeft + lens.width + 5} y={lensY(energyOf(n)) + 4.5} className={n === upper ? styles.lensNameOn : styles.lensName}>{narrow ? n : <><Level n={n} />{`　${signed(energyOf(n), 4)}`}</>}</text>}
           </g>)}
-          <text x={lensLeft + lens.width / 2} y={14} className={styles.tick}>放大 {magnification(state).toFixed(magnification(state) < 10 ? 1 : 0)} 倍</text>
+          <text x={lensLeft + lens.width / 2} y={14} className={styles.tick}>{tr("放大", "zoom")} ×{magnification(state).toFixed(magnification(state) < 10 ? 1 : 0)}</text>
         </g>}
 
         {arrows.map((n, i) => {

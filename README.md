@@ -39,6 +39,8 @@ Kakau Lab 把較重的互動科學模型（React 狀態應用、Three.js、多�
 
 原子軌域探索器（`/chemistry/orbitals`）：氫原子 n ≤ 3 的 14 個軌域，以重複取樣呈現機率。Registry 編號 17，prototype／unlisted，`noindex`，不出現在首頁與 sitemap。2026-12-30 通過 Owner 驗收並上線，只能由網址進入。見 [`docs/atomic-orbitals`](docs/atomic-orbitals/README.md)。
 
+氫原子光譜探索器（`/chemistry/hydrogen-spectrum`、`/en/chemistry/hydrogen-spectrum`）：光譜與能階圖雙向連動，可放大觀察譜線向系限聚集。Registry 編號 18，prototype／unlisted，`noindex`。發布候選，**尚未部署**。見 [`docs/hydrogen-spectrum`](docs/hydrogen-spectrum/release-candidate.md)。
+
 狀態用語（見 [`VERSIONING.md`](VERSIONING.md)、[`docs/architecture.md`](docs/architecture.md)）：
 
 - **maturity**：`prototype` → `beta` → `stable`，表示模型作為產品的成熟度。

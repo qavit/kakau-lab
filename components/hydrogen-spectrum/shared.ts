@@ -1,9 +1,11 @@
 /** What the two drawings share: element size, colours, number formats, label placement and gestures. */
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
 import { visibleRgb } from "@/lib/science/hydrogen";
-import { fromFraction, pan, selectUpper, zoomAt, type SpectrumState } from "@/models/hydrogen-spectrum";
+import type { Region } from "@/lib/science/hydrogen";
+import { fromFraction, pan, selectUpper, showWholeSeries, zoomAt, zoomStep, type SpectrumState } from "@/models/hydrogen-spectrum";
 
 export type Update = (change: (state: SpectrumState) => SpectrumState) => void;
+export type Tr = <T>(zh: T, en: T) => T;
 
 export function useSize<T extends Element>(): [RefObject<T | null>, { width: number; height: number }] {
   const ref = useRef<T>(null);
@@ -29,6 +31,24 @@ export function lineColor(wavelength: number): string | null {
   return rgb ? `rgb(${rgb.join(" ")})` : null;
 }
 
+/** Colour words, so that hue is never the only way to tell a visible line. Boundaries are conventional, not sharp. */
+export const HUES = [
+  { from: 380, to: 430, zh: "紫", en: "violet" },
+  { from: 430, to: 480, zh: "藍", en: "blue" },
+  { from: 480, to: 500, zh: "藍綠", en: "blue-green" },
+  { from: 500, to: 565, zh: "綠", en: "green" },
+  { from: 565, to: 590, zh: "黃", en: "yellow" },
+  { from: 590, to: 625, zh: "橙", en: "orange" },
+  { from: 625, to: 750, zh: "紅", en: "red" },
+] as const;
+
+export const regionName = (region: Region, tr: Tr) => ({ ultraviolet: tr("紫外線", "ultraviolet"), visible: tr("可見光", "visible"), infrared: tr("紅外線", "infrared") })[region];
+
+export function regionText({ region, wavelength }: { region: Region; wavelength: number }, tr: Tr): string {
+  const hue = HUES.find(({ from, to }) => wavelength >= from && wavelength < to);
+  return region === "visible" && hue ? tr(`可見光（${hue.zh}）`, `visible (${hue.en})`) : regionName(region, tr);
+}
+
 export const signed = (value: number, digits: number) => value.toFixed(digits).replace("-", "−");
 
 /** Indices whose labels fit, taken in the given order of importance. Dropping one is preferred to an overlap. */
@@ -41,9 +61,17 @@ export function placeLabels(positions: readonly number[], gap: number): Set<numb
   return result;
 }
 
-/** Left (or up) is always the high-energy side, so the arrow keys follow what is on screen in both views. */
+/**
+ * Left (or up) is always the high-energy side, so the arrow keys follow what is on screen in both views.
+ * Shift with left and right slides the spectrum; +, − and 0 zoom, as in the other labs' figures.
+ */
 export function levelKeys(event: KeyboardEvent, state: SpectrumState, update: Update) {
   if (event.metaKey || event.ctrlKey || event.altKey) return;
+  const view: Record<string, (s: SpectrumState) => SpectrumState> = {
+    "+": (s) => zoomStep(s, 2), "=": (s) => zoomStep(s, 2), "-": (s) => zoomStep(s, 0.5), "0": showWholeSeries,
+    ...(event.shiftKey && { ArrowLeft: (s: SpectrumState) => pan(s, -0.2), ArrowRight: (s: SpectrumState) => pan(s, 0.2) }),
+  };
+  if (view[event.key]) { event.preventDefault(); update(view[event.key]); return; }
   const steps: Record<string, number> = { ArrowLeft: 1, ArrowUp: 1, ArrowRight: -1, ArrowDown: -1, PageUp: 5, PageDown: -5 };
   const target = event.key === "Home" ? state.lower + 1 : event.key === "End" ? Infinity : steps[event.key] ? state.upper + steps[event.key] : null;
   if (target === null) return;

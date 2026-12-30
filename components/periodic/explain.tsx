@@ -8,7 +8,8 @@ import { useLocale, useT } from "@/components/circular-motion/explore/locale";
 import { typeset } from "@/components/spring-oscillator/ported/typeset";
 import type { Locale } from "@/lib/i18n";
 
-export interface Entry { name: string; symbol?: string; unit?: string; plain: string; eq?: string; note?: string }
+/** Text parts may be nodes, for formulas with real subscripts; plain strings are typeset as before. */
+export interface Entry { name: string; symbol?: ReactNode; unit?: string; plain: ReactNode; eq?: ReactNode; note?: ReactNode }
 export type Glossary = Record<Locale, Record<string, Entry>>;
 interface Open { key: string; anchor: Element; pinned: boolean }
 const Ctx = createContext<{ on: boolean; open: (key: string, el: Element, pinned: boolean) => void; leave: () => void }>({ on: false, open: () => {}, leave: () => {} });

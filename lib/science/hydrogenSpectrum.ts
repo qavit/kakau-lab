@@ -10,6 +10,8 @@
  */
 import { HC_EV_NM, PLANCK_EV_S, RYDBERG_CONSTANT_PER_M, regionOf, type Region } from "./hydrogen.ts";
 
+/** Changes whenever a printed value would: constants, the energy formula or the air conversion. */
+export const SPECTRUM_MODEL_VERSION = "hydrogen-gross-1";
 /** mₑ / mₚ (CODATA 2022). */
 export const ELECTRON_PROTON_MASS_RATIO = 5.446170214889e-4;
 /** Rydberg constant for ¹H in m⁻¹. */

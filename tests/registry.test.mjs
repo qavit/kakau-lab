@@ -16,9 +16,9 @@ test("registry numbers are unique", () => {
   assert.equal(new Set(numbers).size, numbers.length);
 });
 
-test("registry numbers 01 through 17 are all present", () => {
+test("registry numbers 01 through 18 are all present", () => {
   const numbers = new Set(labRegistry.map((lab) => lab.number));
-  for (let n = 1; n <= 17; n += 1) {
+  for (let n = 1; n <= 18; n += 1) {
     assert.ok(numbers.has(String(n).padStart(2, "0")), `missing number ${n}`);
   }
 });
@@ -50,6 +50,7 @@ test("maturity and visibility matrix is exact", () => {
     "conical-pendulum": "prototype/unlisted",
     "banked-turn": "prototype/unlisted",
     "atomic-orbitals": "prototype/unlisted",
+    "hydrogen-spectrum": "prototype/unlisted",
     fbd: "prototype/unlisted",
   });
 });
@@ -59,7 +60,7 @@ test("catalogLabs selects exactly the five public non-prototype labs in product 
     catalogLabs().map((lab) => lab.id),
     ["solar-sphere", "standard-atmosphere-profile", "projectile-motion", "two-source-interference", "electrostatics"],
   );
-  const excluded = ["magnetic-field-superposition", "planetary-wind-systems", "valley-bedding", "coriolis-effect", "hydrogen-atom", "doppler-effect", "uniform-circular-motion", "spring-oscillator", "rotating-disk", "conical-pendulum", "banked-turn", "atomic-orbitals", "fbd"];
+  const excluded = ["magnetic-field-superposition", "planetary-wind-systems", "valley-bedding", "coriolis-effect", "hydrogen-atom", "doppler-effect", "uniform-circular-motion", "spring-oscillator", "rotating-disk", "conical-pendulum", "banked-turn", "atomic-orbitals", "hydrogen-spectrum", "fbd"];
   assert.deepEqual(unlistedLabs().map((lab) => lab.id).sort(), [...excluded].sort());
 });
 
