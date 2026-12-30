@@ -28,11 +28,15 @@ npx wrangler deploy --dry-run       # 完整打包但不上傳（不需要 Cloud
 
 **CI**（`.github/workflows/ci.yml`）：每個 PR 與 push 到 `main` 都會跑 `npm ci`、`npm run lint`、`npm test`（`npm test` 已包含 `npm run build`，不另跑）。CI 只驗證程式，**不會部署**。
 
-**CD**（`.github/workflows/deploy.yml`）：只能手動觸發（`workflow_dispatch`），合併或 push 到 `main` 都不會自動部署。流程：確認選的是 `main` → checkout `main` 並記錄 commit SHA → lint 與 test（含 build）→ 確認 `main` 沒有在檢查期間前進（否則失敗，請重跑，避免舊版覆蓋新版）→ `npm run deploy`（保留 MathJax predeploy）→ 對 `https://lab.kakau.tw` 的 `/`、`/projectile`、`/electrostatics`、`/interference` 做 HTTP smoke test → 在 job summary 記錄部署的 SHA。部署用的 concurrency group 不取消進行中的部署。
+**CD**（`.github/workflows/deploy.yml`）：只能手動觸發（`workflow_dispatch`），合併或 push 到 `main` 都不會自動部署。流程：確認選的是 `main` → checkout `main` 並記錄 commit SHA → lint 與 test（含 build）→ 確認 `main` 沒有在檢查期間前進（否則失敗，請重跑，避免舊版覆蓋新版）→ `npm run deploy`（保留 MathJax predeploy）→ 對 `https://lab.kakau.tw` 的 `/`、`/projectile`、`/electrostatics`、`/interference` 做 HTTP smoke test → 靜態檔案 smoke test（`scripts/smoke-assets.mjs`）→ 在 job summary 記錄部署的 SHA。部署用的 concurrency group 不取消進行中的部署。
 
 **SHA 防護的範圍：** 每次執行都 checkout 當下最新的 `main`，並在部署前再比對一次 `origin/main`；兩者不同就失敗。它防的是「檢查期間 `main` 前進」，不是完整的版本鎖：比對與上傳之間仍有極短的空窗，且不會驗證線上目前是哪一版。
 
 **Smoke test 的範圍：** 只確認 `/`、`/projectile`、`/electrostatics` 回 HTTP 200，不檢查頁面內容、數學式算繪或其他路由（包含 `/chemistry/lewis`）；它也無法分辨回應來自新版或舊版，SHA 只記在 job summary 裡。通過不代表功能或科學內容正確。
+
+**靜態檔案 smoke test：** 開啟 9 個頁面，確認 HTML 引用的都是這次建置的檔案，並確認 `dist/client/assets` 的每個 JS／CSS 都回 200。連續三輪正常才通過；約三分鐘後仍不一致就失敗。它只從 GitHub runner 所在的一個地點檢查，不能證明每個 Cloudflare 節點都已更新。
+
+**部署後短暫 404 的原因：** 新版擴散到 Cloudflare 各節點期間，同一個瀏覽器的每個請求可能由新版或舊版回應。新版 HTML 引用的新檔案若由舊版回應，就會得到 404，頁面無法啟動（官方稱為 [version skew](https://developers.cloudflare.com/workers/versions-and-deployments/version-skew/)）。重新整理通常即可恢復。這項檢查會偵測並記錄這段時間，但不會消除它。
 
 **發布前須由 Owner 決定。** 測試通過只代表程式沒壞，不代表科學正確性與教學內容已驗收。未審查的頁面（例如標註 awaiting review 的 Lewis Studio）可以先合併進 `main`，但只有 Owner 判斷可以發布時才手動觸發部署。
 
@@ -42,6 +46,7 @@ npx wrangler deploy --dry-run       # 完整打包但不上傳（不需要 Cloud
 - lint／test 失敗：不會部署，修好後重跑。
 - 「main moved」：有新 commit 進來，重跑即可。
 - 部署步驟失敗：不要假設線上版本沒變。先用 `npx wrangler deployments status` 或 Cloudflare 儀表板確認目前線上是哪一版，並檢查網站實際狀態，再決定重跑或 rollback。
+- 靜態檔案 smoke test 失敗：看 log 中每個 404 的 `cf-ray`（結尾是節點代碼）。先重新檢查網站；若仍缺檔，再考慮 rollback。
 - smoke test 失敗：部署可能已完成但頁面異常，先看 Cloudflare 線上狀態，必要時用上方 Rollback 指令回到前一版。
 
 **首次設定（一次）：** 在 Cloudflare 建立 API token（My Profile → API Tokens → Create Token → 用 “Edit Cloudflare Workers” 範本，限定到此帳號；只需 Workers Scripts 的 Edit 權限）。在 GitHub repo 的 Settings → Secrets and variables → Actions 新增 `CLOUDFLARE_API_TOKEN` 與 `CLOUDFLARE_ACCOUNT_ID`（Account ID 在 Cloudflare 儀表板 Workers & Pages 頁面右側）。不要把這兩個值寫進原始碼、文件或日誌。
